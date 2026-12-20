@@ -1,0 +1,304 @@
+{
+ "formatVersion": 1,
+ "id": "1-04",
+ "world": 1,
+ "worldName": "Frostfield Hills",
+ "index": 4,
+ "name": "Pine Dodge",
+ "teaches": "Trees, rocks and snowmen slow you down.",
+ "length": 487,
+ "targetTier": 2,
+ "firstRunFinish": false,
+ "finishBonus": 85,
+ "trackHalfWidth": 6.0,
+ "theme": "frostfield",
+ "profile": [
+  {
+   "length": 80,
+   "grade": 0.09
+  },
+  {
+   "length": 140,
+   "grade": 0.05
+  },
+  {
+   "length": 70,
+   "grade": 0.0
+  },
+  {
+   "length": 140,
+   "grade": 0.04
+  },
+  {
+   "length": 57,
+   "grade": 0.0
+  }
+ ],
+ "surfaces": [],
+ "checkpoints": [
+  122,
+  244,
+  365
+ ],
+ "objects": [
+  {
+   "id": "co001",
+   "type": "coin",
+   "d": 10.0,
+   "x": -3.5
+  },
+  {
+   "id": "co002",
+   "type": "coin",
+   "d": 14.0,
+   "x": -3.42
+  },
+  {
+   "id": "co003",
+   "type": "coin",
+   "d": 18.0,
+   "x": -3.2
+  },
+  {
+   "id": "co004",
+   "type": "coin",
+   "d": 22.0,
+   "x": -2.83
+  },
+  {
+   "id": "co005",
+   "type": "coin",
+   "d": 26.0,
+   "x": -2.34
+  },
+  {
+   "id": "co006",
+   "type": "coin",
+   "d": 30.0,
+   "x": -1.75
+  },
+  {
+   "id": "co007",
+   "type": "coin",
+   "d": 34.0,
+   "x": -1.08
+  },
+  {
+   "id": "co008",
+   "type": "coin",
+   "d": 38.0,
+   "x": -0.37
+  },
+  {
+   "id": "co009",
+   "type": "coin",
+   "d": 42.0,
+   "x": 0.37
+  },
+  {
+   "id": "co010",
+   "type": "coin",
+   "d": 46.0,
+   "x": 1.08
+  },
+  {
+   "id": "co011",
+   "type": "coin",
+   "d": 50.0,
+   "x": 1.75
+  },
+  {
+   "id": "co012",
+   "type": "coin",
+   "d": 54.0,
+   "x": 2.34
+  },
+  {
+   "id": "co013",
+   "type": "coin",
+   "d": 58.0,
+   "x": 2.83
+  },
+  {
+   "id": "co014",
+   "type": "coin",
+   "d": 62.0,
+   "x": 3.2
+  },
+  {
+   "id": "co015",
+   "type": "coin",
+   "d": 66.0,
+   "x": 3.42
+  },
+  {
+   "id": "co016",
+   "type": "coin",
+   "d": 70.0,
+   "x": 3.5
+  },
+  {
+   "id": "ro017",
+   "type": "rock",
+   "d": 92.0,
+   "x": -1.0
+  },
+  {
+   "id": "sn018",
+   "type": "snowman",
+   "d": 130.7,
+   "x": -1.0
+  },
+  {
+   "id": "go040",
+   "type": "goldenFlake",
+   "d": 146.1,
+   "x": 4.5
+  },
+  {
+   "id": "ro019",
+   "type": "rock",
+   "d": 169.3,
+   "x": 2.5
+  },
+  {
+   "id": "tr020",
+   "type": "tree",
+   "d": 208.0,
+   "x": -2.5
+  },
+  {
+   "id": "co021",
+   "type": "coin",
+   "d": 228.0,
+   "x": 0.0
+  },
+  {
+   "id": "co022",
+   "type": "coin",
+   "d": 233.0,
+   "x": 0.0
+  },
+  {
+   "id": "co023",
+   "type": "coin",
+   "d": 238.0,
+   "x": 0.0
+  },
+  {
+   "id": "co024",
+   "type": "coin",
+   "d": 243.0,
+   "x": 0.0
+  },
+  {
+   "id": "co025",
+   "type": "coin",
+   "d": 248.0,
+   "x": 0.0
+  },
+  {
+   "id": "co026",
+   "type": "coin",
+   "d": 253.0,
+   "x": 0.0
+  },
+  {
+   "id": "co027",
+   "type": "coin",
+   "d": 258.0,
+   "x": 0.0
+  },
+  {
+   "id": "go041",
+   "type": "goldenFlake",
+   "d": 267.9,
+   "x": -4.5
+  },
+  {
+   "id": "tr028",
+   "type": "tree",
+   "d": 302.0,
+   "x": -4.0
+  },
+  {
+   "id": "tr029",
+   "type": "tree",
+   "d": 331.0,
+   "x": -2.5
+  },
+  {
+   "id": "ro030",
+   "type": "rock",
+   "d": 360.0,
+   "x": -1.0
+  },
+  {
+   "id": "sn031",
+   "type": "snowman",
+   "d": 389.0,
+   "x": -1.0
+  },
+  {
+   "id": "go042",
+   "type": "goldenFlake",
+   "d": 389.6,
+   "x": 4.5
+  },
+  {
+   "id": "ro032",
+   "type": "rock",
+   "d": 418.0,
+   "x": -2.5
+  },
+  {
+   "id": "co033",
+   "type": "coin",
+   "d": 438.0,
+   "x": 0.0
+  },
+  {
+   "id": "co034",
+   "type": "coin",
+   "d": 443.0,
+   "x": 0.0
+  },
+  {
+   "id": "co035",
+   "type": "coin",
+   "d": 448.0,
+   "x": 0.0
+  },
+  {
+   "id": "co036",
+   "type": "coin",
+   "d": 453.0,
+   "x": 0.0
+  },
+  {
+   "id": "co037",
+   "type": "coin",
+   "d": 458.0,
+   "x": 0.0
+  },
+  {
+   "id": "co038",
+   "type": "coin",
+   "d": 463.0,
+   "x": 0.0
+  },
+  {
+   "id": "co039",
+   "type": "coin",
+   "d": 468.0,
+   "x": 0.0
+  }
+ ],
+ "intendedSolution": "Look one obstacle ahead and move early. Hitting anything costs almost half your speed.",
+ "hints": [
+  "Look one obstacle ahead and move early.",
+  "Hitting anything costs almost half your speed.",
+  "Stuck? Raise Sling and Sled to level 2."
+ ],
+ "parSeconds": 85
+}

@@ -1,0 +1,225 @@
+{
+ "formatVersion": 1,
+ "id": "1-06",
+ "world": 1,
+ "worldName": "Frostfield Hills",
+ "index": 6,
+ "name": "Glass Lake",
+ "teaches": "Ice is fast but steering is slow on it.",
+ "length": 500,
+ "targetTier": 4,
+ "firstRunFinish": false,
+ "finishBonus": 115,
+ "trackHalfWidth": 6.0,
+ "theme": "frostfield",
+ "profile": [
+  {
+   "length": 80,
+   "grade": 0.172
+  },
+  {
+   "length": 160,
+   "grade": 0.043
+  },
+  {
+   "length": 80,
+   "grade": 0.0
+  },
+  {
+   "length": 160,
+   "grade": 0.0
+  },
+  {
+   "length": 20,
+   "grade": 0.0
+  }
+ ],
+ "surfaces": [
+  {
+   "id": "ice017",
+   "type": "ice",
+   "from": 85.0,
+   "to": 235.0,
+   "x0": -6.0,
+   "x1": 6.0
+  },
+  {
+   "id": "ice025",
+   "type": "ice",
+   "from": 325.0,
+   "to": 475.0,
+   "x0": -6.0,
+   "x1": 1.0
+  }
+ ],
+ "checkpoints": [
+  125,
+  250,
+  375
+ ],
+ "objects": [
+  {
+   "id": "co001",
+   "type": "coin",
+   "d": 10.0,
+   "x": 3.5
+  },
+  {
+   "id": "co002",
+   "type": "coin",
+   "d": 14.0,
+   "x": 3.42
+  },
+  {
+   "id": "co003",
+   "type": "coin",
+   "d": 18.0,
+   "x": 3.2
+  },
+  {
+   "id": "co004",
+   "type": "coin",
+   "d": 22.0,
+   "x": 2.83
+  },
+  {
+   "id": "co005",
+   "type": "coin",
+   "d": 26.0,
+   "x": 2.34
+  },
+  {
+   "id": "co006",
+   "type": "coin",
+   "d": 30.0,
+   "x": 1.75
+  },
+  {
+   "id": "co007",
+   "type": "coin",
+   "d": 34.0,
+   "x": 1.08
+  },
+  {
+   "id": "co008",
+   "type": "coin",
+   "d": 38.0,
+   "x": 0.37
+  },
+  {
+   "id": "co009",
+   "type": "coin",
+   "d": 42.0,
+   "x": -0.37
+  },
+  {
+   "id": "co010",
+   "type": "coin",
+   "d": 46.0,
+   "x": -1.08
+  },
+  {
+   "id": "co011",
+   "type": "coin",
+   "d": 50.0,
+   "x": -1.75
+  },
+  {
+   "id": "co012",
+   "type": "coin",
+   "d": 54.0,
+   "x": -2.34
+  },
+  {
+   "id": "co013",
+   "type": "coin",
+   "d": 58.0,
+   "x": -2.83
+  },
+  {
+   "id": "co014",
+   "type": "coin",
+   "d": 62.0,
+   "x": -3.2
+  },
+  {
+   "id": "co015",
+   "type": "coin",
+   "d": 66.0,
+   "x": -3.42
+  },
+  {
+   "id": "co016",
+   "type": "coin",
+   "d": 70.0,
+   "x": -3.5
+  },
+  {
+   "id": "go026",
+   "type": "goldenFlake",
+   "d": 150.0,
+   "x": 4.5
+  },
+  {
+   "id": "co018",
+   "type": "coin",
+   "d": 248.0,
+   "x": 0.0
+  },
+  {
+   "id": "co019",
+   "type": "coin",
+   "d": 253.0,
+   "x": 0.0
+  },
+  {
+   "id": "co020",
+   "type": "coin",
+   "d": 258.0,
+   "x": 0.0
+  },
+  {
+   "id": "co021",
+   "type": "coin",
+   "d": 263.0,
+   "x": 0.0
+  },
+  {
+   "id": "co022",
+   "type": "coin",
+   "d": 268.0,
+   "x": 0.0
+  },
+  {
+   "id": "co023",
+   "type": "coin",
+   "d": 273.0,
+   "x": 0.0
+  },
+  {
+   "id": "go027",
+   "type": "goldenFlake",
+   "d": 275.0,
+   "x": -4.5
+  },
+  {
+   "id": "co024",
+   "type": "coin",
+   "d": 278.0,
+   "x": 0.0
+  },
+  {
+   "id": "go028",
+   "type": "goldenFlake",
+   "d": 400.0,
+   "x": 4.5
+  }
+ ],
+ "intendedSolution": "Line up before the ice starts, then stay on it. Ice keeps almost all your speed.",
+ "hints": [
+  "Line up before the ice starts, then stay on it.",
+  "Ice keeps almost all your speed.",
+  "Stuck? Raise Sling and Sled to level 4."
+ ],
+ "parSeconds": 75
+}

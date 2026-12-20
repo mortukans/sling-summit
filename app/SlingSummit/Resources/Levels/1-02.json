@@ -1,0 +1,531 @@
+{
+ "formatVersion": 1,
+ "id": "1-02",
+ "world": 1,
+ "worldName": "Frostfield Hills",
+ "index": 2,
+ "name": "Weave",
+ "teaches": "Steering: coin lines move left and right.",
+ "length": 477,
+ "targetTier": 1,
+ "firstRunFinish": true,
+ "finishBonus": 55,
+ "trackHalfWidth": 6.0,
+ "theme": "frostfield",
+ "profile": [
+  {
+   "length": 100,
+   "grade": 0.1
+  },
+  {
+   "length": 80,
+   "grade": 0.06
+  },
+  {
+   "length": 50,
+   "grade": 0.0
+  },
+  {
+   "length": 120,
+   "grade": 0.08
+  },
+  {
+   "length": 127,
+   "grade": 0.0
+  }
+ ],
+ "surfaces": [],
+ "checkpoints": [
+  119,
+  238,
+  358
+ ],
+ "objects": [
+  {
+   "id": "co001",
+   "type": "coin",
+   "d": 10.0,
+   "x": 2.0
+  },
+  {
+   "id": "co002",
+   "type": "coin",
+   "d": 14.0,
+   "x": 1.98
+  },
+  {
+   "id": "co003",
+   "type": "coin",
+   "d": 18.0,
+   "x": 1.9
+  },
+  {
+   "id": "co004",
+   "type": "coin",
+   "d": 22.0,
+   "x": 1.78
+  },
+  {
+   "id": "co005",
+   "type": "coin",
+   "d": 26.0,
+   "x": 1.62
+  },
+  {
+   "id": "co006",
+   "type": "coin",
+   "d": 30.0,
+   "x": 1.41
+  },
+  {
+   "id": "co007",
+   "type": "coin",
+   "d": 34.0,
+   "x": 1.18
+  },
+  {
+   "id": "co008",
+   "type": "coin",
+   "d": 38.0,
+   "x": 0.91
+  },
+  {
+   "id": "co009",
+   "type": "coin",
+   "d": 42.0,
+   "x": 0.62
+  },
+  {
+   "id": "co010",
+   "type": "coin",
+   "d": 46.0,
+   "x": 0.31
+  },
+  {
+   "id": "co011",
+   "type": "coin",
+   "d": 50.0,
+   "x": 0.0
+  },
+  {
+   "id": "co012",
+   "type": "coin",
+   "d": 54.0,
+   "x": -0.31
+  },
+  {
+   "id": "co013",
+   "type": "coin",
+   "d": 58.0,
+   "x": -0.62
+  },
+  {
+   "id": "co014",
+   "type": "coin",
+   "d": 62.0,
+   "x": -0.91
+  },
+  {
+   "id": "co015",
+   "type": "coin",
+   "d": 66.0,
+   "x": -1.18
+  },
+  {
+   "id": "co016",
+   "type": "coin",
+   "d": 70.0,
+   "x": -1.41
+  },
+  {
+   "id": "co017",
+   "type": "coin",
+   "d": 74.0,
+   "x": -1.62
+  },
+  {
+   "id": "co018",
+   "type": "coin",
+   "d": 78.0,
+   "x": -1.78
+  },
+  {
+   "id": "co019",
+   "type": "coin",
+   "d": 82.0,
+   "x": -1.9
+  },
+  {
+   "id": "co020",
+   "type": "coin",
+   "d": 86.0,
+   "x": -1.98
+  },
+  {
+   "id": "co021",
+   "type": "coin",
+   "d": 90.0,
+   "x": -2.0
+  },
+  {
+   "id": "co022",
+   "type": "coin",
+   "d": 110.0,
+   "x": -2.0
+  },
+  {
+   "id": "co023",
+   "type": "coin",
+   "d": 114.0,
+   "x": -1.96
+  },
+  {
+   "id": "co024",
+   "type": "coin",
+   "d": 118.0,
+   "x": -1.83
+  },
+  {
+   "id": "co025",
+   "type": "coin",
+   "d": 122.0,
+   "x": -1.62
+  },
+  {
+   "id": "co026",
+   "type": "coin",
+   "d": 126.0,
+   "x": -1.34
+  },
+  {
+   "id": "co027",
+   "type": "coin",
+   "d": 130.0,
+   "x": -1.0
+  },
+  {
+   "id": "co028",
+   "type": "coin",
+   "d": 134.0,
+   "x": -0.62
+  },
+  {
+   "id": "co029",
+   "type": "coin",
+   "d": 138.0,
+   "x": -0.21
+  },
+  {
+   "id": "co030",
+   "type": "coin",
+   "d": 142.0,
+   "x": 0.21
+  },
+  {
+   "id": "go078",
+   "type": "goldenFlake",
+   "d": 143.1,
+   "x": 4.5
+  },
+  {
+   "id": "co031",
+   "type": "coin",
+   "d": 146.0,
+   "x": 0.62
+  },
+  {
+   "id": "co032",
+   "type": "coin",
+   "d": 150.0,
+   "x": 1.0
+  },
+  {
+   "id": "co033",
+   "type": "coin",
+   "d": 154.0,
+   "x": 1.34
+  },
+  {
+   "id": "co034",
+   "type": "coin",
+   "d": 158.0,
+   "x": 1.62
+  },
+  {
+   "id": "co035",
+   "type": "coin",
+   "d": 162.0,
+   "x": 1.83
+  },
+  {
+   "id": "co036",
+   "type": "coin",
+   "d": 166.0,
+   "x": 1.96
+  },
+  {
+   "id": "co037",
+   "type": "coin",
+   "d": 170.0,
+   "x": 2.0
+  },
+  {
+   "id": "co038",
+   "type": "coin",
+   "d": 188.0,
+   "x": 0.0
+  },
+  {
+   "id": "co039",
+   "type": "coin",
+   "d": 193.0,
+   "x": 0.0
+  },
+  {
+   "id": "co040",
+   "type": "coin",
+   "d": 198.0,
+   "x": 0.0
+  },
+  {
+   "id": "co041",
+   "type": "coin",
+   "d": 203.0,
+   "x": 0.0
+  },
+  {
+   "id": "co042",
+   "type": "coin",
+   "d": 208.0,
+   "x": 0.0
+  },
+  {
+   "id": "co043",
+   "type": "coin",
+   "d": 213.0,
+   "x": 0.0
+  },
+  {
+   "id": "co044",
+   "type": "coin",
+   "d": 218.0,
+   "x": 0.0
+  },
+  {
+   "id": "co045",
+   "type": "coin",
+   "d": 240.0,
+   "x": -2.0
+  },
+  {
+   "id": "co046",
+   "type": "coin",
+   "d": 244.0,
+   "x": -1.98
+  },
+  {
+   "id": "co047",
+   "type": "coin",
+   "d": 248.0,
+   "x": -1.94
+  },
+  {
+   "id": "co048",
+   "type": "coin",
+   "d": 252.0,
+   "x": -1.86
+  },
+  {
+   "id": "co049",
+   "type": "coin",
+   "d": 256.0,
+   "x": -1.75
+  },
+  {
+   "id": "co050",
+   "type": "coin",
+   "d": 260.0,
+   "x": -1.62
+  },
+  {
+   "id": "go079",
+   "type": "goldenFlake",
+   "d": 262.4,
+   "x": -4.5
+  },
+  {
+   "id": "co051",
+   "type": "coin",
+   "d": 264.0,
+   "x": -1.46
+  },
+  {
+   "id": "co052",
+   "type": "coin",
+   "d": 268.0,
+   "x": -1.27
+  },
+  {
+   "id": "co053",
+   "type": "coin",
+   "d": 272.0,
+   "x": -1.07
+  },
+  {
+   "id": "co054",
+   "type": "coin",
+   "d": 276.0,
+   "x": -0.85
+  },
+  {
+   "id": "co055",
+   "type": "coin",
+   "d": 280.0,
+   "x": -0.62
+  },
+  {
+   "id": "co056",
+   "type": "coin",
+   "d": 284.0,
+   "x": -0.37
+  },
+  {
+   "id": "co057",
+   "type": "coin",
+   "d": 288.0,
+   "x": -0.13
+  },
+  {
+   "id": "co058",
+   "type": "coin",
+   "d": 292.0,
+   "x": 0.13
+  },
+  {
+   "id": "co059",
+   "type": "coin",
+   "d": 296.0,
+   "x": 0.37
+  },
+  {
+   "id": "co060",
+   "type": "coin",
+   "d": 300.0,
+   "x": 0.62
+  },
+  {
+   "id": "co061",
+   "type": "coin",
+   "d": 304.0,
+   "x": 0.85
+  },
+  {
+   "id": "co062",
+   "type": "coin",
+   "d": 308.0,
+   "x": 1.07
+  },
+  {
+   "id": "co063",
+   "type": "coin",
+   "d": 312.0,
+   "x": 1.27
+  },
+  {
+   "id": "co064",
+   "type": "coin",
+   "d": 316.0,
+   "x": 1.46
+  },
+  {
+   "id": "co065",
+   "type": "coin",
+   "d": 320.0,
+   "x": 1.62
+  },
+  {
+   "id": "co066",
+   "type": "coin",
+   "d": 324.0,
+   "x": 1.75
+  },
+  {
+   "id": "co067",
+   "type": "coin",
+   "d": 328.0,
+   "x": 1.86
+  },
+  {
+   "id": "co068",
+   "type": "coin",
+   "d": 332.0,
+   "x": 1.94
+  },
+  {
+   "id": "co069",
+   "type": "coin",
+   "d": 336.0,
+   "x": 1.98
+  },
+  {
+   "id": "co070",
+   "type": "coin",
+   "d": 340.0,
+   "x": 2.0
+  },
+  {
+   "id": "co071",
+   "type": "coin",
+   "d": 358.0,
+   "x": 0.0
+  },
+  {
+   "id": "co072",
+   "type": "coin",
+   "d": 363.0,
+   "x": 0.0
+  },
+  {
+   "id": "co073",
+   "type": "coin",
+   "d": 368.0,
+   "x": 0.0
+  },
+  {
+   "id": "co074",
+   "type": "coin",
+   "d": 373.0,
+   "x": 0.0
+  },
+  {
+   "id": "co075",
+   "type": "coin",
+   "d": 378.0,
+   "x": 0.0
+  },
+  {
+   "id": "go080",
+   "type": "goldenFlake",
+   "d": 381.6,
+   "x": 4.5
+  },
+  {
+   "id": "co076",
+   "type": "coin",
+   "d": 383.0,
+   "x": 0.0
+  },
+  {
+   "id": "co077",
+   "type": "coin",
+   "d": 388.0,
+   "x": 0.0
+  }
+ ],
+ "intendedSolution": "Hold the stick toward each coin line. The middle line is fastest; the flakes sit on the outer edges.",
+ "hints": [
+  "Hold the stick toward each coin line.",
+  "The middle line is fastest; the flakes sit on the outer edges."
+ ],
+ "parSeconds": 70
+}

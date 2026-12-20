@@ -1,0 +1,369 @@
+{
+ "formatVersion": 1,
+ "id": "1-03",
+ "world": 1,
+ "worldName": "Frostfield Hills",
+ "index": 3,
+ "name": "Boost Pads",
+ "teaches": "Blue boost pads add speed.",
+ "length": 476,
+ "targetTier": 1,
+ "firstRunFinish": true,
+ "finishBonus": 70,
+ "trackHalfWidth": 6.0,
+ "theme": "frostfield",
+ "profile": [
+  {
+   "length": 80,
+   "grade": 0.09
+  },
+  {
+   "length": 120,
+   "grade": 0.04
+  },
+  {
+   "length": 60,
+   "grade": 0.0
+  },
+  {
+   "length": 120,
+   "grade": 0.03
+  },
+  {
+   "length": 96,
+   "grade": 0.0
+  }
+ ],
+ "surfaces": [],
+ "checkpoints": [
+  119,
+  238,
+  357
+ ],
+ "objects": [
+  {
+   "id": "co001",
+   "type": "coin",
+   "d": 10.0,
+   "x": -2.0
+  },
+  {
+   "id": "co002",
+   "type": "coin",
+   "d": 14.0,
+   "x": -1.96
+  },
+  {
+   "id": "co003",
+   "type": "coin",
+   "d": 18.0,
+   "x": -1.83
+  },
+  {
+   "id": "co004",
+   "type": "coin",
+   "d": 22.0,
+   "x": -1.62
+  },
+  {
+   "id": "co005",
+   "type": "coin",
+   "d": 26.0,
+   "x": -1.34
+  },
+  {
+   "id": "co006",
+   "type": "coin",
+   "d": 30.0,
+   "x": -1.0
+  },
+  {
+   "id": "co007",
+   "type": "coin",
+   "d": 34.0,
+   "x": -0.62
+  },
+  {
+   "id": "co008",
+   "type": "coin",
+   "d": 38.0,
+   "x": -0.21
+  },
+  {
+   "id": "co009",
+   "type": "coin",
+   "d": 42.0,
+   "x": 0.21
+  },
+  {
+   "id": "co010",
+   "type": "coin",
+   "d": 46.0,
+   "x": 0.62
+  },
+  {
+   "id": "co011",
+   "type": "coin",
+   "d": 50.0,
+   "x": 1.0
+  },
+  {
+   "id": "co012",
+   "type": "coin",
+   "d": 54.0,
+   "x": 1.34
+  },
+  {
+   "id": "co013",
+   "type": "coin",
+   "d": 58.0,
+   "x": 1.62
+  },
+  {
+   "id": "co014",
+   "type": "coin",
+   "d": 62.0,
+   "x": 1.83
+  },
+  {
+   "id": "co015",
+   "type": "coin",
+   "d": 66.0,
+   "x": 1.96
+  },
+  {
+   "id": "co016",
+   "type": "coin",
+   "d": 70.0,
+   "x": 2.0
+  },
+  {
+   "id": "co018",
+   "type": "coin",
+   "d": 79.0,
+   "x": 3.0
+  },
+  {
+   "id": "co019",
+   "type": "coin",
+   "d": 83.0,
+   "x": 3.0
+  },
+  {
+   "id": "co020",
+   "type": "coin",
+   "d": 87.0,
+   "x": 3.0
+  },
+  {
+   "id": "co021",
+   "type": "coin",
+   "d": 91.0,
+   "x": 3.0
+  },
+  {
+   "id": "bo017",
+   "type": "boostPad",
+   "d": 95.0,
+   "x": 3.0
+  },
+  {
+   "id": "go051",
+   "type": "goldenFlake",
+   "d": 142.8,
+   "x": 4.5
+  },
+  {
+   "id": "co023",
+   "type": "coin",
+   "d": 169.0,
+   "x": -3.0
+  },
+  {
+   "id": "co024",
+   "type": "coin",
+   "d": 173.0,
+   "x": -3.0
+  },
+  {
+   "id": "co025",
+   "type": "coin",
+   "d": 177.0,
+   "x": -3.0
+  },
+  {
+   "id": "co026",
+   "type": "coin",
+   "d": 181.0,
+   "x": -3.0
+  },
+  {
+   "id": "bo022",
+   "type": "boostPad",
+   "d": 185.0,
+   "x": -3.0
+  },
+  {
+   "id": "co027",
+   "type": "coin",
+   "d": 208.0,
+   "x": 0.0
+  },
+  {
+   "id": "co028",
+   "type": "coin",
+   "d": 213.0,
+   "x": 0.0
+  },
+  {
+   "id": "co029",
+   "type": "coin",
+   "d": 218.0,
+   "x": 0.0
+  },
+  {
+   "id": "co030",
+   "type": "coin",
+   "d": 223.0,
+   "x": 0.0
+  },
+  {
+   "id": "co031",
+   "type": "coin",
+   "d": 228.0,
+   "x": 0.0
+  },
+  {
+   "id": "co032",
+   "type": "coin",
+   "d": 233.0,
+   "x": 0.0
+  },
+  {
+   "id": "co033",
+   "type": "coin",
+   "d": 238.0,
+   "x": 0.0
+  },
+  {
+   "id": "co035",
+   "type": "coin",
+   "d": 259.0,
+   "x": -3.0
+  },
+  {
+   "id": "go052",
+   "type": "goldenFlake",
+   "d": 261.8,
+   "x": -4.5
+  },
+  {
+   "id": "co036",
+   "type": "coin",
+   "d": 263.0,
+   "x": -3.0
+  },
+  {
+   "id": "co037",
+   "type": "coin",
+   "d": 267.0,
+   "x": -3.0
+  },
+  {
+   "id": "co038",
+   "type": "coin",
+   "d": 271.0,
+   "x": -3.0
+  },
+  {
+   "id": "bo034",
+   "type": "boostPad",
+   "d": 275.0,
+   "x": -3.0
+  },
+  {
+   "id": "co040",
+   "type": "coin",
+   "d": 349.0,
+   "x": -3.0
+  },
+  {
+   "id": "co041",
+   "type": "coin",
+   "d": 353.0,
+   "x": -3.0
+  },
+  {
+   "id": "co042",
+   "type": "coin",
+   "d": 357.0,
+   "x": -3.0
+  },
+  {
+   "id": "co043",
+   "type": "coin",
+   "d": 361.0,
+   "x": -3.0
+  },
+  {
+   "id": "bo039",
+   "type": "boostPad",
+   "d": 365.0,
+   "x": -3.0
+  },
+  {
+   "id": "go053",
+   "type": "goldenFlake",
+   "d": 380.8,
+   "x": 4.5
+  },
+  {
+   "id": "co044",
+   "type": "coin",
+   "d": 388.0,
+   "x": 0.0
+  },
+  {
+   "id": "co045",
+   "type": "coin",
+   "d": 393.0,
+   "x": 0.0
+  },
+  {
+   "id": "co046",
+   "type": "coin",
+   "d": 398.0,
+   "x": 0.0
+  },
+  {
+   "id": "co047",
+   "type": "coin",
+   "d": 403.0,
+   "x": 0.0
+  },
+  {
+   "id": "co048",
+   "type": "coin",
+   "d": 408.0,
+   "x": 0.0
+  },
+  {
+   "id": "co049",
+   "type": "coin",
+   "d": 413.0,
+   "x": 0.0
+  },
+  {
+   "id": "co050",
+   "type": "coin",
+   "d": 418.0,
+   "x": 0.0
+  }
+ ],
+ "intendedSolution": "Steer onto both pads in each pad section. They carry you over the long flat before the finish.",
+ "hints": [
+  "Steer onto both pads in each pad section.",
+  "They carry you over the long flat before the finish."
+ ],
+ "parSeconds": 65
+}
