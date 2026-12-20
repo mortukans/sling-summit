@@ -219,7 +219,14 @@ private struct RideScreen: View {
                                 Text(c.hudDistance < best ? "Best \(Int(best).formatted()) m · \(Int(best - c.hudDistance)) m to go" : "New best!")
                                     .font(SSFont.body(12, weight: .black)).foregroundStyle(SSColor.ink)
                                     .padding(.horizontal, 10).padding(.vertical, 3).background(Capsule().fill(SSColor.gold))
+                                    .lineLimit(1).fixedSize()
                             }
+                            Label { Text("Next: \(((Int(c.hudDistance) / 500) + 1) * 500) m") } icon: { Image("icon.flag").resizable().frame(width: 14, height: 14) }
+                                .font(SSFont.body(12, weight: .black)).foregroundStyle(.white)
+                                .padding(.horizontal, 10).padding(.vertical, 4)
+                                .background(Capsule().fill(SSColor.ink.opacity(0.8)))
+                                .lineLimit(1).fixedSize()
+                                .padding(.top, 2)
                         } else {
                             HStack(spacing: 4) {
                                 ForEach(0..<3, id: \.self) { i in
@@ -227,14 +234,6 @@ private struct RideScreen: View {
                                 }
                             }.accessibilityElement().accessibilityLabel("\(c.hudFlakes) of 3 golden flakes")
                         }
-                    }
-                }
-                if free {
-                    HStack { Spacer()
-                        Label { Text("Next: \(((Int(c.hudDistance) / 500) + 1) * 500) m") } icon: { Image("icon.flag").resizable().frame(width: 16, height: 16) }
-                            .font(SSFont.body(13, weight: .black)).foregroundStyle(.white)
-                            .padding(.horizontal, 10).padding(.vertical, 5)
-                            .background(Capsule().fill(SSColor.ink.opacity(0.8)))
                     }
                 }
                 Spacer()
@@ -558,6 +557,7 @@ private struct BannerView: View {
             Text(banner.title).font(SSFont.display(banner.style == .trick || banner.style == .perfect ? 54 : 34))
                 .foregroundStyle(LinearGradient(colors: [Color(hex: 0xFFE58A), SSColor.gold, SSColor.goldDeep], startPoint: .top, endPoint: .bottom))
                 .shadow(color: SSColor.ink, radius: 0, x: 0, y: 4).shadow(color: SSColor.ink.opacity(0.5), radius: 6)
+                .lineLimit(1).fixedSize()
                 .rotationEffect(.degrees(banner.style == .trick ? -4 : 0))
             if let s = banner.subtitle {
                 Text(s).font(SSFont.body(15, weight: .black)).foregroundStyle(SSColor.ink)

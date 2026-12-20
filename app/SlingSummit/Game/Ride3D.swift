@@ -351,11 +351,11 @@ final class Ride3DRenderer {
         }
     }
 
-    /// A wide quad 800 m away: from 8° below the horizon to 52° above, showing the sky
+    /// A wide quad 800 m away: from 8° below the horizon to 34° above (so the deep blue starts lower on screen), showing the sky
     /// texture from its horizon line (v 0.5) up to near the zenith (v 0.08), around the sun.
     private static func skyCardMesh() -> MeshResource? {
         let dist: Float = 800, w: Float = 1400
-        let yBot = -dist * tan(8 * .pi / 180), yTop = dist * tan(52 * .pi / 180)
+        let yBot = -dist * tan(8 * .pi / 180), yTop = dist * tan(34 * .pi / 180)
         let u0: Float = 0.10, u1: Float = 0.50, vBot: Float = 0.47, vTop: Float = 0.08
         var d = MeshDescriptor(name: "skyCard")
         d.positions = MeshBuffers.Positions([[-w / 2, yBot, -dist], [w / 2, yBot, -dist], [-w / 2, yTop, -dist], [w / 2, yTop, -dist]])
