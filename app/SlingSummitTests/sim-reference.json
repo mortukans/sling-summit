@@ -1,0 +1,96 @@
+{
+ "note": "Bot results from tools/levelkit.py (ride with power 1.0). RideSim + the ported bot must match: distance within 1 %, time within 0.5 s.",
+ "runs": [
+  {
+   "level": "1-01",
+   "sling": 1,
+   "sled": 1,
+   "income": 1,
+   "finished": true,
+   "distance": 399,
+   "time": 50.45,
+   "hits": 0,
+   "coins": 41,
+   "flakes": 3,
+   "earned": 361
+  },
+  {
+   "level": "1-04",
+   "sling": 1,
+   "sled": 1,
+   "income": 1,
+   "finished": false,
+   "distance": 473.6,
+   "time": 74.25,
+   "hits": 0,
+   "coins": 24,
+   "flakes": 3,
+   "earned": 332
+  },
+  {
+   "level": "1-04",
+   "sling": 2,
+   "sled": 2,
+   "income": 1,
+   "finished": true,
+   "distance": 487,
+   "time": 71.17,
+   "hits": 0,
+   "coins": 24,
+   "flakes": 3,
+   "earned": 425
+  },
+  {
+   "level": "2-02",
+   "sling": 1,
+   "sled": 1,
+   "income": 1,
+   "finished": false,
+   "distance": 578.7,
+   "time": 75.2,
+   "hits": 0,
+   "coins": 65,
+   "flakes": 3,
+   "earned": 477
+  },
+  {
+   "level": "2-02",
+   "sling": 10,
+   "sled": 10,
+   "income": 1,
+   "finished": true,
+   "distance": 689,
+   "time": 76.55,
+   "hits": 0,
+   "coins": 62,
+   "flakes": 3,
+   "earned": 742
+  },
+  {
+   "level": "3-02",
+   "sling": 1,
+   "sled": 1,
+   "income": 1,
+   "finished": false,
+   "distance": 358.5,
+   "time": 48.2,
+   "hits": 0,
+   "coins": 26,
+   "flakes": 1,
+   "earned": 267
+  },
+  {
+   "level": "3-02",
+   "sling": 20,
+   "sled": 20,
+   "income": 1,
+   "finished": true,
+   "distance": 880,
+   "time": 94.75,
+   "hits": 0,
+   "coins": 42,
+   "flakes": 3,
+   "earned": 967
+  }
+ ]
+}
