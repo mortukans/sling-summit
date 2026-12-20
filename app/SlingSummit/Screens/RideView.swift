@@ -375,7 +375,7 @@ private struct PowerArc: View {
             let r = s / 2 - 12
             let c = CGPoint(x: g.size.width / 2, y: g.size.height / 2)
             // arc from 180° (left) over the top to 360° (right)
-            func pt(_ f: Double) -> CGPoint { let a = Double.pi + Double.pi * f; return CGPoint(x: c.x + cos(a) * r, y: c.y + sin(a) * r) }
+            let pt: (Double) -> CGPoint = { f in CGPoint(x: c.x + cos(Double.pi + Double.pi * f) * r, y: c.y + sin(Double.pi + Double.pi * f) * r) }
             ZStack {
                 Path { p in p.addArc(center: c, radius: r, startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false) }
                     .stroke(SSColor.ink.opacity(0.55), style: StrokeStyle(lineWidth: 22, lineCap: .round))

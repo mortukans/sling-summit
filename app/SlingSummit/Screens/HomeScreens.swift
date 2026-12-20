@@ -356,7 +356,7 @@ struct UpgradeSheet: View {
             .background(
                 UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30)
                     .fill(LinearGradient(colors: [Color(hex: 0x1C3A78), SSColor.ink], startPoint: .top, endPoint: .bottom))
-                    .overlay(UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30).strokeBorder(.white.opacity(0.3), lineWidth: 1.5))
+                    .overlay(UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30).stroke(.white.opacity(0.3), lineWidth: 1.5))
                     .ignoresSafeArea(edges: .bottom)
             )
         }

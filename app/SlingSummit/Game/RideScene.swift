@@ -320,7 +320,7 @@ final class RideScene: SKScene {
             let aspect = tx.size().height / max(1, tx.size().width)
             let w = CGFloat(info.width) * pr.s
             node.size = CGSize(width: w, height: w * aspect)
-            if let glow = node.childNode(withName: "glow") {
+            if let glow = node.childNode(withName: "glow") as? SKSpriteNode {
                 glow.setScale(1); glow.size = CGSize(width: w * 1.8, height: w * 1.8)
                 glow.position = CGPoint(x: 0, y: w * aspect * 0.45)
             }

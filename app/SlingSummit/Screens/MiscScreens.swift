@@ -135,7 +135,7 @@ struct ChestOpenView: View {
                     Spacer()
                     Button {
                         if !open { withAnimation(.spring(response: 0.4, dampingFraction: 0.5)) { open = true }; return }
-                        if !store.save.chestsOpened.contains(levelId) { items.forEach(store.grant); store.save.chestsOpened.insert(levelId) }
+                        if !store.save.chestsOpened.contains(levelId) { for r in items { store.grant(r) }; store.save.chestsOpened.insert(levelId) }
                         Haptic.success()
                         router.dismiss()
                     } label: { Text(open ? "COLLECT" : "OPEN").frame(maxWidth: .infinity) }
