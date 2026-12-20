@@ -152,6 +152,8 @@ final class Ride3DRenderer {
     private var skinned: ModelEntity?
     private var sled: Entity?
     private var sledRestInv = matrix_identity_float4x4
+    private var sledRestCaptured = false
+    private var clipStarted: Double = 0
     private var shadow: ModelEntity?
     private let spray = Entity()
     private let bursts = Entity()
@@ -162,6 +164,7 @@ final class Ride3DRenderer {
     private var sky: ModelEntity?
     private var cards: [(e: ModelEntity, dist: Float, lift: Float, parallax: Float, drift: Float)] = []
     private var haze: ModelEntity?
+    private var skyCard: ModelEntity?
 
     // track + world
     private let chunkLen = 24.0
@@ -270,12 +273,7 @@ final class Ride3DRenderer {
         let key = controller?.sledKey ?? "classic"
         if let s = a.instance("pip", "sled_\(key)") ?? a.instance("pip", "sled_classic") {
             sled = s
-            if let m = skinned, let rest = Self.jointMatrix(m, "sled") {
-                sledRestInv = rest.inverse
-                m.addChild(s)
-            } else {
-                p.addChild(s)
-            }
+            p.addChild(s)   // authored in Pip's space; follows the `sled` joint as a delta from the riding pose
         }
         // preload the clips used during a ride so nothing loads mid-run
         for (n, l) in Self.clipTable { _ = a.clip(n, loops: l) }
@@ -319,6 +317,11 @@ final class Ride3DRenderer {
         s.scale = [-1, 1, 1]
         sky = s
         root.addChild(s)
+        if let t = a.texture(dir, "tex_world\(skyWorld)_sky"), let m = Self.skyCardMesh() {
+            let card = ModelEntity(mesh: m, materials: [Art3D.unlit(t, twoSided: true)])
+            skyCard = card
+            root.addChild(card)
+        }
         // mountain cards: far → near
         let layers: [(String, Float, Float, Float)] = [("far", 640, 0.035, 0.0), ("mid", 560, 0.02, 0.004), ("near", 480, 0.0, 0.01)]
         for (name, dist, lift, par) in layers {
@@ -346,6 +349,21 @@ final class Ride3DRenderer {
             haze = h
             root.addChild(h)
         }
+    }
+
+    /// A wide quad 800 m away: from 8° below the horizon to 52° above, showing the sky
+    /// texture from its horizon line (v 0.5) up to near the zenith (v 0.08), around the sun.
+    private static func skyCardMesh() -> MeshResource? {
+        let dist: Float = 800, w: Float = 1400
+        let yBot = -dist * tan(8 * .pi / 180), yTop = dist * tan(52 * .pi / 180)
+        let u0: Float = 0.10, u1: Float = 0.50, vBot: Float = 0.47, vTop: Float = 0.08
+        var d = MeshDescriptor(name: "skyCard")
+        d.positions = MeshBuffers.Positions([[-w / 2, yBot, -dist], [w / 2, yBot, -dist], [-w / 2, yTop, -dist], [w / 2, yTop, -dist]])
+        d.normals = MeshBuffers.Normals([[0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1]])
+        // RealityKit samples with v = 0 at the bottom of the image
+        d.textureCoordinates = MeshBuffers.TextureCoordinates([[u0, 1 - vBot], [u1, 1 - vBot], [u0, 1 - vTop], [u1, 1 - vTop]])
+        d.primitives = .triangles([0, 1, 2, 1, 3, 2])
+        return try? MeshResource.generate(from: [d])
     }
 
     private static func hazeImage(_ c: UIColor) -> CGImage? {
@@ -468,6 +486,7 @@ final class Ride3DRenderer {
         // backdrop follows the camera
         let cp = camera.position
         sky?.position = cp
+        skyCard?.position = [cp.x, cp.y, cp.z]
         for card in cards {
             let x = cp.x * card.parallax + card.drift * Float(sin(time * 0.05))
             let h = card.dist * 1.25 / 4
@@ -786,8 +805,18 @@ final class Ride3DRenderer {
             pipRig.scale = [1, 1, 1]
         }
         // sled follows the rig's `sled` joint (launch, spin, wobble)
-        if let m = skinned, let s = sled, s.parent === m, let cur = Self.jointMatrix(m, "sled") {
-            s.transform = Transform(matrix: cur * sledRestInv)
+        if let m = skinned, let s = sled, let p = pip, let cur = Self.jointMatrix(m, "sled") {
+            if !sledRestCaptured {
+                // the joint's own orientation is not the mesh's: measure it once in the plain riding pose
+                if currentClip == "ride_center" && time - clipStarted > 0.15 {
+                    sledRestInv = cur.inverse
+                    sledRestCaptured = true
+                }
+                s.transform = .identity
+            } else {
+                let toRoot = m.transformMatrix(relativeTo: p)
+                s.transform = Transform(matrix: toRoot * (cur * sledRestInv) * toRoot.inverse)
+            }
         }
         if let b = shadow {
             b.position = [Float(st.x), Float(ground + 0.03), Float(-pipD)]
@@ -809,6 +838,7 @@ final class Ride3DRenderer {
         let target = Self.find(pip, path: clip.path) ?? pip
         target.playAnimation(clip.anim, transitionDuration: reduceMotion ? 0.05 : 0.2, startsPaused: false)
         currentClip = name
+        clipStarted = time
     }
 
     private static func find(_ e: Entity, path: [String]) -> Entity? {
