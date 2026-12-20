@@ -35,8 +35,9 @@ struct SplashView: View {
         .onAppear {
             let quick = LaunchConfig.shared.uiTest
             withAnimation(.easeInOut(duration: quick ? 0.3 : 1.2)) { progress = 1 }
-            guard LaunchConfig.shared.screen != "01" else { return }
+            guard LaunchConfig.shared.screen == nil else { return }       // UI tests open their screen directly
             DispatchQueue.main.asyncAfter(deadline: .now() + (quick ? 0.4 : 1.5)) {
+                guard router.route == .splash else { return }              // something else already navigated
                 if !store.save.tutorialDone, let first = store.catalog.level("1-01") {
                     router.go(.ride(.level(first)))
                 } else {
