@@ -6,6 +6,7 @@
 //   -ride <levelId>      for 08/09/10/12/16: which level, -at <metres> freezes the bot there
 //   -theme <theme>       Free Ride world for 15/16
 //   -forceDaily          daily reward is available even in the first session
+//   -renderer 2d         use the 2.5D SpriteKit ride instead of the 3D one
 
 import Foundation
 
@@ -18,6 +19,7 @@ final class LaunchConfig {
     let rideAt: Double?
     let theme: WorldTheme?
     let forceDaily: Bool
+    let force2D: Bool
 
     init(args: [String] = ProcessInfo.processInfo.arguments) {
         func value(_ k: String) -> String? { args.firstIndex(of: k).flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil } }
@@ -28,6 +30,7 @@ final class LaunchConfig {
         rideAt = value("-at").flatMap(Double.init)
         theme = value("-theme").flatMap(WorldTheme.init(rawValue:))
         forceDaily = args.contains("-forceDaily")
+        force2D = value("-renderer") == "2d"
     }
 }
 

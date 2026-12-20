@@ -125,6 +125,8 @@ final class RideController: ObservableObject {
         }
     }
     var state: RideState { sim.state }
+    /// Equipped sled for the 3D ride (`sled_<key>.usdz`).
+    var sledKey: String { store.save.equippedSled().sledKey ?? "classic" }
     var club: Bool { store.save.clubActive || PurchaseService.shared.clubActive }
 
     // MARK: - Launch input (design § 4.1)

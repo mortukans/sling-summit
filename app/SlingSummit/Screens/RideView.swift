@@ -1,10 +1,12 @@
 // RideView.swift
 // Sling Summit — screens 02/03 (tutorials), 08 Launch, 09/16 Ride HUD, 10 Trick,
 // 11 Pause, 12 Second Push, 13 Run results, 14 Level complete, 17 New record.
-// The SpriteKit scene draws the world; everything here is SwiftUI on top.
+// Ride3DRenderer (RealityKit) draws the world, or the SpriteKit RideScene as a fallback;
+// everything here is SwiftUI on top.
 
 import SwiftUI
 import SpriteKit
+import Combine
 
 struct RideView: View {
     let mode: RideMode
@@ -12,9 +14,41 @@ struct RideView: View {
     var body: some View { RideScreen(mode: mode, store: store) }
 }
 
+/// Owns the controller and its renderer for one ride. Built once per screen (StateObject),
+/// so parent re-renders never create a second 3D scene.
+@MainActor
+private final class RideStage: ObservableObject {
+    let controller: RideController
+    let renderer: Ride3DRenderer?
+    let scene: RideScene?
+    private var relay: AnyCancellable?
+
+    init(mode: RideMode, store: GameStore) {
+        let ctrl = RideController(mode: mode, store: store)
+        controller = ctrl
+        let reduce = UIAccessibility.isReduceMotionEnabled
+        var r: Ride3DRenderer? = nil
+        // 3D ride when the art is bundled; the 2.5D SpriteKit scene otherwise
+        if Art3D.available && !LaunchConfig.shared.force2D {
+            let candidate = Ride3DRenderer(controller: ctrl, reduceMotion: reduce)
+            if candidate.ready { r = candidate } else { candidate.stop() }
+        }
+        renderer = r
+        if r == nil {
+            let s = RideScene(size: CGSize(width: 393, height: 852), course: ctrl.course, skyTheme: ctrl.sky,
+                              pipAsset: store.save.pipBackAsset, reduceMotion: reduce)
+            s.controller = ctrl
+            scene = s
+        } else {
+            scene = nil
+        }
+        relay = ctrl.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+    }
+}
+
 private struct RideScreen: View {
-    @StateObject private var c: RideController
-    @State private var scene: RideScene
+    @StateObject private var stage: RideStage
+    private var c: RideController { stage.controller }
     @EnvironmentObject var store: GameStore
     @EnvironmentObject var router: Router
     @Environment(\.accessibilityReduceMotion) private var reduce
@@ -25,20 +59,21 @@ private struct RideScreen: View {
     enum Tutorial { case pull, steer }
 
     init(mode: RideMode, store: GameStore) {
-        let ctrl = RideController(mode: mode, store: store)
-        _c = StateObject(wrappedValue: ctrl)
-        let s = RideScene(size: CGSize(width: 393, height: 852), course: ctrl.course, skyTheme: ctrl.sky,
-                          pipAsset: store.save.pipBackAsset, reduceMotion: UIAccessibility.isReduceMotionEnabled)
-        s.controller = ctrl
-        _scene = State(initialValue: s)
+        _stage = StateObject(wrappedValue: RideStage(mode: mode, store: store))
     }
 
     var body: some View {
         GeometryReader { g in
             ZStack {
-                SpriteView(scene: scene, preferredFramesPerSecond: 60, options: [.ignoresSiblingOrder])
-                    .ignoresSafeArea()
-                    .accessibilityHidden(true)
+                if let renderer = stage.renderer {
+                    Ride3DView(renderer: renderer)
+                        .ignoresSafeArea()
+                        .accessibilityHidden(true)
+                } else if let scene = stage.scene {
+                    SpriteView(scene: scene, preferredFramesPerSecond: 60, options: [.ignoresSiblingOrder])
+                        .ignoresSafeArea()
+                        .accessibilityHidden(true)
+                }
                 touchLayer(g)
                 switch c.phase {
                 case .launch: LaunchOverlay(c: c, size: g.size, tutorial: tutorial == .pull, back: { router.go(.home) })
@@ -53,6 +88,7 @@ private struct RideScreen: View {
             }
         }
         .onAppear(perform: start)
+        .onDisappear { stage.renderer?.stop() }
         .onChange(of: c.phase) { _, p in
             if p == .riding, tutorial == .pull { tutorial = .steer; DispatchQueue.main.asyncAfter(deadline: .now() + 5) { if tutorial == .steer { tutorial = nil } } }
             if p == .levelComplete || p == .results || p == .newRecord { tutorial = nil }

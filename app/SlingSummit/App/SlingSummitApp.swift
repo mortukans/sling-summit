@@ -154,10 +154,8 @@ struct OverlayHost: View {
 enum ScreenJump {
     @MainActor static func apply(store: GameStore, router: Router) {
         let cfg = LaunchConfig.shared
-        guard let code = cfg.screen else {
-            if cfg.uiTest { router.route = .home }
-            return
-        }
+        // no -screen: the splash decides (first launch goes straight into the 1-01 tutorial)
+        guard let code = cfg.screen else { return }
         let lvl = store.catalog.level(cfg.rideLevel ?? "1-04") ?? store.catalog.levels[0]
         let theme = cfg.theme ?? .frostfield
         router.route = .home
