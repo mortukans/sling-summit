@@ -1,0 +1,2 @@
+{ "name": "slingsummit-art", "private": true, "type": "module",
+  "devDependencies": { "puppeteer-core": "^23.0.0" } }

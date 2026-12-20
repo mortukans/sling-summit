@@ -1,0 +1,217 @@
+name: iOS CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "handoff/**"
+      - "design-review/**"
+      - "docs/**"
+      - "*.md"
+  workflow_dispatch:
+    inputs:
+      store_shots:
+        description: "Take App Store screenshots on the largest iPhone (6.9-inch)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Runner + Xcode
+        run: |
+          sw_vers
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -z "$X" ] && X=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+          [ -z "$X" ] && { echo "No Xcode found on runner"; exit 1; }
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+
+      - name: Generate Xcode project
+        working-directory: app
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -list -project SlingSummit.xcodeproj
+
+      - name: Pick a simulator that exists on this image
+        id: sim
+        run: |
+          xcrun simctl list devices available | grep -E "iPhone" | head -20
+          if [ "${{ inputs.store_shots }}" = "true" ]; then
+            NAME=$(xcrun simctl list devices available | grep -oE "iPhone 1[6-9] Pro Max" | sort -u | sort -V | tail -1)
+          else
+            NAME=$(xcrun simctl list devices available | grep -oE "iPhone 1[5-9] Pro" | sort -u | sort -V | tail -1)
+          fi
+          if [ -z "$NAME" ]; then NAME=$(xcrun simctl list devices available | grep -oE "iPhone [0-9]+( Pro)?" | sort -u | sort -V | tail -1); fi
+          echo "Using simulator: $NAME"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Build + unit tests
+        working-directory: app
+        run: |
+          xcodebuild test \
+            -project SlingSummit.xcodeproj -scheme SlingSummit -configuration Debug \
+            -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            -only-testing:SlingSummitTests -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || true
+          grep -E "error:|Test Case .* failed|XCTAssert|Executed [0-9]+ tests|[*][*] (TEST|BUILD)" "$RUNNER_TEMP/xcodebuild.log" | sort -u | head -200 || true
+          grep -qF "** TEST SUCCEEDED **" "$RUNNER_TEMP/xcodebuild.log"
+
+      - name: Clean status bar for store screenshots
+        if: ${{ inputs.store_shots }}
+        run: |
+          xcrun simctl boot "${{ steps.sim.outputs.name }}" || true
+          xcrun simctl bootstatus "${{ steps.sim.outputs.name }}" -b
+          xcrun simctl status_bar "${{ steps.sim.outputs.name }}" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularMode active --cellularBars 4 --dataNetwork wifi
+
+      - name: UI tests (journeys + screenshots)
+        working-directory: app
+        env:
+          TEST_RUNNER_SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
+          TEST_RUNNER_STORE_SHOTS: ${{ inputs.store_shots && '1' || '0' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/screenshots"
+          xcodebuild test \
+            -project SlingSummit.xcodeproj -scheme SlingSummit -configuration Debug \
+            -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            -only-testing:SlingSummitUITests -parallel-testing-enabled NO \
+            -skip-testing:SlingSummitUITests/ScreensUITests/test50_PlayLevelForRecording \
+            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/xcodebuild-ui.log" 2>&1 || true
+          grep -E "error:|Test Case .* (failed|passed)|Executed [0-9]+ tests|[*][*] (TEST|BUILD)" "$RUNNER_TEMP/xcodebuild-ui.log" | sort -u | head -150 || true
+          ls "$RUNNER_TEMP/screenshots" | head -80 || true
+          grep -qF "** TEST SUCCEEDED **" "$RUNNER_TEMP/xcodebuild-ui.log"
+
+      - name: Screen recording of one level
+        if: always()
+        continue-on-error: true
+        working-directory: app
+        run: |
+          mkdir -p "$RUNNER_TEMP/recording"
+          xcrun simctl boot "${{ steps.sim.outputs.name }}" 2>/dev/null || true
+          xcrun simctl io booted recordVideo --codec=h264 --force "$RUNNER_TEMP/recording/level-1-09.mp4" &
+          REC=$!
+          sleep 2
+          xcodebuild test \
+            -project SlingSummit.xcodeproj -scheme SlingSummit -configuration Debug \
+            -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            -only-testing:SlingSummitUITests/ScreensUITests/test50_PlayLevelForRecording \
+            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/xcodebuild-rec.log" 2>&1 || true
+          kill -INT $REC || true
+          wait $REC || true
+          ls -la "$RUNNER_TEMP/recording" || true
+
+      - name: Keep recording
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recording
+          path: ${{ runner.temp }}/recording
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: iPhone SE pass (smallest screen) — every screen
+        if: always()
+        continue-on-error: true
+        working-directory: app
+        env:
+          TEST_RUNNER_SCREENSHOT_DIR: ${{ runner.temp }}/screenshots-se
+        run: |
+          SE=$(xcrun simctl list devices available | grep -oE "iPhone SE \([0-9a-z]+ generation\)" | sort -u | tail -1)
+          if [ -z "$SE" ]; then
+            RT=$(xcrun simctl list runtimes available | grep -oE "com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]+" | sort -V | tail -1)
+            xcrun simctl create "iPhone SE (3rd generation)" com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation "$RT" || { echo "Could not create an iPhone SE simulator"; exit 0; }
+            SE="iPhone SE (3rd generation)"
+          fi
+          echo "Using $SE"
+          mkdir -p "$RUNNER_TEMP/screenshots-se"
+          xcodebuild test \
+            -project SlingSummit.xcodeproj -scheme SlingSummit -configuration Debug \
+            -destination "platform=iOS Simulator,name=$SE" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            -only-testing:SlingSummitUITests/ScreensUITests \
+            -skip-testing:SlingSummitUITests/ScreensUITests/test40_JourneyPlayLevelOne \
+            -skip-testing:SlingSummitUITests/ScreensUITests/test50_PlayLevelForRecording \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/xcodebuild-se.log" 2>&1 || true
+          grep -E "error:|Test Case .* failed|Executed [0-9]+ tests" "$RUNNER_TEMP/xcodebuild-se.log" | sort -u | head -60 || true
+          ls "$RUNNER_TEMP/screenshots-se" | head -80 || true
+
+      - name: Largest iPhone and an iPad — Home and one level
+        if: always()
+        continue-on-error: true
+        working-directory: app
+        run: |
+          MAX=$(xcrun simctl list devices available | grep -oE "iPhone 1[6-9] Pro Max" | sort -u | sort -V | tail -1)
+          PAD=$(xcrun simctl list devices available | grep -E "^ +iPad" | head -1 | sed -E 's/^ +(.*) \([0-9A-F-]{36}\).*/\1/')
+          for DEV in "$MAX" "$PAD"; do
+            [ -z "$DEV" ] && continue
+            TAG=$(echo "$DEV" | tr -c 'A-Za-z0-9' '-' )
+            OUT="$RUNNER_TEMP/screenshots-devices/$TAG"
+            mkdir -p "$OUT"
+            echo "Using $DEV -> $OUT"
+            TEST_RUNNER_SCREENSHOT_DIR="$OUT" xcodebuild test \
+              -project SlingSummit.xcodeproj -scheme SlingSummit -configuration Debug \
+              -destination "platform=iOS Simulator,name=$DEV" \
+              -derivedDataPath "$RUNNER_TEMP/dd" \
+              -only-testing:SlingSummitUITests/ScreensUITests/test04_Home \
+              -only-testing:SlingSummitUITests/ScreensUITests/test09_Ride \
+              -only-testing:SlingSummitUITests/ScreensUITests/test13_RunResults \
+              -only-testing:SlingSummitUITests/ScreensUITests/test14_LevelComplete \
+              -parallel-testing-enabled NO \
+              CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/xcodebuild-$TAG.log" 2>&1 || true
+            grep -E "error:|Test Case .* failed|Executed [0-9]+ tests" "$RUNNER_TEMP/xcodebuild-$TAG.log" | sort -u | head -30 || true
+            ls "$OUT" || true
+          done
+
+      - name: Keep iPhone SE screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-se
+          path: ${{ runner.temp }}/screenshots-se
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Keep Pro Max and iPad screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-devices
+          path: ${{ runner.temp }}/screenshots-devices
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Keep screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/screenshots
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Keep logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            ${{ runner.temp }}/xcodebuild.log
+            ${{ runner.temp }}/xcodebuild-ui.log
+          retention-days: 7
+          if-no-files-found: ignore

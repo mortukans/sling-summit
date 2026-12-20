@@ -1,0 +1,115 @@
+# XcodeGen spec. `xcodegen generate` (run in app/) produces SlingSummit.xcodeproj on the macOS runner.
+# The project is generated, never committed.
+name: SlingSummit
+options:
+  bundleIdPrefix: lv.slingsummit
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "17.0"
+  minimumXcodeGenVersion: "2.38.0"
+
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+targets:
+  SlingSummit:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: SlingSummit
+        excludes:
+          - "Resources/Levels"
+      - path: SlingSummit/Resources/Levels
+        type: folder
+        buildPhase: resources
+    info:
+      path: SlingSummit/Info.plist
+      properties:
+        CFBundleDisplayName: "Sling Summit"
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+        UIRequiresFullScreen: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UIUserInterfaceStyle: Dark
+        UIAppFonts:
+          - baloo2-800.ttf
+          - nunito-700.ttf
+          - nunito-800.ttf
+          - nunito-900.ttf
+        ITSAppUsesNonExemptEncryption: false
+    entitlements:
+      path: SlingSummit/SlingSummit.entitlements
+      properties:
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: lv.slingsummit.app
+        PRODUCT_NAME: SlingSummit
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "Apple Distribution"
+
+  SlingSummitTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: SlingSummitTests
+    dependencies:
+      - target: SlingSummit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: lv.slingsummit.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/SlingSummit.app/SlingSummit
+        BUNDLE_LOADER: $(TEST_HOST)
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: ""
+
+  SlingSummitUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: SlingSummitUITests
+    dependencies:
+      - target: SlingSummit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: lv.slingsummit.app.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: SlingSummit
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: ""
+
+schemes:
+  SlingSummit:
+    build:
+      targets:
+        SlingSummit: all
+        SlingSummitTests: [test]
+        SlingSummitUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - SlingSummitTests
+        - SlingSummitUITests
+    archive:
+      config: Release
+    run:
+      config: Debug
