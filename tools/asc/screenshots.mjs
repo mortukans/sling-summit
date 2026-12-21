@@ -7,7 +7,9 @@
  * version's into a new one) and uploads 01..06 in order via the reserve →
  * PUT → commit flow. Images must be 1320x2868 (6.9"). Uses the ASC API key.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { asc } from './client.mjs';
@@ -15,7 +17,7 @@ const APP_ID = '6849858199';
 
 const ver = process.argv[2];
 const dir = process.argv[3] ?? 'design-review/store/out';
-const DISPLAY = 'APP_IPHONE_69';
+const DISPLAY = 'APP_IPHONE_67';   // the 6.9-inch slot (accepts 1320x2868)
 const FILES = ['01-08_launch.png', '02-09_ride_pinewood.png', '03-10_ride_trick.png', '04-06_world_map.png', '05-16_free_ride_aurora_night.png', '06-20_wardrobe.png'];
 if (!ver) throw new Error('usage: screenshots.mjs <ver> [dir]');
 
@@ -42,8 +44,12 @@ for (const name of FILES) {
   for (const op of create.data.attributes.uploadOperations) {
     const headers = Object.fromEntries((op.requestHeaders ?? []).map((h) => [h.name, h.value]));
     const chunk = bytes.subarray(op.offset, op.offset + op.length);
-    const put = await fetch(op.url, { method: op.method, headers, body: chunk });
-    if (!put.ok) throw new Error(`upload ${name} chunk → ${put.status} ${await put.text()}`);
+    // Node's fetch stalls on Apple's object storage; curl does not.
+    const tmp = path.join(os.tmpdir(), `asc-shot-${process.pid}.bin`);
+    writeFileSync(tmp, chunk);
+    const hdrs = Object.entries(headers).flatMap(([k, v]) => ['-H', `${k}: ${v}`]);
+    const code = execFileSync('curl', ['-s', '-m', '300', '--retry', '3', '-o', os.devNull, '-w', '%{http_code}', '-X', op.method, ...hdrs, '--data-binary', '@' + tmp, op.url]).toString();
+    if (code !== '200') throw new Error(`upload ${name} chunk → ${code}`);
   }
   const md5 = createHash('md5').update(bytes).digest('hex');
   await asc('PATCH', `/appScreenshots/${sid}`, { data: { type: 'appScreenshots', id: sid, attributes: { uploaded: true, sourceFileChecksum: md5 } } });

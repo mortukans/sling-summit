@@ -18,6 +18,10 @@ on:
         description: "Build + unit tests only (no UI tests, recording or device passes)"
         type: boolean
         default: false
+      ui_only:
+        description: "Run only these UI tests (space-separated, e.g. ScreensUITests/test31_SummitDropIn); skips the device passes"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -89,11 +93,15 @@ jobs:
           TEST_RUNNER_STORE_SHOTS: ${{ inputs.store_shots && '1' || '0' }}
         run: |
           mkdir -p "$RUNNER_TEMP/screenshots"
+          ONLY="-only-testing:SlingSummitUITests"
+          if [ -n "${{ inputs.ui_only }}" ]; then
+            ONLY=""; for t in ${{ inputs.ui_only }}; do ONLY="$ONLY -only-testing:SlingSummitUITests/$t"; done
+          fi
           xcodebuild test \
             -project SlingSummit.xcodeproj -scheme SlingSummit -configuration Debug \
             -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
             -derivedDataPath "$RUNNER_TEMP/dd" \
-            -only-testing:SlingSummitUITests -parallel-testing-enabled NO \
+            $ONLY -parallel-testing-enabled NO \
             -skip-testing:SlingSummitUITests/ScreensUITests/test50_PlayLevelForRecording \
             CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/xcodebuild-ui.log" 2>&1 || true
           grep -E "error:|Test Case .* (failed|passed)|Executed [0-9]+ tests|[*][*] (TEST|BUILD)" "$RUNNER_TEMP/xcodebuild-ui.log" | sort -u | head -150 || true
@@ -101,7 +109,7 @@ jobs:
           grep -qF "** TEST SUCCEEDED **" "$RUNNER_TEMP/xcodebuild-ui.log"
 
       - name: Screen recording of one level
-        if: ${{ always() && !inputs.quick }}
+        if: ${{ always() && !inputs.quick && inputs.ui_only == '' }}
         continue-on-error: true
         working-directory: app
         run: |
@@ -130,7 +138,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: iPhone SE pass (smallest screen) — every screen
-        if: ${{ always() && !inputs.quick }}
+        if: ${{ always() && !inputs.quick && inputs.ui_only == '' }}
         continue-on-error: true
         working-directory: app
         env:
@@ -157,7 +165,7 @@ jobs:
           ls "$RUNNER_TEMP/screenshots-se" | head -80 || true
 
       - name: Largest iPhone and an iPad — Home and one level
-        if: ${{ always() && !inputs.quick }}
+        if: ${{ always() && !inputs.quick && inputs.ui_only == '' }}
         continue-on-error: true
         working-directory: app
         run: |
