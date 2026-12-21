@@ -384,7 +384,7 @@ struct ShopView: View {
 struct WardrobeView: View {
     @EnvironmentObject var store: GameStore
     @EnvironmentObject var router: Router
-    @State private var slot: Skin.Slot = .sled
+    @State private var slot: Skin.Slot = .rider
     var body: some View {
         GeometryReader { g in
             let compact = g.size.height < SSMetrics.compactHeight
@@ -399,15 +399,15 @@ struct WardrobeView: View {
                         CurrencyPill(kind: .gems, value: store.save.gems) { router.go(.shop) }
                     }
                     .padding(.horizontal, SSMetrics.screenMargin)
-                    Image(store.save.pipFrontAsset == "pip.beanie" ? "pip.beanie" : store.save.pipTubeAsset).resizable().scaledToFit()
+                    Image(store.save.riderKey.map { "rider.\($0)" } ?? (store.save.pipFrontAsset == "pip.beanie" ? "pip.beanie" : store.save.pipTubeAsset)).resizable().scaledToFit()
                         .frame(height: compact ? 150 : g.size.height * 0.27)
-                        .accessibilityLabel("Pip wearing \(store.save.equippedSled().name)")
+                        .accessibilityLabel(store.save.riderKey == nil ? "Pip wearing \(store.save.equippedSled().name)" : "\(Skin.byId(store.save.equipped["rider"] ?? "")?.name ?? "Rider") on \(store.save.equippedSled().name)")
                     HStack(spacing: 0) {
                         ForEach(Skin.Slot.allCases, id: \.self) { s in
                             Button { slot = s } label: {
                                 HStack(spacing: 6) {
-                                    Image(s == .hat ? "icon.hat" : s == .scarf ? "icon.scarf" : "icon.sled").resizable().scaledToFit().frame(width: 22, height: 22)
-                                    Text(s.title).font(SSFont.display(17))
+                                    Image(s == .rider ? "pip.front" : s == .hat ? "icon.hat" : s == .scarf ? "icon.scarf" : "icon.sled").resizable().scaledToFit().frame(width: 22, height: 22)
+                                    Text(s.title).font(SSFont.display(17)).lineLimit(1).minimumScaleFactor(0.7)
                                 }
                                 .foregroundStyle(slot == s ? SSColor.ink : .white)
                                 .frame(maxWidth: .infinity, minHeight: 44)
@@ -424,7 +424,7 @@ struct WardrobeView: View {
                         }
                         .padding(.horizontal, SSMetrics.screenMargin)
                         Text("SKINS ONLY CHANGE LOOKS, NEVER SPEED.").font(SSFont.caption).tracking(1).foregroundStyle(.white.opacity(0.8)).padding(.top, 10)
-                        if slot != .sled { Text("More hats and scarves are on the way.").font(SSFont.body(13, relativeTo: .footnote)).foregroundStyle(.white.opacity(0.7)).padding(.top, 2) }
+                        if slot == .hat || slot == .scarf { Text("More hats and scarves are on the way.").font(SSFont.body(13, relativeTo: .footnote)).foregroundStyle(.white.opacity(0.7)).padding(.top, 2) }
                     }
                 }
                 .padding(.top, 6)

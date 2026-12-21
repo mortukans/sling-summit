@@ -45,6 +45,17 @@ final class Art3D {
         return e.clone(recursive: true)
     }
 
+    /// The rider model: Pip (nil) or one of the Wardrobe riders, all on Pip's skeleton so every clip plays on them.
+    func rider(_ key: String?) -> Entity? {
+        if let key, let r = instance("riders", "rider_\(key)") { return r }
+        return instance("pip", "pip")
+    }
+
+    /// Sling art tier for an upgrade level: t1 1–7, t2 8–15, t3 16–23, t4 24–31, t5 32+.
+    static func slingTier(_ level: Int) -> Int {
+        switch level { case ..<8: 1; case ..<16: 2; case ..<24: 3; case ..<32: 4; default: 5 }
+    }
+
     func texture(_ dir: String, _ name: String) -> TextureResource? {
         let key = dir + "/" + name
         if let t = textures[key] { return t }
@@ -207,6 +218,14 @@ final class Ride3DRenderer {
     private var pouchIndex: Int?
     private var pouchRest: Transform?
     private static let farGround = 230.0
+    // Phase 2: run endings and end props
+    private var lastHit: Double = -10
+    private var endingStart: Double?
+    private var endingTumble = false
+    private var lastGround: SIMD3<Float> = .zero
+    private var lastForward: SIMD3<Float> = [0, 0, -1]
+    private var lastRight: SIMD3<Float> = [1, 0, 0]
+    private var endProp: Entity?
 
     init(controller: RideController, reduceMotion: Bool) {
         self.controller = controller
@@ -285,7 +304,7 @@ final class Ride3DRenderer {
 
     private func setupPip() -> Bool {
         let a = Art3D.shared
-        guard let p = a.instance("pip", "pip") else { return false }
+        guard let p = a.rider(controller?.riderKey) else { return false }
         pip = p
         p.scale = SIMD3(repeating: Self.pipScale)
         pipRig.addChild(p)
@@ -308,6 +327,7 @@ final class Ride3DRenderer {
         ("ride_center", true), ("ride_lean_left", true), ("ride_lean_right", true), ("pull", false),
         ("loaded_wobble", true), ("launch", false), ("air_spin", false), ("land_clean", false),
         ("wobble", true), ("boost", true), ("out_of_steam", false), ("finish_cheer", false),
+        ("slide_stop", false), ("tumble", false), ("get_up_start", false), ("get_up", true), ("finish_slide", false),
     ]
 
     private static func findSkinned(_ e: Entity) -> ModelEntity? {
@@ -456,6 +476,7 @@ final class Ride3DRenderer {
         root.addChild(snowfall)
 
         // the groove the tube carves in the snow
+        if let t = a.texture("effects", world == 3 ? "fx_ice_scratch" : "fx_snow_groove") { trail.useMaterial(Art3D.unlit(t, tiled: true, transparent: true, twoSided: true)) }
         root.addChild(trail.root)
 
         // wind streaks in front of the camera at speed
@@ -473,7 +494,7 @@ final class Ride3DRenderer {
         w.mainEmitter.sizeVariation = 0.02
         w.mainEmitter.color = .constant(.single(UIColor(white: 1, alpha: 0.55)))
         w.mainEmitter.opacityCurve = .gradualFadeInOut
-        if let t = a.texture("effects", "fx_speedline") { w.mainEmitter.image = t }
+        if let t = a.texture("effects", "fx_speedline_2") ?? a.texture("effects", "fx_speedline") { w.mainEmitter.image = t }
         speedLines.components.set(w)
         speedLines.position = [0, 0, -9]
         camera.addChild(speedLines)
@@ -482,6 +503,8 @@ final class Ride3DRenderer {
     /// Phase 1 juice, every frame: trail behind the tube, speed lines, the 3D sling at the start.
     private func updateJuice(_ c: RideController, st: RideState, ground: SIMD3<Float>, right: SIMD3<Float>, forward: SIMD3<Float>) {
         trail.update(pos: ground, right: right, onGround: c.launched && st.air <= 0 && c.phase == .riding, time: time)
+        lastGround = ground; lastForward = forward; lastRight = right
+        updateEndProp(c, st: st)
         if var w = speedLines.components[ParticleEmitterComponent.self] {
             let kmh = st.v * 3.6
             w.mainEmitter.birthRate = c.phase == .riding && kmh > 60 && !reduceMotion ? Float(min(160, (kmh - 60) * 4)) : 0
@@ -493,7 +516,8 @@ final class Ride3DRenderer {
     /// The sling (obj_sling: joints anchor_L, anchor_R, pouch) stands at the start; its pouch follows the pull.
     private func updateSling(_ c: RideController, forward: SIMD3<Float>) {
         if slingRoot == nil {
-            guard let e = Art3D.shared.instance("objects", "obj_sling") else { return }
+            let tier = Art3D.slingTier(c.slingLevel)
+            guard let e = Art3D.shared.instance("sling", "obj_sling_t\(tier)") ?? Art3D.shared.instance("objects", "obj_sling") else { return }
             let holder = Entity()
             e.scale = SIMD3(repeating: Self.pipScale)
             holder.addChild(e)
@@ -958,10 +982,19 @@ final class Ride3DRenderer {
         case .launch:
             return c.loaded ? ("loaded_wobble", true) : (c.pull > 6 ? ("pull", false) : ("ride_center", true))
         case .secondPushOffer, .results:
-            return ("out_of_steam", false)
+            // a hit just before the stop: tip off the tube, roll, get up; otherwise slide to a stop and shrug
+            let e = endingElapsed(c)
+            if endingTumble {
+                if e < 1.58 { return ("tumble", false) }
+                if e < 2.5 { return ("get_up_start", false) }
+                return ("get_up", true)
+            }
+            return Art3D.shared.clip("slide_stop", loops: false) != nil ? ("slide_stop", false) : ("out_of_steam", false)
         case .levelComplete, .newRecord:
+            if endingElapsed(c) < 1.21, Art3D.shared.clip("finish_slide", loops: false) != nil { return ("finish_slide", false) }
             return ("finish_cheer", false)
-        default: break
+        default:
+            endingStart = nil
         }
         if let o = overrideClip, time < o.until { return (o.name, false) }
         if st.air > 0 && st.trickDone { return ("air_spin", false) }
@@ -973,11 +1006,66 @@ final class Ride3DRenderer {
         return ("ride_center", true)
     }
 
+    /// Seconds since the run started ending (first frame of results / level complete); decides tumble vs slide once.
+    private func endingElapsed(_ c: RideController) -> Double {
+        if endingStart == nil {
+            endingStart = time
+            endingTumble = time - lastHit < 2.0 && Art3D.shared.clip("tumble", loops: false) != nil
+        }
+        return time - (endingStart ?? time)
+    }
+
+    /// At the end of a run, one of the world's big funny props pops up a little way down the slope.
+    private func updateEndProp(_ c: RideController, st: RideState) {
+        let ended = c.phase == .results || c.phase == .levelComplete || c.phase == .newRecord
+        guard ended else {
+            if c.phase == .riding, let e = endProp { e.removeFromParent(); endProp = nil }
+            return
+        }
+        guard endProp == nil else { return }
+        let names: [String]
+        switch v2?.artDir {
+        case "harbor": names = ["harbor_buoys", "harbor_iceberg"]
+        case "timber": names = ["pinewood_logpile", "pinewood_pinecone"]
+        case "aurora": names = ["aurora_geode", "aurora_telescope"]
+        case "summit": names = ["frostfield_snowball", "frostfield_pip_sculpture"]
+        default:
+            switch world {
+            case 2: names = ["pinewood_logpile", "pinewood_pinecone"]
+            case 3: names = ["aurora_geode", "aurora_telescope"]
+            default: names = ["frostfield_snowball", "frostfield_pip_sculpture"]
+            }
+        }
+        guard let e = Art3D.shared.instance("endprops", "endprop_\(names.randomElement()!)") else { return }
+        let ahead: Float = 11, side: Float = st.x > 0 ? -2.6 : 2.6
+        var at = lastGround + lastForward * ahead + lastRight * side
+        // sit it on the ground where it lands
+        let dAhead = st.d + Double(ahead)
+        if let v2 {
+            let x = st.x + Double(side)
+            at = v2.world(dAhead, x, v2.ground(dAhead, x).y)
+        } else {
+            at.y = Float(course.smoothElevation(at: dAhead))
+        }
+        e.position = at
+        // the display side faces +Z: turn it toward the chase camera (behind the rider)
+        e.orientation = simd_quatf(angle: atan2(-lastForward.x, -lastForward.z), axis: [0, 1, 0])
+        root.addChild(e)
+        endProp = e
+        guard !reduceMotion else { return }
+        let final = e.transform
+        e.scale = SIMD3(repeating: 0.05)
+        e.position = at - [0, 1, 0]
+        e.move(to: final, relativeTo: e.parent, duration: 0.5, timingFunction: .easeOut)
+        burst(color: .white, count: 40, image: "fx_hit_puff_2x2", size: 0.6, at: at + [0, 1, 0])
+    }
+
     // MARK: effects
 
     private func effect(_ e: RideEvent) {
         switch e {
         case .hit:
+            lastHit = time
             shake = 8
             burst(color: .white, count: 26, image: "fx_hit_puff_2x2", size: 0.35)
         case .coin:
@@ -1002,7 +1090,7 @@ final class Ride3DRenderer {
         }
     }
 
-    private func burst(color: UIColor, count: Int, image: String, size: Float) {
+    private func burst(color: UIColor, count: Int, image: String, size: Float, at: SIMD3<Float>? = nil) {
         guard !reduceMotion else { return }
         let b = Entity()
         var p = ParticleEmitterComponent()
@@ -1023,7 +1111,7 @@ final class Ride3DRenderer {
         if let t = Art3D.shared.texture("effects", image) { p.mainEmitter.image = t }
         p.burst()
         b.components.set(p)
-        b.position = pipRig.position + [0, 0.8, 0]
+        b.position = at ?? pipRig.position + [0, 0.8, 0]
         bursts.addChild(b)
         // tidy up once the particles are gone
         Task { @MainActor [weak b] in
@@ -1391,6 +1479,13 @@ final class TrailRibbon {
         material = m
     }
 
+    /// The designer's groove texture (tileable along V, alpha edges) replaces the plain gradient.
+    func useMaterial(_ m: UnlitMaterial) {
+        material = m
+        vScale = 0.5
+    }
+    private var vScale: Float = 1
+
     func update(pos: SIMD3<Float>, right: SIMD3<Float>, onGround: Bool, time: Double) {
         // fade and drop old segments
         old.removeAll { item in
@@ -1417,7 +1512,7 @@ final class TrailRibbon {
         var p: [SIMD3<Float>] = [], uv: [SIMD2<Float>] = [], n: [SIMD3<Float>] = [], idx: [UInt32] = []
         for (i, e) in edges.enumerated() {
             p.append(e.0); p.append(e.1)
-            let v = Float(i) * 0.5
+            let v = Float(i) * 0.5 * vScale
             uv.append([0, v]); uv.append([1, v])
             n.append([0, 1, 0]); n.append([0, 1, 0])
             if i > 0 {

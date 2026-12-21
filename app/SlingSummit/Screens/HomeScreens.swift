@@ -158,6 +158,8 @@ struct HomeView: View {
         .onAppear {
             dio.resume()
             dio.setSled(store.save.equippedSled().sledKey ?? "classic")
+            dio.setRider(store.save.riderKey)
+            dio.setSlingLevel(store.level(.sling))
             guard !reduce else { return }
             withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { breathe = true }
         }
@@ -165,6 +167,7 @@ struct HomeView: View {
         .onChange(of: store.save.upgrades) { old, new in
             // any upgrade (card or sheet): celebrate it on the Base Camp
             guard let k = UpgradeKind.allCases.first(where: { (new[$0.rawValue] ?? 1) > (old[$0.rawValue] ?? 1) }) else { return }
+            if k == .sling { dio.setSlingLevel(new[k.rawValue] ?? 1) }
             dio.celebrate()
             Sound.shared.play(.upgrade)
             let lv = new[k.rawValue] ?? 1

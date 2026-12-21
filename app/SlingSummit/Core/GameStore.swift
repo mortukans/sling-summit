@@ -170,9 +170,9 @@ final class GameStore: ObservableObject {
 
     // MARK: skins
 
-    func owns(_ s: Skin) -> Bool { save.ownedSkins.contains(s.id) }
+    func owns(_ s: Skin) -> Bool { s.source == .default || save.ownedSkins.contains(s.id) }
     func equip(_ s: Skin) { guard owns(s) else { return }; save.equipped[s.slot.rawValue] = s.id }
-    func isEquipped(_ s: Skin) -> Bool { save.equipped[s.slot.rawValue] == s.id }
+    func isEquipped(_ s: Skin) -> Bool { save.equipped[s.slot.rawValue] == s.id || (save.equipped[s.slot.rawValue] == nil && s.source == .default) }
     func buySkin(_ s: Skin) -> Bool {
         guard case .gems(let price) = s.source, !owns(s), spendGems(price) else { return false }
         save.ownedSkins.insert(s.id)
