@@ -13,7 +13,7 @@ final class LevelRulesTests: XCTestCase {
 
     func testAllThirtyLevelsLoad() throws {
         for id in ids { XCTAssertNoThrow(try level(id), id) }
-        XCTAssertEqual(LevelCatalog(bundle: Bundle(for: RideSim.self)).levels.count, 30)
+        XCTAssertEqual(LevelCatalog(bundle: Bundle(for: RideSim.self)).levels.filter { $0.formatVersion == 1 }.count, 30)
     }
 
     func testEveryLevelPassesR1toR8() throws {

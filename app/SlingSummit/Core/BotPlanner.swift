@@ -64,6 +64,11 @@ final class BotDriver {
     init(wantFlakes: Bool = true) { planner = BotPlanner(wantFlakes: wantFlakes) }
 
     /// Call once before every `sim.step()`.
+    /// Steers either engine: v2 courses follow their racing line (validate.py).
+    func drive(_ e: RideEngine) {
+        if let v1 = e as? RideSim { prepare(v1) } else if let v2 = e as? RideSimV2 { v2.followLine = true }
+    }
+
     func prepare(_ sim: RideSim) {
         replan -= Physics.fixedStep
         if replan <= 0 && sim.state.air <= 0 {

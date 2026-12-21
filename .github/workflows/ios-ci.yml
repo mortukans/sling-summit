@@ -14,6 +14,10 @@ on:
         description: "Take App Store screenshots on the largest iPhone (6.9-inch)"
         type: boolean
         default: false
+      quick:
+        description: "Build + unit tests only (no UI tests, recording or device passes)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -78,6 +82,7 @@ jobs:
           xcrun simctl status_bar "${{ steps.sim.outputs.name }}" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularMode active --cellularBars 4 --dataNetwork wifi
 
       - name: UI tests (journeys + screenshots)
+        if: ${{ !inputs.quick }}
         working-directory: app
         env:
           TEST_RUNNER_SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
@@ -96,7 +101,7 @@ jobs:
           grep -qF "** TEST SUCCEEDED **" "$RUNNER_TEMP/xcodebuild-ui.log"
 
       - name: Screen recording of one level
-        if: always()
+        if: ${{ always() && !inputs.quick }}
         continue-on-error: true
         working-directory: app
         run: |
@@ -125,7 +130,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: iPhone SE pass (smallest screen) — every screen
-        if: always()
+        if: ${{ always() && !inputs.quick }}
         continue-on-error: true
         working-directory: app
         env:
@@ -152,7 +157,7 @@ jobs:
           ls "$RUNNER_TEMP/screenshots-se" | head -80 || true
 
       - name: Largest iPhone and an iPad — Home and one level
-        if: always()
+        if: ${{ always() && !inputs.quick }}
         continue-on-error: true
         working-directory: app
         run: |

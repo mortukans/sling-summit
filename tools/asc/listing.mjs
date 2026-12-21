@@ -10,7 +10,7 @@ const LOCALE = 'en-GB';
 
 const SUBTITLE = 'Slingshot sled ride downhill';
 const PROMO = 'Pull back the giant slingshot, let go in the green, and ride the mountain. How far can Pip fly this week?';
-const KEYWORDS = 'sled,snow,slingshot,launch,ski,tube,downhill,polar bear,winter,arcade,casual,upgrade,distance,mountain';
+const KEYWORDS = 'sled,snow,slingshot,launch,ski,tube,downhill,polar bear,winter,upgrade,distance,mountain,toboggan';
 const DESCRIPTION = `Pull back. Let go. Ride the mountain.
 
 Pip the polar bear cub sits in a snow tube at the top of a giant slingshot. Pull back, release in the green zone for a perfect launch, and steer with one thumb down a 3D mountain full of trees, rocks, ramps and gold coins.
@@ -72,8 +72,8 @@ await asc('PATCH', `/appInfoLocalizations/${il.id}`, { data: { type: 'appInfoLoc
 await asc('PATCH', `/appInfos/${info.id}`, { data: { type: 'appInfos', id: info.id, relationships: {
   primaryCategory: { data: { type: 'appCategories', id: 'GAMES' } },
   primarySubcategoryOne: { data: { type: 'appCategories', id: 'GAMES_CASUAL' } },
-  primarySubcategoryTwo: { data: { type: 'appCategories', id: 'GAMES_ARCADE' } } } } });
-console.log('subtitle + categories set (Games › Casual, Arcade)');
+  primarySubcategoryTwo: { data: { type: 'appCategories', id: 'GAMES_FAMILY' } } } } });
+console.log('subtitle + categories set (Games › Casual, Family)');
 
 // Age rating: cartoon sled game, nothing objectionable → 4+. No ad network in this build (advertising = false).
 {

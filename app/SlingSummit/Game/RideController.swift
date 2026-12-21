@@ -79,7 +79,11 @@ final class RideController: ObservableObject {
     struct Banner: Equatable { var id = UUID(); var title: String; var subtitle: String?; var style: Style
         enum Style { case trick, perfect, checkpoint, milestone, warn } }
 
-    private(set) var sim: RideSim
+    private(set) var sim: RideEngine
+    /// Set for formatVersion 2 courses (Frostfield Summit).
+    let courseV2: CourseV2?
+    var simV2: RideSimV2? { sim as? RideSimV2 }
+    var flakeTotal: Int { courseV2 != nil ? 4 : 3 }
     private var bot: BotDriver? = nil
     private var freezeAt: Double? = nil
     private var acc: Double = 0
@@ -112,10 +116,20 @@ final class RideController: ObservableObject {
             course = g.course; generator = g; sky = time.skyTheme
             bestBefore = store.save.freeRideBest[theme.rawValue] ?? 0
         }
+        courseV2 = mode.level?.formatVersion == 2 ? CourseV2.summit : nil
         let s = store.save
-        sim = RideSim(course: course, sling: s.level(.sling), sled: s.level(.sled), income: s.level(.income), power: 0)
+        sim = RideController.makeSim(course: course, v2: courseV2, sling: s.level(.sling), sled: s.level(.sled), income: s.level(.income), power: 0)
         rocketsLeft = (s.boosters["rocket"] ?? 0)
         if let at = LaunchConfig.shared.rideAt { freezeAt = at }
+    }
+
+    static func makeSim(course: Course, v2: CourseV2?, sling: Int, sled: Int, income: Int, power: Double) -> RideEngine {
+        if let v2 {
+            let e = RideSimV2(course: v2, sling: sling, sled: sled, income: income, power: power)
+            e.finishBonus = course.finishBonus
+            return e
+        }
+        return RideSim(course: course, sling: sling, sled: sled, income: income, power: power)
     }
 
     var levelTitle: String {
@@ -161,7 +175,7 @@ final class RideController: ObservableObject {
 
     func launch(power p: Double) {
         let s = store.save
-        sim = RideSim(course: course, sling: s.level(.sling), sled: s.level(.sled), income: s.level(.income), power: p)
+        sim = Self.makeSim(course: course, v2: courseV2, sling: s.level(.sling), sled: s.level(.sled), income: s.level(.income), power: p)
         sim.steerAssist = s.settings.steerAssist
         if s.armedMagnet, (s.boosters["magnet"] ?? 0) > 0 {
             sim.magnet = true; magnetThisRun = true
@@ -231,7 +245,7 @@ final class RideController: ObservableObject {
         while acc >= Physics.fixedStep && steps < 8 {
             acc -= Physics.fixedStep; steps += 1
             prevState = sim.state
-            bot?.prepare(sim)
+            bot?.drive(sim)
             for e in sim.step() { handle(e) }
             generator?.ensure(upTo: sim.state.d)
             if let f = freezeAt, sim.state.d >= f { break }
@@ -274,6 +288,13 @@ final class RideController: ObservableObject {
         case .checkpoint(let i): show(.init(title: "\([25, 50, 75][min(i, 2)]) %", subtitle: "Checkpoint", style: .checkpoint))
         case .milestone(let m): show(.init(title: "\(m * 500) m", subtitle: "+\(m * Rewards.milestoneBonusStep) coins", style: .milestone))
         case .finish: Haptic.fanfare()
+        case .kicker: Haptic.release()
+        case .landed(let k, _):
+            if k == .hard { Haptic.hit() } else if k == .clean { Haptic.pad() }
+        case .target(let coins, let bull):
+            Haptic.success()
+            show(.init(title: bull ? "PERFECT!" : "NICE!", subtitle: "+\(coins * Rewards.coinValue) coins", style: .perfect))
+        case .bonk: Haptic.hit()
         default: break
         }
     }
@@ -376,11 +397,11 @@ final class RideController: ObservableObject {
     /// UI tests: play a whole run instantly with the bot and open its result screen.
     func previewRun(sling: Int? = nil, sled: Int? = nil, forceRecord: Bool = false, secondPushOffer: Bool = false) {
         let s = store.save
-        sim = RideSim(course: course, sling: sling ?? s.level(.sling), sled: sled ?? s.level(.sled), income: s.level(.income), power: 1.0)
+        sim = Self.makeSim(course: course, v2: courseV2, sling: sling ?? s.level(.sling), sled: sled ?? s.level(.sled), income: s.level(.income), power: 1.0)
         launched = true
         let driver = BotDriver()
         while !sim.state.ended && sim.state.t < 600 {
-            driver.prepare(sim)
+            driver.drive(sim)
             sim.step()
             generator?.ensure(upTo: sim.state.d)
         }
@@ -397,7 +418,7 @@ final class RideController: ObservableObject {
         autopilot(freezeAt: d)
         let driver = BotDriver()
         while sim.state.d < d && !sim.state.ended {
-            driver.prepare(sim); prevState = sim.state
+            driver.drive(sim); prevState = sim.state
             for e in sim.step() where e != .coin { _ = e }
             generator?.ensure(upTo: sim.state.d)
         }

@@ -17,6 +17,7 @@ final class LevelCatalog {
             let id = "\(w)-\(String(format: "%02d", i))"
             if let l = try? Level.load(id: id, bundle: bundle) { out.append(l) }
         } }
+        if let s = Level.summit, let i = out.lastIndex(where: { $0.world == 1 }) { out.insert(s, at: i + 1) }
         levels = out
         byId = Dictionary(uniqueKeysWithValues: out.map { ($0.id, $0) })
     }

@@ -1,7 +1,9 @@
 // Creates the one-time purchases (No Ads, Starter Pack, 4 gem packs) in App Store Connect.
 // Idempotent: re-running skips whatever already exists.   node tools/asc/iaps.mjs
 // Prices from design doc § 9.2, base territory Latvia, Apple's equalised price elsewhere.
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import os from 'node:os';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +11,7 @@ import { asc } from './client.mjs';
 
 const APP = '6849858199';
 const here = path.dirname(fileURLToPath(import.meta.url));
-const SHOP_SHOT = path.join(here, '..', '..', 'design-review', '3d-v2-shots', '19_shop.png');
+const SHOP_SHOT = path.join(here, '..', '..', 'design-review', 'store', 'review-shop.jpg');
 const NOTE = 'Open the app and tap Shop on Home. Gem packs, the Starter Pack and No Ads are listed there. ' +
   'Gems buy Rockets, Magnets, coin bundles and outfits for Pip. Every level can be finished without paying.';
 const ITEMS = [
@@ -56,7 +58,7 @@ for (const it of ITEMS) {
     console.log(it.productId, 'available in', territories.length, 'territories');
   } catch (e) { console.log(it.productId, 'availability:', e.message.slice(0, 160)); }
   let hasPrice = false;
-  try { hasPrice = !!(await asc('GET', `/v2/inAppPurchases/${iap.id}/iapPriceSchedule`)).data; } catch { /* none */ }
+  try { hasPrice = (await asc('GET', `/inAppPurchasePriceSchedules/${iap.id}/manualPrices?limit=1`)).data.length > 0; } catch { /* none */ }
   if (!hasPrice) {
     const points = await all(`/v2/inAppPurchases/${iap.id}/pricePoints?filter[territory]=LVA&limit=200`);
     const base = points.find(x => x.attributes.customerPrice === it.price);
@@ -71,13 +73,22 @@ for (const it of ITEMS) {
   }
   let shot = null;
   try { shot = (await asc('GET', `/v2/inAppPurchases/${iap.id}/appStoreReviewScreenshot`)).data; } catch { /* none */ }
+  if (shot && shot.attributes?.assetDeliveryState?.state !== 'COMPLETE') {
+    console.log(it.productId, 'review screenshot state', shot.attributes?.assetDeliveryState?.state, '→ re-uploading');
+    await asc('DELETE', `/inAppPurchaseAppStoreReviewScreenshots/${shot.id}`); shot = null;
+  }
   if (!shot) {
     const bytes = readFileSync(SHOP_SHOT);
     const res = (await asc('POST', '/inAppPurchaseAppStoreReviewScreenshots', { data: { type: 'inAppPurchaseAppStoreReviewScreenshots',
-      attributes: { fileName: 'shop.png', fileSize: bytes.length }, relationships: { inAppPurchaseV2: { data: { type: 'inAppPurchases', id: iap.id } } } } })).data;
+      attributes: { fileName: 'shop.jpg', fileSize: bytes.length }, relationships: { inAppPurchaseV2: { data: { type: 'inAppPurchases', id: iap.id } } } } })).data;
     for (const op of res.attributes.uploadOperations) {
-      const r = await fetch(op.url, { method: op.method, headers: Object.fromEntries(op.requestHeaders.map(h => [h.name, h.value])), body: bytes.subarray(op.offset, op.offset + op.length) });
-      if (!r.ok) throw new Error('upload ' + r.status);
+      const body = bytes.subarray(op.offset, op.offset + op.length);
+      // Node's fetch stalls on Apple's object storage; curl does not.
+      const tmp = path.join(os.tmpdir(), `asc-chunk-${process.pid}.bin`);
+      writeFileSync(tmp, body);
+      const hdrs = op.requestHeaders.flatMap(h => ['-H', `${h.name}: ${h.value}`]);
+      const code = execFileSync('curl', ['-s', '-m', '300', '--retry', '3', '-o', os.devNull, '-w', '%{http_code}', '-X', op.method, ...hdrs, '--data-binary', '@' + tmp, op.url]).toString();
+      if (code !== '200') throw new Error('upload ' + code);
     }
     await asc('PATCH', `/inAppPurchaseAppStoreReviewScreenshots/${res.id}`, { data: { type: 'inAppPurchaseAppStoreReviewScreenshots', id: res.id,
       attributes: { uploaded: true, sourceFileChecksum: createHash('md5').update(bytes).digest('hex') } } });

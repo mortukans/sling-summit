@@ -144,6 +144,7 @@ struct SaveData: Codable, Equatable {
     /// A level is playable if it's 1-01, or the previous level is finished and its world is unlocked.
     func levelUnlocked(_ id: String, catalog: LevelCatalog) -> Bool {
         guard let l = catalog.level(id) else { return false }
+        if l.formatVersion == 2 { return true }      // Frostfield Summit: open from the start
         if !worldUnlocked(l.world) { return false }
         guard let prev = catalog.previous(of: id) else { return true }
         if prev.world != l.world { return true }      // first level of an unlocked world
@@ -160,7 +161,7 @@ struct SaveData: Codable, Equatable {
         if finished {
             p.finished = true
             p.starFinish = true
-            if flakes == 3 { p.starFlakes = true }
+            if flakes >= 3 { p.starFlakes = true }
             if hits == 0 { p.starClean = true }
             p.failedRunsInARow = 0
         } else {

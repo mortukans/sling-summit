@@ -229,10 +229,10 @@ private struct RideScreen: View {
                                 .padding(.top, 2)
                         } else {
                             HStack(spacing: 4) {
-                                ForEach(0..<3, id: \.self) { i in
+                                ForEach(0..<c.flakeTotal, id: \.self) { i in
                                     Image("icon.flake").resizable().frame(width: 22, height: 22).opacity(i < c.hudFlakes ? 1 : 0.35)
                                 }
-                            }.accessibilityElement().accessibilityLabel("\(c.hudFlakes) of 3 golden flakes")
+                            }.accessibilityElement().accessibilityLabel("\(c.hudFlakes) of \(c.flakeTotal) golden flakes")
                         }
                     }
                 }

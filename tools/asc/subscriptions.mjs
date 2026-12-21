@@ -3,14 +3,16 @@
 //   node tools/asc/subscriptions.mjs
 // Yearly €24.99 with a 3-day free trial, monthly €3.99 (design doc § 9.2). Base territory Latvia; every other territory gets
 // Apple's equalised price for that tier.
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import os from 'node:os';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { asc, BUNDLE_ID } from './client.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const REVIEW_SHOT = path.join(here, '..', '..', 'design-review', '3d-v2-shots', '21_summit_club_paywall.png');
+const REVIEW_SHOT = path.join(here, '..', '..', 'design-review', 'store', 'review-club.jpg');
 
 const GROUP = { ref: 'Summit Club', name: 'Summit Club' };
 const PRODUCTS = [
@@ -113,14 +115,23 @@ for (const p of PRODUCTS) {
   // review screenshot (needed for "Ready to Submit")
   let shot = null;
   try { shot = (await asc('GET', `/subscriptions/${sub.id}/appStoreReviewScreenshot`)).data; } catch { /* none yet */ }
+  if (shot && shot.attributes?.assetDeliveryState?.state !== 'COMPLETE') {
+    console.log(p.productId, 'review screenshot state', shot.attributes?.assetDeliveryState?.state, '→ re-uploading');
+    await asc('DELETE', `/subscriptionAppStoreReviewScreenshots/${shot.id}`); shot = null;
+  }
   if (!shot) {
     const bytes = readFileSync(REVIEW_SHOT);
     const res = (await asc('POST', '/subscriptionAppStoreReviewScreenshots', { data: { type: 'subscriptionAppStoreReviewScreenshots',
-      attributes: { fileName: 'summit-club.png', fileSize: bytes.length }, relationships: { subscription: { data: { type: 'subscriptions', id: sub.id } } } } })).data;
+      attributes: { fileName: 'summit-club.jpg', fileSize: bytes.length }, relationships: { subscription: { data: { type: 'subscriptions', id: sub.id } } } } })).data;
     for (const op of res.attributes.uploadOperations) {
       const part = bytes.subarray(op.offset, op.offset + op.length);
-      const r = await fetch(op.url, { method: op.method, headers: Object.fromEntries(op.requestHeaders.map(h => [h.name, h.value])), body: part });
-      if (!r.ok) throw new Error('upload ' + r.status);
+      const body = part;
+      // Node's fetch stalls on Apple's object storage; curl does not.
+      const tmp = path.join(os.tmpdir(), `asc-chunk-${process.pid}.bin`);
+      writeFileSync(tmp, body);
+      const hdrs = op.requestHeaders.flatMap(h => ['-H', `${h.name}: ${h.value}`]);
+      const code = execFileSync('curl', ['-s', '-m', '300', '--retry', '3', '-o', os.devNull, '-w', '%{http_code}', '-X', op.method, ...hdrs, '--data-binary', '@' + tmp, op.url]).toString();
+      if (code !== '200') throw new Error('upload ' + code);
     }
     await asc('PATCH', `/subscriptionAppStoreReviewScreenshots/${res.id}`, { data: { type: 'subscriptionAppStoreReviewScreenshots', id: res.id,
       attributes: { uploaded: true, sourceFileChecksum: createHash('md5').update(bytes).digest('hex') } } });
