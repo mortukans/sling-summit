@@ -105,7 +105,6 @@ struct SaveData: Codable, Equatable {
     var armedRocket = false
     var armedMagnet = false
     var levels: [String: LevelProgress] = [:]          // key: level id
-    var freeRideBest: [String: Double] = [:]           // key: theme
     var ownedSkins: Set<String> = ["sled.classic", "hat.goggles", "scarf.mint"]
     var equipped: [String: String] = ["sled": "sled.classic", "hat": "hat.goggles", "scarf": "scarf.mint"]
     var daily = DailyState()
@@ -121,6 +120,8 @@ struct SaveData: Codable, Equatable {
     var chestsOpened: Set<String> = []
     var lastLevelPlayed: String? = nil
     var settings = Settings()
+    /// TestFlight tester account: every level open (optional so older saves still decode).
+    var allLevelsOpen: Bool? = nil
 
     struct LevelProgress: Codable, Equatable {
         var bestDistance: Double = 0
@@ -139,24 +140,11 @@ struct SaveData: Codable, Equatable {
 
     func level(_ k: UpgradeKind) -> Int { upgrades[k.rawValue] ?? 1 }
     var totalStars: Int { levels.values.reduce(0) { $0 + $1.stars } }
-    func stars(inWorld w: Int) -> Int { levels.filter { $0.key.hasPrefix("\(w)-") }.values.reduce(0) { $0 + $1.stars } }
-
-    static let worldGate: [Int: (prev: String, stars: Int)] = [2: ("1-10", 15), 3: ("2-10", 40)]
-
-    func worldUnlocked(_ world: Int) -> Bool {
-        guard let g = Self.worldGate[world] else { return world == 1 }
-        return levels[g.prev]?.finished == true && totalStars >= g.stars
-    }
-    var freeRideUnlocked: Bool { levels["1-03"]?.finished == true }
-    var worldsUnlocked: Int { worldUnlocked(3) ? 3 : worldUnlocked(2) ? 2 : 1 }
-
-    /// A level is playable if it's 1-01, or the previous level is finished and its world is unlocked.
+    /// Levels open one after another: finish a level to open the next. Level 1 is always open.
     func levelUnlocked(_ id: String, catalog: LevelCatalog) -> Bool {
-        guard let l = catalog.level(id) else { return false }
-        if l.formatVersion == 2 { return true }      // Frostfield Summit: open from the start
-        if !worldUnlocked(l.world) { return false }
+        guard catalog.level(id) != nil else { return false }
+        if allLevelsOpen == true { return true }
         guard let prev = catalog.previous(of: id) else { return true }
-        if prev.world != l.world { return true }      // first level of an unlocked world
         return levels[prev.id]?.finished == true
     }
 
@@ -170,7 +158,7 @@ struct SaveData: Codable, Equatable {
         if finished {
             p.finished = true
             p.starFinish = true
-            if flakes >= 3 { p.starFlakes = true }
+            if flakes >= Level.flakesPerLevel { p.starFlakes = true }
             if hits == 0 { p.starClean = true }
             p.failedRunsInARow = 0
         } else {
@@ -212,10 +200,10 @@ enum DailyRewards {
 
 /// Chest after finishing x-05 and x-10 for the first time (design § 7.2). Values are proposals.
 enum ChestRewards {
+    /// A chest the first time each level is finished; later levels pay more.
     static func contents(forLevel id: String) -> [DailyRewards.Reward] {
-        let world = Int(id.prefix(1)) ?? 1
-        let big = id.hasSuffix("-10")
-        return big ? [.coins(400 * world), .gems(15), .rocket(1)] : [.coins(200 * world), .gems(5)]
+        let n = LevelCatalog.shared.level(id)?.index ?? 1
+        return [.coins(500 * n), .gems(10 * n), .rocket(1)]
     }
 }
 

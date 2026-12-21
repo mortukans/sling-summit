@@ -38,7 +38,7 @@ struct SplashView: View {
             guard LaunchConfig.shared.screen == nil else { return }       // UI tests open their screen directly
             DispatchQueue.main.asyncAfter(deadline: .now() + (quick ? 0.4 : 1.5)) {
                 guard router.route == .splash else { return }              // something else already navigated
-                if !store.save.tutorialDone, let first = store.catalog.level("1-01") {
+                if !store.save.tutorialDone, let first = store.catalog.levels.first {
                     router.go(.ride(.level(first)))
                 } else {
                     router.go(.home)
@@ -56,7 +56,6 @@ struct HomeView: View {
     @EnvironmentObject var router: Router
     @ObservedObject private var net = NetworkMonitor.shared
     @Environment(\.accessibilityReduceMotion) private var reduce
-    @State private var mode = 0         // 0 Levels, 1 Free Ride
     @State private var breathe = false
     @StateObject private var dio = HomeDiorama(sledKey: "classic")
     @State private var toast: String? = nil
@@ -101,26 +100,15 @@ struct HomeView: View {
                         Spacer()
                         GlassIconButton(asset: "icon.gear", label: A11y.settings) { router.go(.settings) }
                     }
-                    // mode switch
-                    ModeSwitch(selection: $mode, freeRideLocked: !store.save.freeRideUnlocked)
-                        .padding(.horizontal, 62)
-                        .onChange(of: mode) { _, m in
-                            if m == 1 {
-                                mode = 0
-                                if store.save.freeRideUnlocked { router.go(.freeRideSetup) }
-                                else { router.show(.error(ErrorInfo(title: "Free Ride is locked", message: "Finish 1-03 Boost Pads to unlock Free Ride.", retryTitle: "Close", actionTitle: "Play"))) }
-                            }
-                        }
                     HStack(alignment: .top, spacing: 8) {
                         VStack(spacing: compact ? 8 : 14) {
                             SideButton(asset: "icon.calendar", label: "Daily", badge: store.dailyAvailable ? "1" : nil, compact: compact) { router.show(.daily) }
                             SideButton(asset: "icon.hanger", label: "Wardrobe", compact: compact) { router.go(.wardrobe) }
                             SideButton(asset: "icon.shop", label: "Shop", compact: compact) { router.go(.shop) }
                         }
-                        LevelChip(level: level, progress: store.progress(level.id)) { router.go(.worldMap(level.world)) }
+                        LevelChip(level: level, progress: store.progress(level.id)) { router.go(.levels) }
                         VStack(spacing: compact ? 8 : 14) {
                             SideButton(asset: "icon.crown", label: "Club", compact: compact) { router.show(.paywall) }
-                            SideButton(asset: "icon.trophy", label: "Ranks", compact: compact) { router.go(.leaderboard) }
                             SideButton(asset: "icon.rocket", label: "Free ×\(store.freeRocketsLeft)", badgeVideo: store.freeRocketsLeft > 0, compact: compact) { freeRocket() }
                                 .accessibilityLabel(A11y.freeRocket)
                         }
@@ -221,33 +209,6 @@ private struct HomeSling: View {
     }
 }
 
-private struct ModeSwitch: View {
-    @Binding var selection: Int
-    var freeRideLocked: Bool
-    var body: some View {
-        HStack(spacing: 0) {
-            seg("Levels", 0)
-            seg("Free Ride", 1).opacity(freeRideLocked ? 0.75 : 1)
-        }
-        .padding(5)
-        .background(Capsule().fill(SSColor.ink.opacity(0.86)).overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1.5)))
-    }
-    private func seg(_ t: String, _ i: Int) -> some View {
-        Button { selection = i } label: {
-            HStack(spacing: 4) {
-                if i == 1 && freeRideLocked { Image("icon.lock").resizable().frame(width: 14, height: 14) }
-                Text(t).font(SSFont.display(19)).lineLimit(1).minimumScaleFactor(0.7)
-            }
-            .foregroundStyle(selection == i ? SSColor.ink : SSColor.textSecondary)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(Capsule().fill(selection == i ? AnyShapeStyle(LinearGradient(colors: [.white, Color(hex: 0xDCE8F8)], startPoint: .top, endPoint: .bottom)) : AnyShapeStyle(Color.clear)))
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("mode.\(i)")
-        .accessibilityAddTraits(selection == i ? .isSelected : [])
-    }
-}
-
 private struct SideButton: View {
     let asset: String
     let label: String
@@ -288,7 +249,7 @@ private struct LevelChip: View {
             GlassPanel(radius: 22) {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Text("WORLD \(level.world) · LEVEL \(level.index)").font(SSFont.body(13, weight: .black)).tracking(0.8).foregroundStyle(SSColor.ice)
+                        Text("LEVEL \(level.index) OF \(LevelCatalog.shared.levels.count)").font(SSFont.body(13, weight: .black)).tracking(0.8).foregroundStyle(SSColor.ice)
                         Spacer()
                         Image("icon.map").resizable().frame(width: 20, height: 20)
                     }
@@ -435,7 +396,8 @@ struct UpgradeSheet: View {
     private var targetNote: String? {
         guard kind != .income else { return nil }
         let l = store.currentLevel
-        return "Next level \(l.id) \(l.name) is made for Sling and Sled level \(l.targetTier)."
+        let best = Int(min(1, store.progress(l.id).bestDistance / max(1, l.length)) * 100)
+        return "Level \(l.index) \(l.name): your best run reached \(best)% of the way down."
     }
 }
 
@@ -469,16 +431,19 @@ struct LoadingView: View {
         }
     }
     private var background: String {
-        switch mode { case .level(let l): l.world == 1 ? "bg.home" : l.world == 2 ? "bg.pinewood" : "bg.aurora"; case .freeRide(_, let t, _): t == .night ? "bg.aurora" : t == .golden ? "bg.pinewood" : "bg.home" }
+        switch mode { case .level(let l): l.world == 1 ? "bg.home" : l.world == 2 ? "bg.pinewood" : "bg.aurora" }
     }
     private var kicker: String {
-        switch mode { case .level(let l): "WORLD \(l.world) · LEVEL \(l.index)"; case .freeRide(let t, _, _): "FREE RIDE · \(t.title.uppercased())" }
+        switch mode { case .level(let l): "LEVEL \(l.index) OF \(LevelCatalog.shared.levels.count)" }
     }
-    private var title: String { switch mode { case .level(let l): l.name; case .freeRide: "Endless mountain" } }
-    private var subtitle: String { switch mode { case .level(let l): l.teaches; case .freeRide: "No finish line. Ride as far as you can." } }
+    private var title: String { switch mode { case .level(let l): l.name } }
+    private var subtitle: String { switch mode { case .level(let l): l.teaches } }
     private var tip: String {
-        let tips = ["Release in the green zone for a Perfect launch: +8 % speed.", "Tap in the air for a trick. A clean landing adds +7 km/h. Don't tap right before you land.",
-                    "Blue pads add speed. Hitting a tree keeps only 55 % of it.", "Ice is fast but steering on it is slow.", "Stay on the packed lane: deep snow slows you a lot."]
-        switch mode { case .level(let l): return l.world == 2 && l.index == 2 ? tips[1] : tips[(l.ordinal) % tips.count]; case .freeRide: return "Every 500 m pays a milestone bonus." }
+        let tips = ["Release in the green zone for a Perfect launch: +8 % speed.",
+                    "On long jumps, drag up to front flip and down to backflip. Land upright or you wipe out!",
+                    "Each landed flip pays coins and adds speed.",
+                    "Blue pads add speed. Hitting a tree keeps only 55 % of it.",
+                    "Steer onto the blue kickers: they always land you safely."]
+        switch mode { case .level(let l): return tips[(l.index + LevelCatalog.shared.levels.count) % tips.count] }
     }
 }

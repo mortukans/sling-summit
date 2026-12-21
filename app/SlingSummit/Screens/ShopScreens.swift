@@ -1,206 +1,8 @@
 // ShopScreens.swift
-// Sling Summit — 15 Free Ride setup, 18 Leaderboard, 19 Shop, 20 Wardrobe,
-// 21 Summit Club paywall, 22 Purchase success.
+// Sling Summit — 19 Shop, 20 Wardrobe, 21 Summit Club paywall, 22 Purchase success.
 
 import SwiftUI
 import StoreKit
-
-// MARK: - 15 Free Ride setup
-
-struct FreeRideSetupView: View {
-    @EnvironmentObject var store: GameStore
-    @EnvironmentObject var router: Router
-    @State private var theme: WorldTheme = LaunchConfig.shared.theme ?? .frostfield
-    @State private var time: TimeOfDay = .day
-    var body: some View {
-        GeometryReader { g in
-            let compact = g.size.height < SSMetrics.compactHeight
-            ZStack {
-                SceneBackground(name: "bg.home", dim: 0.15, blur: 2)
-                VStack(spacing: compact ? 8 : 12) {
-                    ScreenHeader(title: "Free Ride", subtitle: "No finish line. Ride as far as you can.", back: { router.go(.home) }) {
-                        GlassIconButton(asset: "icon.trophy", label: A11y.ranks) { router.go(.leaderboard) }
-                    }
-                    SectionLabel(text: "Mountain").padding(.horizontal, SSMetrics.screenMargin)
-                    HStack(spacing: 8) {
-                        ForEach(WorldTheme.allCases, id: \.self) { t in mountainCard(t) }
-                    }
-                    .padding(.horizontal, SSMetrics.screenMargin)
-                    SectionLabel(text: "Time of day").padding(.horizontal, SSMetrics.screenMargin)
-                    HStack(spacing: 0) {
-                        ForEach(TimeOfDay.allCases, id: \.self) { d in
-                            let ok = store.save.worldUnlocked(d.skyTheme.world)
-                            Button { if ok { time = d } } label: {
-                                HStack(spacing: 6) {
-                                    Image(ok ? d.icon : "icon.lock").resizable().scaledToFit().frame(width: 18, height: 18)
-                                    Text(d.title).font(SSFont.display(17))
-                                }
-                                .foregroundStyle(time == d ? SSColor.ink : (ok ? .white : SSColor.textSecondary))
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .background(Capsule().fill(time == d ? AnyShapeStyle(Color.white) : AnyShapeStyle(Color.clear)))
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityAddTraits(time == d ? .isSelected : [])
-                        }
-                    }
-                    .padding(5)
-                    .background(Capsule().fill(SSColor.ink.opacity(0.86)).overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1.5)))
-                    .padding(.horizontal, SSMetrics.screenMargin)
-                    Spacer(minLength: 0)
-                    Image(store.save.pipTubeAsset).resizable().scaledToFit().frame(height: compact ? 110 : 170)
-                        .accessibilityHidden(true)
-                    Spacer(minLength: 0)
-                    GlassPanel(radius: 20) {
-                        VStack(spacing: 0) {
-                            ResultRow(icon: "icon.trophy", label: "Your best on \(theme.title.components(separatedBy: " ").first ?? "")") {
-                                Text(best(theme) > 0 ? "\(Int(best(theme)).formatted()) m" : "—")
-                            }
-                            Hairline()
-                            ResultRow(icon: "icon.coin", label: "Coins in Free Ride") {
-                                HStack(spacing: 4) { Text(store.save.clubActive ? "×1" : "×0.5"); Text("CLUB ×1").font(SSFont.body(10, weight: .black)).foregroundStyle(SSColor.gold) }
-                            }
-                        }.padding(.horizontal, 14).padding(.vertical, 4)
-                    }
-                    .padding(.horizontal, SSMetrics.screenMargin)
-                    Button { router.play(.freeRide(theme: theme, time: time, weekly: true)) } label: {
-                        HStack { Text("RIDE"); Image("icon.play").resizable().frame(width: 20, height: 20) }.frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(GemButtonStyle(style: .primary, size: compact ? .medium : .large))
-                    .padding(.horizontal, SSMetrics.screenMargin)
-                    .accessibilityIdentifier("freeride.ride")
-                }
-                .padding(.top, 6).padding(.bottom, 10)
-            }
-        }
-        .onAppear { time = .default(for: theme) }
-    }
-
-    private func best(_ t: WorldTheme) -> Double { store.save.freeRideBest[t.rawValue] ?? 0 }
-
-    private func mountainCard(_ t: WorldTheme) -> some View {
-        let ok = store.save.worldUnlocked(t.world)
-        let sel = theme == t
-        return Button {
-            if ok { theme = t; time = .default(for: t) } else { router.show(.lockedWorld(t.world)) }
-        } label: {
-            ZStack(alignment: .bottomLeading) {
-                Color.clear.frame(maxWidth: .infinity).frame(height: 128)
-                    .overlay(Image("thumb.\(t.rawValue)").resizable().scaledToFill())
-                    .clipped()
-                    .overlay(ok ? Color.clear : SSColor.ink.opacity(0.55))
-                LinearGradient(colors: [.clear, SSColor.ink.opacity(0.85)], startPoint: .center, endPoint: .bottom)
-                VStack(alignment: .leading, spacing: 0) {
-                    if !ok { Image("icon.lock").resizable().frame(width: 22, height: 22).frame(maxWidth: .infinity).padding(.bottom, 8) }
-                    Text(t.title.components(separatedBy: " ").first ?? "").font(SSFont.display(16))
-                    Text(ok ? (best(t) > 0 ? "BEST \(Int(best(t)).formatted()) M" : "BEST —") : "FINISH \(t.world == 2 ? "1-10" : "2-10")")
-                        .font(SSFont.body(10, weight: .black)).foregroundStyle(ok ? SSColor.gold : SSColor.textSecondary)
-                }
-                .foregroundStyle(.white).padding(8)
-            }
-            .frame(maxWidth: .infinity)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(sel ? SSColor.gold : .white.opacity(0.3), lineWidth: sel ? 3 : 1.5))
-        }
-        .buttonStyle(PressScale())
-        .accessibilityLabel("\(t.title)\(ok ? "" : ", locked")")
-        .accessibilityAddTraits(sel ? .isSelected : [])
-    }
-}
-
-// MARK: - 18 Leaderboard
-
-struct LeaderboardView: View {
-    @EnvironmentObject var store: GameStore
-    @EnvironmentObject var router: Router
-    @ObservedObject private var net = NetworkMonitor.shared
-    @ObservedObject private var gc = GameCenterService.shared
-    @State private var theme: WorldTheme = .frostfield
-    var body: some View {
-        ZStack {
-            SceneBackground(name: "bg.aurora")
-            VStack(spacing: 12) {
-                ScreenHeader(title: "This week", subtitle: "LONGEST FREE RIDE · ENDS \(endsIn.uppercased()) · SAME MOUNTAIN FOR EVERYONE", back: { router.go(.home) })
-                HStack(spacing: 0) {
-                    ForEach(WorldTheme.allCases, id: \.self) { t in
-                        Button { theme = t } label: {
-                            Text(t.title.components(separatedBy: " ").first ?? "").font(SSFont.display(16))
-                                .foregroundStyle(theme == t ? SSColor.ink : .white)
-                                .frame(maxWidth: .infinity, minHeight: 44)
-                                .background(Capsule().fill(theme == t ? AnyShapeStyle(Color.white) : AnyShapeStyle(Color.clear)))
-                        }.buttonStyle(.plain)
-                    }
-                }
-                .padding(5)
-                .background(Capsule().fill(SSColor.ink.opacity(0.86)).overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1.5)))
-                .padding(.horizontal, SSMetrics.screenMargin)
-                board
-                    .padding(.horizontal, SSMetrics.screenMargin)
-                Spacer()
-                HStack(spacing: 12) {
-                    Image("pip.avatar").resizable().frame(width: 40, height: 40)
-                    Text("You").font(SSFont.body(17, weight: .black))
-                    Spacer()
-                    Text((store.save.freeRideBest[theme.rawValue] ?? 0) > 0 ? "\(Int(store.save.freeRideBest[theme.rawValue] ?? 0).formatted()) m" : "No ride yet").font(SSFont.display(20))
-                }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 16).padding(.vertical, 10)
-                .background(RoundedRectangle(cornerRadius: 18).fill(Color(hex: 0x5A2E2A).opacity(0.85)).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(SSColor.ember.opacity(0.7), lineWidth: 1.5)))
-                .padding(.horizontal, SSMetrics.screenMargin)
-                Button { router.go(.freeRideSetup) } label: { Text("RIDE THIS MOUNTAIN").frame(maxWidth: .infinity) }
-                    .buttonStyle(GemButtonStyle(style: .primary, size: .medium))
-                    .padding(.horizontal, SSMetrics.screenMargin).padding(.bottom, 10)
-                    .disabled(!store.save.freeRideUnlocked)
-            }
-            .padding(.top, 6)
-        }
-        .task(id: theme) { await gc.load(theme) }
-    }
-    @ViewBuilder private var board: some View {
-        let list = gc.rows[theme] ?? []
-        if gc.signedIn && !list.isEmpty {
-            GlassPanel(radius: 22) {
-                ScrollView {
-                    VStack(spacing: 6) {
-                        ForEach(list) { r in
-                            HStack(spacing: 12) {
-                                Text("\(r.rank)").font(SSFont.display(18)).monospacedDigit()
-                                    .foregroundStyle(r.rank <= 3 ? SSColor.gold : .white).frame(width: 34, alignment: .leading)
-                                Text(r.isMe ? "You" : r.name).font(SSFont.body(16, weight: .black)).lineLimit(1)
-                                Spacer()
-                                Text("\(r.meters.formatted()) m").font(SSFont.display(18)).monospacedDigit()
-                            }
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 14).padding(.vertical, 8)
-                            .background(RoundedRectangle(cornerRadius: 14).fill(r.isMe ? SSColor.ember.opacity(0.35) : Color.white.opacity(0.06)))
-                            .accessibilityElement(children: .combine)
-                        }
-                    }.padding(12)
-                }
-            }
-            .frame(maxHeight: 420)
-        } else {
-            GlassPanel(radius: 22) {
-                VStack(spacing: 14) {
-                    Image("icon.trophy").resizable().frame(width: 56, height: 56)
-                    Text(gc.signedIn ? "No rides on this board yet" : "Sign in to Game Center").font(SSFont.display(22)).multilineTextAlignment(.center)
-                    Text(gc.signedIn
-                         ? "Everyone rides the same \(theme.title) mountain this week. Ride it to put the first score on the board."
-                         : "Everyone rides the same \(theme.title) mountain this week. Sign in to Game Center in the iPhone Settings app to see the board and send your rides.")
-                        .font(SSFont.body(15, relativeTo: .body)).foregroundStyle(SSColor.textSecondary).multilineTextAlignment(.center)
-                    if !net.online { Text("You're offline: the board needs a connection.").font(SSFont.body(13, weight: .black)).foregroundStyle(SSColor.alert) }
-                }
-                .padding(20).frame(maxWidth: .infinity)
-            }
-        }
-    }
-
-    private var endsIn: String {
-        var cal = Calendar(identifier: .iso8601); cal.timeZone = TimeZone(identifier: "UTC")!
-        let start = cal.dateInterval(of: .weekOfYear, for: .now)?.end ?? .now
-        let s = Int(start.timeIntervalSinceNow)
-        return "in \(s / 86400) d \((s % 86400) / 3600) h"
-    }
-}
 
 // MARK: - 19 Shop
 
@@ -229,7 +31,7 @@ struct ShopView: View {
                                 Image("icon.crown").resizable().frame(width: 52, height: 52)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Summit Club").font(SSFont.display(24))
-                                    Text("No ads, 2× Free Ride coins, 50 gems a week").font(SSFont.body(14, relativeTo: .subheadline)).multilineTextAlignment(.leading)
+                                    Text("No ads, rewards without videos, 50 gems a week").font(SSFont.body(14, relativeTo: .subheadline)).multilineTextAlignment(.leading)
                                 }
                                 Spacer()
                                 Image(systemName: "chevron.right").font(.system(size: 18, weight: .black))
@@ -358,14 +160,14 @@ struct ShopView: View {
     }
 
     private var coinBundle: some View {
-        let world = store.save.worldsUnlocked
-        let coins = 1500 * world
+        let opened = max(1, store.catalog.levels.filter { store.unlocked($0.id) }.count)
+        let coins = 1200 * opened
         return GlassPanel(radius: 18) {
             HStack(spacing: 12) {
                 Image("icon.coin").resizable().frame(width: 40, height: 40)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("\(coins.formatted()) coins").font(SSFont.display(20))
-                    Text("Scales with the worlds you have opened").font(SSFont.body(12, relativeTo: .caption)).foregroundStyle(SSColor.textSecondary)
+                    Text("Scales with the levels you have opened").font(SSFont.body(12, relativeTo: .caption)).foregroundStyle(SSColor.textSecondary)
                 }
                 Spacer(minLength: 0)
                 Button {
@@ -494,7 +296,6 @@ struct PaywallView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             perk("icon.ad", "No ads between runs")
                             perk("icon.rocket", "Bonus rewards without watching a video")
-                            perk("icon.coin", "Free Ride pays full coins (2×)")
                             perk("icon.gem", "50 gems every week")
                             perk("icon.sled", "An exclusive sled every season")
                         }

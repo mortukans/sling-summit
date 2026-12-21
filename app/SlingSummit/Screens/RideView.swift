@@ -81,6 +81,7 @@ private struct RideScreen: View {
                 default: EmptyView()
                 }
                 if c.phase == .riding, tutorial == .steer { SteerTutorial().allowsHitTesting(false) }
+                if c.phase == .riding, c.flipHint { FlipHint().allowsHitTesting(false).transition(.opacity) }
                 if c.stickVisible && c.phase == .riding { stick }
                 if let b = c.banner, c.phase == .riding || c.phase == .paused { BannerView(banner: b).allowsHitTesting(false) }
                 phaseCards(g)
@@ -91,16 +92,15 @@ private struct RideScreen: View {
         .onDisappear { stage.renderer?.stop() }
         .onChange(of: c.phase) { _, p in
             if p == .riding, tutorial == .pull { tutorial = .steer; DispatchQueue.main.asyncAfter(deadline: .now() + 5) { if tutorial == .steer { tutorial = nil } } }
-            if p == .levelComplete || p == .results || p == .newRecord { tutorial = nil }
+            if p == .levelComplete || p == .results { tutorial = nil }
             UIAccessibility.post(notification: .announcement, argument: announcement(p))
         }
     }
 
     private func announcement(_ p: RideController.Phase) -> String {
         switch p {
-        case .results: "Run over. \(Int(c.summary.distance)) metres."
+        case .results: c.summary.crashed ? "Wipeout. \(Int(c.summary.distance)) metres." : "Run over. \(Int(c.summary.distance)) metres."
         case .levelComplete: "Level complete."
-        case .newRecord: "New record, \(Int(c.summary.distance)) metres."
         case .secondPushOffer: "Out of steam."
         default: ""
         }
@@ -108,23 +108,23 @@ private struct RideScreen: View {
 
     private func start() {
         let cfg = LaunchConfig.shared
-        if case .level(let l) = c.mode, l.id == "1-01", !store.save.tutorialDone { tutorial = .pull }
+        if case .level(let l) = c.mode, l.id == store.catalog.levels.first?.id, !store.save.tutorialDone { tutorial = .pull }
         guard cfg.uiTest, let code = cfg.screen else { return }
         switch code {
         case "02": tutorial = .pull
         case "03": tutorial = .steer; c.previewFreeze(at: cfg.rideAt ?? 64)
         case "08": c.previewPull()
-        case "09", "16":
+        case "09":
             if (cfg.rideAt ?? 0) >= 99_999 { c.autopilot(freezeAt: nil) }   // live bot run (CI screen recording)
             else { c.previewFreeze(at: cfg.rideAt ?? 212) }
         case "10":
-            c.previewFreeze(at: cfg.rideAt ?? 200)
-            c.previewBanner("TRICK!", "+7 km/h on landing")
+            c.previewFreeze(at: cfg.rideAt ?? 238)
+            c.previewFlip(-2.3)
         case "11": c.previewFreeze(at: cfg.rideAt ?? 212, pausing: true)
         case "12": c.previewRun(sling: 1, sled: 1, secondPushOffer: true)
         case "13": c.previewRun(sling: 1, sled: 1)
+        case "13b": c.previewRun(sling: 1, sled: 1, crash: true)
         case "14": c.previewRun()
-        case "17": c.previewRun(forceRecord: true)
         default: break
         }
     }
@@ -137,7 +137,7 @@ private struct RideScreen: View {
                 .onChanged { v in onDrag(v, g) }
                 .onEnded { v in onEnd(v, g) })
             .accessibilityElement()
-            .accessibilityLabel(c.phase == .launch ? "Sling. Drag down to pull, let go to launch." : "Slope. Drag left or right to steer, tap in the air for a trick.")
+            .accessibilityLabel(c.phase == .launch ? "Sling. Drag down to pull, let go to launch." : "Slope. Drag left or right to steer. On long jumps drag up to front flip or down to backflip.")
             .accessibilityAddTraits(.allowsDirectInteraction)
     }
 
@@ -155,15 +155,15 @@ private struct RideScreen: View {
             case .launch:
                 dragMode = v.startLocation.y > h * 0.4 ? .pull : .ignore
             case .riding:
-                if c.state.air > 0 { c.tapInAir(); dragMode = .ignore }
-                else if v.startLocation.y > h * 0.45 && !inButtonFrames(v.startLocation, g) { dragMode = .steer; c.steerBegan(at: v.startLocation) }
+                // in the air the whole screen flips (drag up / down); on the ground the lower part steers
+                if !inButtonFrames(v.startLocation, g) && (c.state.air > 0 || v.startLocation.y > h * 0.45) { dragMode = .steer; c.steerBegan(at: v.startLocation) }
                 else { dragMode = .ignore }
             default: dragMode = .ignore
             }
         }
         switch dragMode {
         case .pull: c.pullChanged(v.translation.height)
-        case .steer: c.steerChanged(dx: v.translation.width)
+        case .steer: c.steerChanged(dx: v.translation.width, dy: v.translation.height)
         default: break
         }
     }
@@ -194,8 +194,7 @@ private struct RideScreen: View {
     // MARK: HUD (09 / 16)
 
     private func hud(_ g: GeometryProxy) -> some View {
-        let free = c.mode.isFreeRide
-        return ZStack {
+        ZStack {
             VStack(spacing: 4) {
                 HStack(alignment: .top) {
                     GlassIconButton(asset: "icon.pause", label: A11y.pause) { c.pause() }
@@ -213,27 +212,11 @@ private struct RideScreen: View {
                         Text("\(Int(c.hudDistance).formatted()) m").font(SSFont.display(40)).foregroundStyle(.white)
                             .monospacedDigit().titleShadow()
                             .accessibilityIdentifier("hud.distance")
-                        if free {
-                            let best = c.bestBefore
-                            if best > 0 {
-                                Text(c.hudDistance < best ? "Best \(Int(best).formatted()) m · \(Int(best - c.hudDistance)) m to go" : "New best!")
-                                    .font(SSFont.body(12, weight: .black)).foregroundStyle(SSColor.ink)
-                                    .padding(.horizontal, 10).padding(.vertical, 3).background(Capsule().fill(SSColor.gold))
-                                    .lineLimit(1).fixedSize()
+                        HStack(spacing: 4) {
+                            ForEach(0..<c.flakeTotal, id: \.self) { i in
+                                Image("icon.flake").resizable().frame(width: 22, height: 22).opacity(i < c.hudFlakes ? 1 : 0.35)
                             }
-                            Label { Text("Next: \(((Int(c.hudDistance) / 500) + 1) * 500) m") } icon: { Image("icon.flag").resizable().frame(width: 14, height: 14) }
-                                .font(SSFont.body(12, weight: .black)).foregroundStyle(.white)
-                                .padding(.horizontal, 10).padding(.vertical, 4)
-                                .background(Capsule().fill(SSColor.ink.opacity(0.8)))
-                                .lineLimit(1).fixedSize()
-                                .padding(.top, 2)
-                        } else {
-                            HStack(spacing: 4) {
-                                ForEach(0..<c.flakeTotal, id: \.self) { i in
-                                    Image("icon.flake").resizable().frame(width: 22, height: 22).opacity(i < c.hudFlakes ? 1 : 0.35)
-                                }
-                            }.accessibilityElement().accessibilityLabel("\(c.hudFlakes) of \(c.flakeTotal) golden flakes")
-                        }
+                        }.accessibilityElement().accessibilityLabel("\(c.hudFlakes) of \(c.flakeTotal) golden flakes")
                     }
                 }
                 Spacer()
@@ -246,11 +229,9 @@ private struct RideScreen: View {
             .padding(.horizontal, SSMetrics.screenMargin)
             .padding(.top, 8)
             .padding(.bottom, 24)
-            if !free {
-                ProgressRail(progress: c.hudProgress, best: c.bestBefore / max(1, c.course.length), checkpoints: [0.25, 0.5, 0.75])
-                    .frame(width: 32, height: g.size.height * 0.43)
-                    .position(x: g.size.width - 28, y: g.size.height * 0.18 + g.size.height * 0.215)
-            }
+            ProgressRail(progress: c.hudProgress, best: c.bestBefore / max(1, c.course.length), checkpoints: [0.25, 0.5, 0.75])
+                .frame(width: 32, height: g.size.height * 0.43)
+                .position(x: g.size.width - 28, y: g.size.height * 0.18 + g.size.height * 0.215)
             if c.phase == .paused { PauseCard(c: c) }
         }
     }
@@ -260,11 +241,9 @@ private struct RideScreen: View {
     @ViewBuilder private func phaseCards(_ g: GeometryProxy) -> some View {
         switch c.phase {
         case .secondPushOffer: SecondPushCard(c: c).transition(.scale(scale: 0.9).combined(with: .opacity))
-        case .results: ResultsCard(c: c, triple: triple, done: { router.go(.home) }, upgrade: { k in router.go(.home); router.show(.upgrade(k)) })
+        case .results: ResultsCard(c: c, triple: triple, done: { router.go(.home) }, retry: retry, upgrade: { k in router.go(.home); router.show(.upgrade(k)) })
             .transition(.move(edge: .bottom).combined(with: .opacity))
         case .levelComplete: LevelCompleteCard(c: c, triple: triple, next: nextLevel, home: { router.go(.home) })
-            .transition(.opacity)
-        case .newRecord: NewRecordCard(c: c, triple: triple, done: { router.go(.home) })
             .transition(.opacity)
         default: EmptyView()
         }
@@ -276,21 +255,20 @@ private struct RideScreen: View {
         }
     }
 
+    /// Start over on the same level.
+    private func retry() {
+        guard case .level(let l) = c.mode else { return }
+        router.play(.level(l))      // through the loading card, so the ride view is rebuilt
+    }
+
     private func nextLevel() {
         guard case .level(let l) = c.mode else { return }
-        // chest after x-05 and x-10, first time only
-        if (l.index == 5 || l.index == 10), !store.save.chestsOpened.contains(l.id) {
+        // a chest the first time each level is finished
+        if !store.save.chestsOpened.contains(l.id) {
             router.go(.home); router.show(.chest(l.id)); return
         }
-        // Frostfield Summit is open from the start: after it, carry on with the player's next unfinished level
-        if l.formatVersion == 2 {
-            let n = store.currentLevel
-            if n.id != l.id, store.unlocked(n.id) { router.play(.level(n)) } else { router.go(.worldMap(l.world)) }
-            return
-        }
         if let n = store.catalog.next(of: l.id), store.unlocked(n.id) { router.play(.level(n)) }
-        else if let n = store.catalog.next(of: l.id) { router.go(.worldMap(l.world)); router.show(.lockedWorld(n.world)) }
-        else { router.go(.home) }
+        else { router.go(.levels) }
     }
 }
 
@@ -477,6 +455,30 @@ private struct SteerTutorial: View {
             .padding(.horizontal, 30).padding(.top, 120)
             Spacer()
             HandHint(direction: .sideways).padding(.bottom, 120)
+        }
+    }
+}
+
+/// In the air on a long jump (first few flips): drag up for a front flip, down for a backflip.
+private struct FlipHint: View {
+    var body: some View {
+        VStack(spacing: 6) {
+            Spacer()
+            HStack(spacing: 18) {
+                VStack(spacing: 2) {
+                    Image(systemName: "arrow.up").font(.system(size: 30, weight: .black))
+                    Text("FRONTFLIP").font(SSFont.body(13, weight: .black)).tracking(0.8)
+                }
+                VStack(spacing: 2) {
+                    Image(systemName: "arrow.down").font(.system(size: 30, weight: .black))
+                    Text("BACKFLIP").font(SSFont.body(13, weight: .black)).tracking(0.8)
+                }
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 22).padding(.vertical, 12)
+            .background(Capsule().fill(SSColor.ink.opacity(0.8)).overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1.5)))
+            Text("Drag in the air · land upright!").font(SSFont.body(14, weight: .heavy)).foregroundStyle(.white).titleShadow()
+                .padding(.bottom, 150)
         }
     }
 }
@@ -704,12 +706,12 @@ private struct ResultsCard: View {
     @ObservedObject var c: RideController
     var triple: () -> Void
     var done: () -> Void
+    var retry: () -> Void
     var upgrade: (UpgradeKind) -> Void
     @EnvironmentObject var store: GameStore
     @State private var details = false
     var body: some View {
         let s = c.summary
-        let free = c.mode.isFreeRide
         ZStack {
             // light dim: the run's last moment stays visible behind the card
             SSColor.ink.opacity(0.12).ignoresSafeArea()
@@ -730,13 +732,14 @@ private struct ResultsCard: View {
                                     .padding(.horizontal, 12).padding(.vertical, 6).background(Capsule().fill(GemStyle.gold.gradient))
                             }
                         }
-                        if !free {
-                            ProgressBarView(value: s.distance / max(1, s.length), mark: s.oldBest > 0 ? s.oldBest / s.length : nil)
-                            HStack {
-                                Text("\(Int(s.distance / max(1, s.length) * 100))% OF \(Int(s.length)) M")
-                                Spacer()
-                                if s.oldBest > 0 { Text("OLD BEST \(Int(s.oldBest / s.length * 100))%").foregroundStyle(SSColor.gold) }
-                            }.font(SSFont.caption).tracking(0.6).foregroundStyle(SSColor.textSecondary)
+                        ProgressBarView(value: s.distance / max(1, s.length), mark: s.oldBest > 0 ? s.oldBest / s.length : nil)
+                        HStack {
+                            Text("\(Int(s.distance / max(1, s.length) * 100))% OF \(Int(s.length)) M")
+                            Spacer()
+                            if s.oldBest > 0 { Text("OLD BEST \(Int(s.oldBest / s.length * 100))%").foregroundStyle(SSColor.gold) }
+                        }.font(SSFont.caption).tracking(0.6).foregroundStyle(SSColor.textSecondary)
+                        if s.crashed {
+                            TipBox(icon: "icon.info", text: "You landed off balance. Let go of the screen early so you land upright.")
                         }
                         if details {
                         Hairline()
@@ -745,12 +748,11 @@ private struct ResultsCard: View {
                         ResultRow(icon: "icon.flag", label: "Distance bonus", text: "\(s.distanceBonus)")
                         Hairline()
                         ResultRow(icon: "icon.income", label: "Income ×\(String(format: "%.1f", 1 + 0.1 * Double(store.level(.income) - 1)))", text: "+\(s.incomeBonus)")
-                        if free {
+                        Hairline()
+                        ResultRow(icon: "icon.flake", label: "Golden flakes", text: "\(s.flakes) / \(c.flakeTotal)")
+                        if s.flips > 0 {
                             Hairline()
-                            ResultRow(icon: "icon.coin", label: "Free Ride rate", text: c.club ? "×1" : "×0.5")
-                        } else {
-                            Hairline()
-                            ResultRow(icon: "icon.flake", label: "Golden flakes", text: "\(s.flakes) / \(c.flakeTotal)")
+                            ResultRow(icon: "icon.star", label: "Flips landed", text: "\(s.flips)")
                         }
                         } else {
                             Button { withAnimation(.easeOut(duration: 0.2)) { details = true } } label: {
@@ -767,7 +769,7 @@ private struct ResultsCard: View {
                         }
                         if let hint = c.hint {
                             TipBox(icon: "icon.info", text: hint)
-                        } else if let k = c.suggestedUpgrade, !free {
+                        } else if let k = c.suggestedUpgrade, !s.crashed {
                             HStack(spacing: 10) {
                                 Image(k.icon).resizable().scaledToFit().frame(width: 34, height: 34)
                                 Text(k == .sled ? "Flats and uphills stop you. One more **Sled** level should get you further." : "You need more launch speed. One more **Sling** level should help.")
@@ -778,12 +780,18 @@ private struct ResultsCard: View {
                             }
                             .padding(12).background(RoundedRectangle(cornerRadius: 16).fill(SSColor.mint.opacity(0.12)).overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(SSColor.mint.opacity(0.4), lineWidth: 1.2)))
                         }
-                        Button(action: done) { Text("CONTINUE").frame(maxWidth: .infinity) }
-                            .buttonStyle(GemButtonStyle(style: .primary, size: .medium)).accessibilityIdentifier("results.continue")
+                        HStack(spacing: 10) {
+                            Button(action: done) { Text("HOME").frame(maxWidth: .infinity) }
+                                .buttonStyle(GemButtonStyle(style: .glass, size: .medium)).accessibilityIdentifier("results.continue")
+                            Button(action: retry) {
+                                HStack(spacing: 8) { Image("icon.restart").resizable().frame(width: 20, height: 20); Text("TRY AGAIN") }.frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(GemButtonStyle(style: .primary, size: .medium)).accessibilityIdentifier("results.retry")
+                        }
                     }
                     .padding(16).padding(.top, 18)
                 }
-                .overlay(alignment: .top) { Ribbon(text: free ? "RIDE OVER" : (s.distance / max(1, s.length) > 0.85 ? "SO CLOSE!" : "OUT OF STEAM"), style: .blue).offset(y: -26) }
+                .overlay(alignment: .top) { Ribbon(text: s.crashed ? "WIPEOUT!" : (s.distance / max(1, s.length) > 0.85 ? "SO CLOSE!" : "OUT OF STEAM"), style: s.crashed ? .gold : .blue).offset(y: -26) }
                 .padding(.horizontal, SSMetrics.screenMargin).padding(.bottom, 20)
                 // sit low on the screen, like a sheet over the live scene
                 .padding(.top, details ? 60 : max(60, UIScreen.main.bounds.height * 0.38))
@@ -875,58 +883,6 @@ private struct LevelCompleteCard: View {
     }
 }
 
-// MARK: - 17 Free Ride new record
-
-private struct NewRecordCard: View {
-    @ObservedObject var c: RideController
-    var triple: () -> Void
-    var done: () -> Void
-    var body: some View {
-        let s = c.summary
-        GeometryReader { g in
-            ZStack {
-                SSColor.ink.opacity(0.35).ignoresSafeArea()
-                Sunburst().frame(width: g.size.width * 1.6, height: g.size.width * 1.6).position(x: g.size.width / 2, y: g.size.height * 0.28)
-                Confetti().ignoresSafeArea()
-                VStack(spacing: 10) {
-                    Ribbon(text: "NEW RECORD!", style: .gold, size: 26).padding(.top, 20)
-                    Image("pip.beanie").resizable().scaledToFit().frame(height: g.size.height * 0.17)
-                    Text("\(Int(s.distance).formatted()) m").font(SSFont.display(56)).foregroundStyle(.white).titleShadow().monospacedDigit()
-                        .accessibilityIdentifier("record.distance")
-                    if case .freeRide(let t, _, _) = c.mode {
-                        Text(s.oldBest > 0 && s.distance > s.oldBest ? "+\(Int(s.distance - s.oldBest)) m on your best · \(t.title.components(separatedBy: " ").first ?? "")" : s.oldBest > 0 ? "Best on \(t.title)" : "First ride on \(t.title)")
-                            .font(SSFont.body(14, weight: .black)).foregroundStyle(SSColor.ink)
-                            .padding(.horizontal, 14).padding(.vertical, 6).background(Capsule().fill(SSColor.mint))
-                    }
-                    GlassPanel(radius: 24) {
-                        VStack(spacing: 0) {
-                            ResultRow(icon: "icon.flag", label: "Milestones", text: "\(s.milestoneBonus)")
-                            Hairline()
-                            ResultRow(icon: "icon.coin", label: "Coins (Free Ride \(c.club ? "×1" : "×0.5"))", text: "\(s.earned - s.milestoneBonus)")
-                            TotalBox(label: s.tripled ? "Total ×3" : "Total", value: s.tripled ? s.earned * 3 : s.earned).padding(.top, 8)
-                        }.padding(14)
-                    }
-                    Spacer(minLength: 0)
-                    HStack(spacing: 10) {
-                        if !s.tripled {
-                            Button(action: triple) { HStack(spacing: 6) { Image("icon.ad").resizable().frame(width: 22, height: 22); Text("×3") }.frame(maxWidth: .infinity) }
-                                .buttonStyle(GemButtonStyle(style: .gold, size: .medium))
-                        }
-                        ShareLink(item: "I rode \(Int(s.distance)) m in Sling Summit Free Ride! ⛷️") {
-                            HStack(spacing: 6) { Image("icon.share").resizable().frame(width: 20, height: 20); Text("SHARE") }.frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(GemButtonStyle(style: .glass, size: .medium))
-                    }
-                    Button(action: done) { Text("CONTINUE").frame(maxWidth: .infinity) }
-                        .buttonStyle(GemButtonStyle(style: .primary, size: .large)).accessibilityIdentifier("record.continue")
-                }
-                .padding(.horizontal, SSMetrics.screenMargin).padding(.vertical, 8)
-            }
-        }
-    }
-}
-
-/// Error card (29) shown over a result card when a bonus video fails.
 struct ErrorCard: View {
     let info: ErrorInfo
     var retry: () -> Void

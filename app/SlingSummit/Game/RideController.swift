@@ -8,19 +8,8 @@ import SwiftUI
 
 enum RideMode: Equatable {
     case level(Level)
-    case freeRide(theme: WorldTheme, time: TimeOfDay, weekly: Bool)
 
     var level: Level? { if case .level(let l) = self { l } else { nil } }
-    var isFreeRide: Bool { if case .freeRide = self { true } else { false } }
-}
-
-enum TimeOfDay: String, CaseIterable, Codable {
-    case day, golden, night
-    var title: String { switch self { case .day: "Day"; case .golden: "Golden"; case .night: "Night" } }
-    var icon: String { switch self { case .day: "icon.sun"; case .golden: "icon.sunset"; case .night: "icon.night" } }
-    /// Which backdrop paints the sky.
-    var skyTheme: WorldTheme { switch self { case .day: .frostfield; case .golden: .pinewood; case .night: .aurora } }
-    static func `default`(for t: WorldTheme) -> TimeOfDay { switch t { case .frostfield: .day; case .pinewood: .golden; case .aurora: .night } }
 }
 
 struct RunSummary: Equatable {
@@ -34,8 +23,9 @@ struct RunSummary: Equatable {
     var finishBonus = 0
     var flakes = 0
     var hits = 0
-    var earned = 0              // before Triple it, after the Free Ride rate
-    var milestoneBonus = 0
+    var earned = 0              // before Triple it
+    var flips = 0
+    var crashed = false
     var newBest = false
     var oldBest: Double = 0
     var starsBefore = 0
@@ -46,11 +36,10 @@ struct RunSummary: Equatable {
 
 @MainActor
 final class RideController: ObservableObject {
-    enum Phase: Equatable { case launch, riding, paused, secondPushOffer, results, levelComplete, newRecord }
+    enum Phase: Equatable { case launch, riding, paused, secondPushOffer, results, levelComplete }
 
     let mode: RideMode
     let course: Course
-    private let generator: FreeRideGenerator?
     private unowned let store: GameStore
     let sky: WorldTheme
 
@@ -78,6 +67,8 @@ final class RideController: ObservableObject {
 
     struct Banner: Equatable { var id = UUID(); var title: String; var subtitle: String?; var style: Style
         enum Style { case trick, perfect, checkpoint, milestone, warn } }
+    /// Show the flip hint while airborne (first few flips ever).
+    @Published var flipHint = false
 
     private(set) var sim: RideEngine
     /// Set for formatVersion 2 courses (Frostfield Summit).
@@ -92,6 +83,12 @@ final class RideController: ObservableObject {
     private(set) var renderAlpha: Double = 0
     private var stickTarget: Double = 0
     private var stickSmoothed: Double = 0
+    // flips: vertical drag since takeoff (or since the touch began in the air)
+    private var dragDY: Double = 0
+    private var flipOriginDY: Double? = nil
+    private var touching = false
+    private var wasAirborne = false
+    private static let flipsLandedKey = "slingsummit.flipsLanded"
     private var needlePhase: Double = 0
     private var lastTickPower = 0
     private var pullTicks = 0
@@ -107,14 +104,8 @@ final class RideController: ObservableObject {
         self.store = store
         switch mode {
         case .level(let l):
-            course = Course(level: l); generator = nil; sky = l.theme
+            course = Course(level: l); sky = l.theme
             bestBefore = store.progress(l.id).bestDistance
-        case .freeRide(let theme, let time, let weekly):
-            let seed = weekly ? FreeRideGenerator.weeklySeed(theme: theme) : UInt64.random(in: 1...UInt64(Int32.max))
-            let g = FreeRideGenerator(seed: seed, worldsUnlocked: theme.world, theme: theme)
-            g.ensure(upTo: 0)
-            course = g.course; generator = g; sky = time.skyTheme
-            bestBefore = store.save.freeRideBest[theme.rawValue] ?? 0
         }
         courseV2 = mode.level.flatMap { $0.formatVersion == 2 ? CourseV2.forLevel($0.id) : nil }
         let s = store.save
@@ -134,8 +125,7 @@ final class RideController: ObservableObject {
 
     var levelTitle: String {
         switch mode {
-        case .level(let l): "\(l.id) · \(l.name)"
-        case .freeRide(let t, _, _): "Free Ride · \(t.title)"
+        case .level(let l): "Level \(l.index) · \(l.name)"
         }
     }
     var state: RideState { sim.state }
@@ -207,14 +197,36 @@ final class RideController: ObservableObject {
 
     // MARK: - Steering (§ 4.2)
 
-    func steerBegan(at p: CGPoint) { stickOrigin = p; stickVisible = true; stickOffset = 0 }
-    func steerChanged(dx: CGFloat) {
+    func steerBegan(at p: CGPoint) {
+        stickOrigin = p; stickVisible = true; stickOffset = 0
+        touching = true; dragDY = 0
+        flipOriginDY = sim.state.air > 0 ? 0 : nil
+    }
+    /// One finger does both: sideways steers, and in the air up/down flips (§ flips).
+    func steerChanged(dx: CGFloat, dy: CGFloat = 0) {
         stickOffset = max(-Steering.fullDeflection, min(Steering.fullDeflection, dx))
         stickTarget = Double(stickOffset) / Steering.fullDeflection
+        dragDY = Double(dy)
     }
-    func steerEnded() { stickTarget = 0; stickOffset = 0; stickVisible = false }
+    func steerEnded() { stickTarget = 0; stickOffset = 0; stickVisible = false; touching = false; dragDY = 0; flipOriginDY = nil; sim.flipInput = 0 }
 
-    func tapInAir() { if sim.state.air > 0 { sim.tap() } }
+    /// Drag up = front flip (+), down = backflip (−), measured from where the finger was at takeoff.
+    private func updateFlipInput() {
+        let st = sim.state
+        let airborne = st.air > 0
+        if airborne && !wasAirborne { flipOriginDY = touching ? dragDY : nil }
+        if !airborne { flipOriginDY = nil }
+        wasAirborne = airborne
+        if airborne, st.flipArmed, touching {
+            if flipOriginDY == nil { flipOriginDY = dragDY }
+            let d = -(dragDY - (flipOriginDY ?? 0)) / TrackV2.flipFullDrag
+            sim.flipInput = abs(d) < 0.12 ? 0 : max(-1, min(1, d))
+        } else {
+            sim.flipInput = 0
+        }
+        let hint = airborne && st.flipArmed && UserDefaults.standard.integer(forKey: Self.flipsLandedKey) < 3 && bot == nil
+        if hint != flipHint { flipHint = hint }
+    }
 
     func fireRocket() {
         guard phase == .riding, !rocketUsedThisRun, rocketsLeft > 0, sim.fireRocket() else { return }
@@ -244,6 +256,7 @@ final class RideController: ObservableObject {
         let k = 1 - exp(-dt / Steering.smoothing)
         stickSmoothed += (stickTarget - stickSmoothed) * k
         sim.stick = stickSmoothed
+        updateFlipInput()
         acc += dt
         var steps = 0
         while acc >= Physics.fixedStep && steps < 8 {
@@ -251,7 +264,6 @@ final class RideController: ObservableObject {
             prevState = sim.state
             bot?.drive(sim)
             for e in sim.step() { handle(e) }
-            generator?.ensure(upTo: sim.state.d)
             if let f = freezeAt, sim.state.d >= f { break }
             if sim.state.ended { break }
         }
@@ -275,7 +287,6 @@ final class RideController: ObservableObject {
     private var coinsSoFar: Int {
         let incomeMult = 1 + 0.10 * Double(sim.income - 1)
         var c = (Double(sim.state.coins * Rewards.coinValue) + sim.distance * Rewards.coinsPerMetre) * incomeMult
-        if mode.isFreeRide && !club { c *= Rewards.freeRideRate }
         return Int(c.rounded())
     }
 
@@ -303,6 +314,14 @@ final class RideController: ObservableObject {
             show(.init(title: bull ? "PERFECT!" : "NICE!", subtitle: "+\(coins * Rewards.coinValue) coins", style: .perfect))
         case .bonk: Haptic.hit(); Sound.shared.play(.hit)
         case .ring: Haptic.pad(); Sound.shared.play(.ring)
+        case .flipLanded(let n):
+            Haptic.success(); Sound.shared.play(.target)
+            UserDefaults.standard.set(UserDefaults.standard.integer(forKey: Self.flipsLandedKey) + abs(n), forKey: Self.flipsLandedKey)
+            let word = n > 0 ? "FRONTFLIP" : "BACKFLIP"
+            let title = abs(n) == 1 ? "\(word)!" : abs(n) == 2 ? "DOUBLE \(word)!" : "\(abs(n))× \(word)!"
+            show(.init(title: title, subtitle: "+\(abs(n) * TrackV2.flipCoins * Rewards.coinValue) coins · faster", style: .trick))
+        case .crash:
+            Haptic.hit(); Sound.shared.play(.hardLand)
         default: break
         }
     }
@@ -327,7 +346,7 @@ final class RideController: ObservableObject {
         publishHUD()
         steerEnded()
         let s = sim.state
-        if !s.finished && !usedSecondPush && !mode.isFreeRide && bot == nil && sim.distance > 30 {
+        if !s.finished && !s.crashed && !usedSecondPush && bot == nil && sim.distance > 30 {
             phase = .secondPushOffer
             return
         }
@@ -365,29 +384,21 @@ final class RideController: ObservableObject {
         sum.flakes = s.flakes
         sum.hits = s.hits
         sum.gems = s.gems
-        var earned = sim.earnedCoins
+        sum.flips = s.flips
+        sum.crashed = s.crashed
         sum.oldBest = bestBefore
         switch mode {
         case .level(let l):
             sum.starsBefore = store.progress(l.id).stars
             sum.newBest = store.save.record(levelId: l.id, distance: sim.distance, finished: s.finished, flakes: s.flakes, hits: s.hits) && bestBefore > 0
             sum.starsAfter = store.progress(l.id).stars
-        case .freeRide(let theme, _, let weekly):
-            if weekly, bot == nil { GameCenterService.shared.submit(meters: sim.distance, theme: theme) }
-            if !club { earned = Int((Double(earned) * Rewards.freeRideRate).rounded()) }
-            let milestones = Int(sim.distance / Rewards.milestoneEvery)
-            sum.milestoneBonus = (1...max(1, milestones)).reduce(0) { $0 + (milestones > 0 ? $1 * Rewards.milestoneBonusStep : 0) }
-            earned += sum.milestoneBonus
-            sum.newBest = sim.distance > bestBefore
-            if sum.newBest { store.save.freeRideBest[theme.rawValue] = sim.distance }
         }
-        sum.earned = earned
+        sum.earned = sim.earnedCoins
         summary = sum
         store.save.coins += earned
         store.save.gems += s.gems
         if bot == nil { store.save.tutorialDone = true }
-        if mode.isFreeRide { phase = sum.newBest ? .newRecord : .results }
-        else { phase = s.finished ? .levelComplete : .results }
+        phase = s.finished ? .levelComplete : .results
     }
 
     func tripleIt(completion: @escaping (Bool) -> Void) {
@@ -404,7 +415,7 @@ final class RideController: ObservableObject {
     }
 
     /// UI tests: play a whole run instantly with the bot and open its result screen.
-    func previewRun(sling: Int? = nil, sled: Int? = nil, forceRecord: Bool = false, secondPushOffer: Bool = false) {
+    func previewRun(sling: Int? = nil, sled: Int? = nil, secondPushOffer: Bool = false, crash: Bool = false) {
         let s = store.save
         sim = Self.makeSim(course: course, v2: courseV2, sling: sling ?? s.level(.sling), sled: sled ?? s.level(.sled), income: s.level(.income), power: 1.0)
         launched = true
@@ -412,14 +423,13 @@ final class RideController: ObservableObject {
         while !sim.state.ended && sim.state.t < 600 {
             driver.drive(sim)
             sim.step()
-            generator?.ensure(upTo: sim.state.d)
         }
         prevState = sim.state
         renderAlpha = 1
         publishHUD()
         if secondPushOffer && !sim.state.finished { phase = .secondPushOffer; return }
         finishRun()
-        if forceRecord && mode.isFreeRide { summary.newBest = true; phase = .newRecord }
+        if crash { simV2?.previewCrash(); summary.crashed = true; summary.finished = false; phase = .results }
     }
 
     /// UI tests: freeze the bot at a distance (the HUD screens).
@@ -429,7 +439,6 @@ final class RideController: ObservableObject {
         while sim.state.d < d && !sim.state.ended {
             driver.drive(sim); prevState = sim.state
             for e in sim.step() where e != .coin { _ = e }
-            generator?.ensure(upTo: sim.state.d)
         }
         renderAlpha = 1
         publishHUD()
@@ -444,6 +453,8 @@ final class RideController: ObservableObject {
     }
 
     func previewBanner(_ title: String, _ sub: String?) { banner = .init(title: title, subtitle: sub, style: .trick) }
+    /// UI tests: the rider frozen mid-flip with the flip hint showing.
+    func previewFlip(_ angle: Double) { simV2?.previewFlip(angle); prevState = sim.state; flipHint = true }
 
     /// Hint for the results card after 2 failed runs in a row.
     var hint: String? {
@@ -455,9 +466,9 @@ final class RideController: ObservableObject {
 
     /// Cheapest upgrade that should help (results card suggestion).
     var suggestedUpgrade: UpgradeKind? {
-        guard case .level(let l) = mode else { return nil }
+        guard !summary.finished, !summary.crashed else { return nil }
         let sling = store.level(.sling), sled = store.level(.sled)
-        if sling >= l.targetTier && sled >= l.targetTier { return nil }
+        if sling >= UpgradeKind.maxLevel && sled >= UpgradeKind.maxLevel { return nil }
         return sling <= sled ? .sling : .sled
     }
 }

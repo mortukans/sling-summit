@@ -23,11 +23,7 @@ targets:
     sources:
       - path: SlingSummit
         excludes:
-          - "Resources/Levels"
           - "Resources/Art3D"
-      - path: SlingSummit/Resources/Levels
-        type: folder
-        buildPhase: resources
       - path: SlingSummit/Resources/Art3D
         type: folder
         buildPhase: resources

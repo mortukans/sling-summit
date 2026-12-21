@@ -93,8 +93,7 @@ enum Obstacles {
 enum Rewards {
     static let coinValue = 2
     static let coinsPerMetre: Double = 0.6
-    static let freeRideRate: Double = 0.5          // Summit Club: 1.0
-    static let milestoneEvery: Double = 500        // m, Free Ride
+    static let milestoneEvery: Double = 500        // m (classic engine only)
     static let milestoneBonusStep = 25             // 25 × milestone number
 }
 

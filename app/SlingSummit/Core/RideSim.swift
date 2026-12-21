@@ -28,6 +28,11 @@ struct RideState {
     var onPlatform = false
     var finished = false
     var ended = false
+    // flips (formatVersion 2): current rotation (radians, + = forward), flipping allowed, flips landed, wiped out
+    var flip: Double = 0
+    var flipArmed = false
+    var flips = 0
+    var crashed = false
 }
 
 enum RideEvent: Equatable {
@@ -35,6 +40,8 @@ enum RideEvent: Equatable {
     case hit(TrackObject.Kind), checkpoint(Int), milestone(Int), finish, outOfSteam
     // formatVersion 2 courses
     case kicker, landed(LandingKind, airTime: Double), target(coins: Int, bull: Bool), bonk, ring
+    /// Flips landed on this touchdown (+ front, − back) / landed off-balance: the run ends.
+    case flipLanded(Int), crash
 }
 
 final class RideSim {
@@ -55,6 +62,8 @@ final class RideSim {
     var magnet = false
     /// Game only: brake when slow and end the run sooner (`Pace`).
     var quickStop = false
+    /// Flips exist on formatVersion 2 courses only.
+    var flipInput = 0.0
 
     init(course: Course, sling: Int, sled: Int, income: Int = 1, power: Double) {
         self.course = course

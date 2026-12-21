@@ -11,20 +11,12 @@ final class LevelCatalog {
     let levels: [Level]
     private let byId: [String: Level]
 
-    init(bundle: Bundle = .main) {
-        var out: [Level] = []
-        for w in 1...3 { for i in 1...10 {
-            let id = "\(w)-\(String(format: "%02d", i))"
-            if let l = try? Level.load(id: id, bundle: bundle) { out.append(l) }
-        } }
-        for l in Level.v2Levels {
-            if let i = out.lastIndex(where: { $0.world == l.world }) { out.insert(l, at: i + 1) } else { out.append(l) }
-        }
-        levels = out
-        byId = Dictionary(uniqueKeysWithValues: out.map { ($0.id, $0) })
+    /// The four big mountains, in play order: Level 1 Frostfield Summit … Level 4 Crystal Observatory.
+    init() {
+        levels = Level.v2Levels
+        byId = Dictionary(uniqueKeysWithValues: levels.map { ($0.id, $0) })
     }
     func level(_ id: String) -> Level? { byId[id] }
-    func levels(inWorld w: Int) -> [Level] { levels.filter { $0.world == w } }
     func previous(of id: String) -> Level? {
         guard let i = levels.firstIndex(where: { $0.id == id }), i > 0 else { return nil }
         return levels[i - 1]

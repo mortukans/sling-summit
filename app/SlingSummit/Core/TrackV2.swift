@@ -25,6 +25,14 @@ enum TrackV2 {
     static let ringBoost = 2.0         // aurora rings (maps/aurora/sim_ext.py)
     static let ringCoins = 5
     static let ringReach = 1.2
+    // Flips (game only, never in the validator): drag up in the air = front flip, down = backflip.
+    // Land within `flipLandDeg` of upright or the run ends in a wipeout.
+    static let flipMaxRate = 2 * Double.pi / 0.55   // rad/s at full drag: one turn in 0.55 s
+    static let flipResponse = 14.0                   // 1/s: how fast the spin follows the finger
+    static let flipSettleDeg = 30.0                  // finger off and this close to upright: settle back
+    static let flipLandDeg = 50.0                    // further off than this on touchdown = wipeout
+    static let flipCoins = 5                         // coins per landed flip (× coin value)
+    static let flipFullDrag = 110.0                  // pt of vertical drag for full spin rate
 }
 
 // MARK: - Course file
@@ -215,6 +223,9 @@ struct RideStateV2 {
     var maxAir = 0.0
     var rocketLeft = 0.0
     var maxSpeed = 0.0
+    // flips (radians, + = forward)
+    var flip = 0.0, flipRate = 0.0, flips = 0, flipCoins = 0
+    var crashed = false
 }
 
 /// Events recorded the same way as trackkit.py (`sim.events`), for the parity test.
@@ -238,6 +249,8 @@ final class RideSimV2 {
     var quickStop = false
     /// Bot taps a trick on every jump ≥ 0.8 s (trackkit.py `trick=True`).
     var botTricks = true
+    /// Player flip input −1…+1 (+ = front flip). Only works on jumps long enough for a trick.
+    var flipInput = 0.0
     private(set) var events: [V2Event] = []
     var recordEvents = false
     private var pending: [RideEvent] = []
@@ -258,6 +271,10 @@ final class RideSimV2 {
         guard s.air, s.trickArmed, !s.trickDone else { return }
         s.trickDone = true
     }
+    /// Screenshots only: pose a flip in the air / mark the run as a wipeout.
+    func previewFlip(_ angle: Double) { s.flip = angle; s.trickArmed = true }
+    func previewCrash() { s.crashed = true; s.ended = true; s.finished = false }
+
     @discardableResult func fireRocket() -> Bool {
         guard s.rocketLeft <= 0, !s.ended else { return false }
         s.rocketLeft = Boosts.rocketDuration
@@ -318,6 +335,7 @@ final class RideSimV2 {
             s.d += s.vd * dt
             s.y += s.vy * dt
             s.v = hypot(s.vd, s.vy)
+            spin(dt)
             if let wall = c.wallPlatform(s.d, s.x, s.y), !isPassing(wall.id) { bonk(wall) }
             let gr = c.ground(s.d, s.x, below: s.y + TrackV2.stepUp)
             if s.y <= gr.y { land(gr.y, gr.p) }
@@ -364,7 +382,8 @@ final class RideSimV2 {
         s.t += dt
         objects(d0)
         rings(d0)
-        if s.d >= finish { s.finished = true; s.ended = true; ev("finish"); pending.append(.finish) }
+        if s.d >= finish && !s.crashed { s.finished = true; s.ended = true; ev("finish"); pending.append(.finish) }
+        guard !s.crashed else { return pending }
         if !s.ended && !s.air {
             if s.v < (quickStop ? Pace.stopSpeed : Physics.stopSpeed) && s.rocketLeft <= 0 {
                 s.slow += dt
@@ -377,6 +396,22 @@ final class RideSimV2 {
     }
 
     // MARK: air
+
+    /// The player's flip: the spin follows the finger; with the finger off it stops, and settles
+    /// upright if it is already close. Short hops (no trick window) never spin.
+    private func spin(_ dt: Double) {
+        guard !followLine else { return }
+        guard s.trickArmed else { s.flipRate = 0; s.flip *= max(0, 1 - 10 * dt); return }
+        let input = max(-1, min(1, flipInput))
+        let target = input * TrackV2.flipMaxRate
+        s.flipRate += (target - s.flipRate) * min(1, TrackV2.flipResponse * dt)
+        s.flip += s.flipRate * dt
+        if input == 0 {
+            let residual = remainder(s.flip, 2 * .pi)
+            if abs(residual) * 180 / .pi < TrackV2.flipSettleDeg { s.flip -= residual * min(1, 5 * dt) }
+        }
+    }
+
     private func takeoff(vd: Double, vy: Double, d: Double, y: Double, kicker: String?) {
         s.air = true; s.vd = vd; s.vy = vy; s.d = d; s.y = y; s.airT = 0; s.on = nil
         let T = Self.predictAir(c, d: d, x: s.x, y: y, vd: vd, vy: vy)
@@ -397,12 +432,32 @@ final class RideSimV2 {
         s.v = sp * max(TrackV2.minKeep, cos(diff * .pi / 180))
         s.y = gy; s.air = false; s.on = p?.id
         s.maxAir = max(s.maxAir, s.airT)
+        if !followLine {
+            // flips: land upright (within flipLandDeg) or wipe out
+            let residual = remainder(s.flip, 2 * .pi)
+            let turns = Int(((s.flip - residual) / (2 * .pi)).rounded())
+            s.flip = 0; s.flipRate = 0
+            if abs(residual) * 180 / .pi > TrackV2.flipLandDeg {
+                s.crashed = true; s.ended = true; s.v = 0; s.vd = 0; s.vy = 0
+                s.trickArmed = false; s.trickDone = false
+                ev("crash")
+                pending.append(.crash)
+                return
+            }
+            if turns != 0 {
+                let n = abs(turns)
+                s.flips += n; s.tricks += n
+                s.flipCoins += n * TrackV2.flipCoins
+                s.v += Ramps.trickBonus * Double(n)
+                pending.append(.flipLanded(turns))
+            }
+        }
         let kind: LandingKind = diff <= TrackV2.cleanDeg ? .clean : diff > TrackV2.hardDeg ? .hard : .ok
         if kind == .clean { s.clean += 1 }
         if kind == .hard { s.hard += 1; s.wobble = Obstacles.wobble }
         if s.trickDone && kind != .hard {
             s.v += Ramps.trickBonus; s.tricks += 1; pending.append(.trickLanded)
-        } else if s.trickArmed && !s.trickDone && kind == .hard { pending.append(.wobbleLanding) }
+        } else if followLine && s.trickArmed && !s.trickDone && kind == .hard { pending.append(.wobbleLanding) }
         s.trickArmed = false; s.trickDone = false
         for o in c.objects(between: s.d - 3, s.d + 3) where o.type == "target" && !taken.contains(o.id) && abs(o.y - gy) < 1.5 {
             let r = hypot(o.d - s.d, o.x - s.x)
@@ -523,6 +578,7 @@ protocol RideEngine: AnyObject {
     var steerAssist: Bool { get set }
     var magnet: Bool { get set }
     var quickStop: Bool { get set }
+    var flipInput: Double { get set }
     var sling: Int { get }
     var income: Int { get }
     var distance: Double { get }
@@ -546,7 +602,8 @@ extension RideSimV2: RideEngine {
         r.airTotal = s.airPredicted
         r.trickArmed = s.trickArmed; r.trickDone = s.trickDone
         r.slowFor = s.slow; r.wobble = s.wobble; r.rocketLeft = s.rocketLeft
-        r.hits = s.hits; r.coins = s.coins + s.targetCoins + s.ringCoins; r.gems = s.gems; r.flakes = s.flakes; r.tricks = s.tricks
+        r.flip = s.flip; r.flipArmed = s.air && s.trickArmed; r.flips = s.flips; r.crashed = s.crashed
+        r.hits = s.hits; r.coins = s.coins + s.targetCoins + s.ringCoins + s.flipCoins; r.gems = s.gems; r.flakes = s.flakes; r.tricks = s.tricks
         r.maxSpeed = s.maxSpeed
         r.y = s.y; r.vd = s.vd; r.vy = s.vy; r.onPlatform = s.on != nil
         r.finished = s.finished; r.ended = s.ended
@@ -556,23 +613,27 @@ extension RideSimV2: RideEngine {
     var progress: Double { min(1, s.d / finish) }
     var earnedCoins: Int {
         let incomeMult = 1 + 0.10 * Double(income - 1)
-        var earned = Int(((Double((s.coins + s.targetCoins + s.ringCoins) * Rewards.coinValue) + distance * Rewards.coinsPerMetre) * incomeMult).rounded())
+        var earned = Int(((Double((s.coins + s.targetCoins + s.ringCoins + s.flipCoins) * Rewards.coinValue) + distance * Rewards.coinsPerMetre) * incomeMult).rounded())
         if s.finished { earned += Int((Double(finishBonus) * incomeMult).rounded()) }
         return earned
     }
 }
 
 extension Level {
+    /// Golden flakes hidden on every level (the flake star needs all of them).
+    static let flakesPerLevel = 4
+
     /// The bundled formatVersion 2 maps as level cards (the ride loads `CourseV2.forLevel`).
-    static let v2Levels: [Level] = CourseV2.maps.compactMap { m in
+    /// Numbered 1…4 in play order (the ids keep their original names so saves carry over).
+    static let v2Levels: [Level] = CourseV2.maps.enumerated().compactMap { i, m in
         guard let c = CourseV2.forLevel(m.levelId) else { return nil }
         let theme = WorldTheme.of(world: m.world)
-        return Level(formatVersion: 2, id: m.levelId, world: m.world, worldName: theme.title, index: m.index,
+        return Level(formatVersion: 2, id: m.levelId, world: m.world, worldName: theme.title, index: i + 1,
                      name: c.data.name, teaches: m.teaches,
                      length: c.length, targetTier: 1, firstRunFinish: true, finishBonus: 600, trackHalfWidth: 6,
                      theme: theme, profile: [], surfaces: [], checkpoints: [], objects: [],
                      intendedSolution: "", hints: ["Steer onto the blue kickers: they always land you safely.",
-                                                   "Tap in the air on long jumps for a trick and extra speed.",
+                                                   "On long jumps, drag up for a front flip or down for a backflip. Land upright!",
                                                    "Land in the middle of the targets for 20 coins."],
                      parSeconds: Int((c.length / 17.5).rounded()))
     }

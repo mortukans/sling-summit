@@ -108,14 +108,14 @@ struct ChestOpenView: View {
     @EnvironmentObject var router: Router
     @State private var open = false
     var body: some View {
-        let world = Int(levelId.prefix(1)) ?? 1
+        let number = store.catalog.level(levelId)?.index ?? 1
         let items = ChestRewards.contents(forLevel: levelId)
         GeometryReader { g in
             ZStack {
                 Sunburst().frame(width: g.size.width * 1.5, height: g.size.width * 1.5).position(x: g.size.width / 2, y: g.size.height * 0.38)
                 VStack(spacing: 14) {
-                    Ribbon(text: "WORLD \(world) CHEST", style: .gold, size: 26).padding(.top, 50)
-                    Text("For finishing \(levelId) \(store.catalog.level(levelId)?.name ?? "")").font(SSFont.body(15, weight: .heavy)).foregroundStyle(.white).titleShadow()
+                    Ribbon(text: "LEVEL \(number) CHEST", style: .gold, size: 26).padding(.top, 50)
+                    Text("For finishing \(store.catalog.level(levelId)?.name ?? "the level")").font(SSFont.body(15, weight: .heavy)).foregroundStyle(.white).titleShadow()
                     Image(open ? "icon.chest.open" : "icon.chest").resizable().scaledToFit().frame(height: g.size.height * 0.22)
                         .scaleEffect(open ? 1.06 : 1)
                         .onTapGesture { withAnimation(.spring(response: 0.4, dampingFraction: 0.5)) { open = true } }
@@ -197,11 +197,11 @@ struct SettingsView: View {
                                 LinkRow(icon: "icon.doc", title: "Terms of Use") { openURL(LegalLinks.terms) }; Hairline()
                                 LinkRow(icon: "icon.restart", title: "Replay the tutorial") {
                                     store.save.tutorialDone = false
-                                    if let l = store.catalog.level("1-01") { router.play(.level(l)) }
+                                    if let l = store.catalog.levels.first { router.play(.level(l)) }
                                 }
                             }.padding(.horizontal, 14).padding(.vertical, 4)
                         }
-                        Text("GAME CENTER: NOT YET CONNECTED · VERSION \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""))")
+                        Text("VERSION \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""))")
                             .font(SSFont.caption).tracking(0.8).foregroundStyle(.white.opacity(0.75)).padding(.top, 14)
                     }
                     .padding(.horizontal, SSMetrics.screenMargin).padding(.bottom, 24)
@@ -223,10 +223,10 @@ struct OfflineView: View {
             VStack(spacing: 14) {
                 Image("icon.wifi.off").resizable().frame(width: 44, height: 44).frame(width: 72, height: 72).background(Circle().fill(.white.opacity(0.1)))
                 Text("You're offline").font(SSFont.title)
-                Text("Levels and Free Ride still work, and your progress is saved on this phone.").font(SSFont.body(15, relativeTo: .body)).multilineTextAlignment(.center).foregroundStyle(SSColor.textSecondary)
+                Text("Levels still work, and your progress is saved on this phone.").font(SSFont.body(15, relativeTo: .body)).multilineTextAlignment(.center).foregroundStyle(SSColor.textSecondary)
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 10) { Image("icon.check.mint").resizable().frame(width: 20, height: 20); Text("Levels, Free Ride, upgrades").font(SSFont.body(15, weight: .black)) }
-                    HStack(spacing: 10) { Image("icon.x.red").resizable().frame(width: 20, height: 20); Text("Shop, bonus videos, leaderboards").font(SSFont.body(15, weight: .black)) }
+                    HStack(spacing: 10) { Image("icon.check.mint").resizable().frame(width: 20, height: 20); Text("Levels, upgrades, Wardrobe").font(SSFont.body(15, weight: .black)) }
+                    HStack(spacing: 10) { Image("icon.x.red").resizable().frame(width: 20, height: 20); Text("Shop and bonus videos").font(SSFont.body(15, weight: .black)) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(14)
                 .background(RoundedRectangle(cornerRadius: 16).fill(SSColor.ink.opacity(0.6)))

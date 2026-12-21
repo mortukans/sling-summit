@@ -226,6 +226,13 @@ final class Ride3DRenderer {
     private var lastForward: SIMD3<Float> = [0, 0, -1]
     private var lastRight: SIMD3<Float> = [1, 0, 0]
     private var endProp: Entity?
+    // Bouncy rider: damped springs on top of the clips (squash/stretch, lean, wobble) and a speed bob
+    private var squash = RiderSpring(k: 220, damping: 13)
+    private var lean = RiderSpring(k: 90, damping: 11)
+    private var wobbleYaw = RiderSpring(k: 160, damping: 9)
+    private var bobPhase: Double = 0
+    private var pop: Double = 0
+    private var frameDt: Double = 1.0 / 60
 
     init(controller: RideController, reduceMotion: Bool) {
         self.controller = controller
@@ -559,6 +566,7 @@ final class Ride3DRenderer {
         r.d = p.d + (s.d - p.d) * a
         r.x = p.x + (s.x - p.x) * a
         r.y = p.y + (s.y - p.y) * a
+        if p.air > 0 && s.air > 0 { r.flip = p.flip + (s.flip - p.flip) * a }   // never blend across a landing
         return r
     }
 
@@ -567,6 +575,7 @@ final class Ride3DRenderer {
     private func render(dt: Double) {
         guard let c = controller else { return }
         time += dt
+        frameDt = min(0.05, max(0.001, dt))
         let st = pipState(c)
         let pullBack = c.launched ? 0 : min(2.0, Double(c.pull) / 80)
         let pipD = st.d - pullBack
@@ -990,13 +999,14 @@ final class Ride3DRenderer {
                 return ("get_up", true)
             }
             return Art3D.shared.clip("slide_stop", loops: false) != nil ? ("slide_stop", false) : ("out_of_steam", false)
-        case .levelComplete, .newRecord:
+        case .levelComplete:
             if endingElapsed(c) < 1.21, Art3D.shared.clip("finish_slide", loops: false) != nil { return ("finish_slide", false) }
             return ("finish_cheer", false)
         default:
             endingStart = nil
         }
         if let o = overrideClip, time < o.until { return (o.name, false) }
+        if st.air > 0 && abs(st.flip) > 0.25 { return ("boost", true) }      // tucked while flipping
         if st.air > 0 && st.trickDone { return ("air_spin", false) }
         if st.wobble > 0 { return ("wobble", true) }
         if c.rocketActive || time < boostUntil { return ("boost", true) }
@@ -1010,14 +1020,14 @@ final class Ride3DRenderer {
     private func endingElapsed(_ c: RideController) -> Double {
         if endingStart == nil {
             endingStart = time
-            endingTumble = time - lastHit < 2.0 && Art3D.shared.clip("tumble", loops: false) != nil
+            endingTumble = (c.state.crashed || time - lastHit < 2.0) && Art3D.shared.clip("tumble", loops: false) != nil
         }
         return time - (endingStart ?? time)
     }
 
     /// At the end of a run, one of the world's big funny props pops up a little way down the slope.
     private func updateEndProp(_ c: RideController, st: RideState) {
-        let ended = c.phase == .results || c.phase == .levelComplete || c.phase == .newRecord
+        let ended = c.phase == .results || c.phase == .levelComplete
         guard ended else {
             if c.phase == .riding, let e = endProp { e.removeFromParent(); endProp = nil }
             return
@@ -1066,9 +1076,11 @@ final class Ride3DRenderer {
         switch e {
         case .hit:
             lastHit = time
+            squash.v += 4; wobbleYaw.v += Double.random(in: 0...1) > 0.5 ? 7 : -7
             shake = 8
             burst(color: .white, count: 26, image: "fx_hit_puff_2x2", size: 0.35)
         case .coin:
+            pop = max(pop, 1)
             burst(color: UIColor(red: 1, green: 0.82, blue: 0.3, alpha: 1), count: 8, image: "fx_coin_sparkle", size: 0.18)
         case .flake, .gem:
             burst(color: UIColor(red: 1, green: 0.86, blue: 0.35, alpha: 1), count: 30, image: "fx_flake_burst", size: 0.25)
@@ -1082,8 +1094,21 @@ final class Ride3DRenderer {
             overrideClip = ("land_clean", time + 0.35)
             shake = 4
             burst(color: UIColor(red: 1, green: 0.9, blue: 0.5, alpha: 1), count: 20, image: "fx_trick_sparkle", size: 0.22)
-        case .jump:
+        case .jump, .kicker:
+            squash.v -= 3.2          // stretch on takeoff
             shake = 2
+        case .landed(let kind, let air):
+            squash.v += min(7, 1.6 + air * 3.2) * (kind == .hard ? 1.4 : 1)
+            if kind == .hard { wobbleYaw.v += Double.random(in: 0...1) > 0.5 ? 5 : -5 }
+        case .flipLanded(let n):
+            squash.v += 5
+            overrideClip = ("land_clean", time + 0.35)
+            shake = 5
+            burst(color: UIColor(red: 1, green: 0.85, blue: 0.35, alpha: 1), count: 30 + 10 * abs(n), image: "fx_trick_sparkle", size: 0.26)
+        case .crash:
+            shake = 14
+            squash.v += 6
+            burst(color: .white, count: 50, image: "fx_hit_puff_2x2", size: 0.55)
         case .finish:
             burst(color: UIColor(red: 0.2, green: 0.9, blue: 0.66, alpha: 1), count: 40, image: "fx_trick_sparkle", size: 0.25)
         default: break
@@ -1407,13 +1432,36 @@ extension Ride3DRenderer {
         }
         let roll = pipRoll(v2, st: st, d: pipD)
         let steerYaw = reduceMotion ? 0 : -c.sim.stick * 0.22
-        pipRig.position = v2.world(pipD, st.x, pipY)
-        pipRig.orientation = yawQ(h) * simd_quatf(angle: Float(steerYaw), axis: [0, 1, 0])
-            * simd_quatf(angle: Float(pitch), axis: [1, 0, 0]) * simd_quatf(angle: Float(roll), axis: [0, 0, 1])
+        // secondary motion: lean into turns, wobble after knocks, bob with speed over the snow
+        let dt = frameDt
+        let live = c.phase == .riding && !reduceMotion
+        lean.step(dt, target: live ? -c.sim.stick * 0.28 : 0)
+        wobbleYaw.step(dt, target: 0)
+        squash.step(dt, target: 0)
+        pop = max(0, pop - dt * 6)
+        var bob = 0.0, bobPitch = 0.0
+        if live && !inAir {
+            bobPhase += dt * (5 + st.v * 0.45)
+            let amp = min(1, st.v / 14)
+            bob = abs(sin(bobPhase)) * 0.045 * amp
+            bobPitch = sin(bobPhase * 0.5) * 0.05 * amp
+        }
+        let base = yawQ(h) * simd_quatf(angle: Float(steerYaw + wobbleYaw.x * 0.12), axis: [0, 1, 0])
+            * simd_quatf(angle: Float(pitch + bobPitch), axis: [1, 0, 0]) * simd_quatf(angle: Float(roll + lean.x), axis: [0, 0, 1])
+        // the flip turns the rider about the body's middle, not the feet (front flip = nose down)
+        let flipQ = simd_quatf(angle: Float(-st.flip), axis: [1, 0, 0])
+        let full = base * flipQ
+        let mid: SIMD3<Float> = [0, 0.62 * Self.pipScale, 0]
+        pipRig.position = v2.world(pipD, st.x, pipY + bob) + base.act(mid) - full.act(mid)
+        pipRig.orientation = full
         if !c.launched {
             let k = Float(min(1, c.pull / 160))
             pipRig.scale = [1 + k * 0.03, 1 - k * 0.08, 1]
-        } else { pipRig.scale = [1, 1, 1] }
+        } else {
+            let q = Float(max(-0.6, min(1, squash.x)))
+            let p = Float(sin(min(1, pop) * .pi) * 0.05)
+            pipRig.scale = [1 + q * 0.14 + p, 1 - q * 0.24 + p, 1 + q * 0.14 + p]
+        }
         if let m = skinned, let s = sled, let p = pip, let cur = Self.jointMatrix(m, "sled") {
             if !sledRestCaptured {
                 if currentClip == "ride_center" && time - clipStarted > 0.15 { sledRestInv = cur.inverse; sledRestCaptured = true }
@@ -1530,6 +1578,21 @@ final class TrailRibbon {
             let e = ModelEntity(mesh: mesh, materials: [material])
             root.addChild(e)
             current = e
+        }
+    }
+}
+
+/// A damped spring (unit mass) for the rider's secondary motion.
+struct RiderSpring {
+    var x = 0.0, v = 0.0
+    let k: Double, damping: Double
+    init(k: Double, damping: Double) { self.k = k; self.damping = damping }
+    mutating func step(_ dt: Double, target: Double) {
+        // two half steps keep it stable at low frame rates
+        for _ in 0..<2 {
+            let h = dt / 2
+            v += (k * (target - x) - damping * v) * h
+            x += v * h
         }
     }
 }
