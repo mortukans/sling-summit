@@ -274,6 +274,7 @@ final class RideSimV2 {
     /// Screenshots only: pose a flip in the air / mark the run as a wipeout.
     func previewFlip(_ angle: Double) { s.flip = angle; s.trickArmed = true }
     func previewCrash() { s.crashed = true; s.ended = true; s.finished = false }
+    func previewStop() { s.ended = true; s.v = 0; s.air = false }
 
     @discardableResult func fireRocket() -> Bool {
         guard s.rocketLeft <= 0, !s.ended else { return false }

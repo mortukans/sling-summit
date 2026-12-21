@@ -121,9 +121,9 @@ private struct RideScreen: View {
             c.previewFreeze(at: cfg.rideAt ?? 238)
             c.previewFlip(-2.3)
         case "11": c.previewFreeze(at: cfg.rideAt ?? 212, pausing: true)
-        case "12": c.previewRun(sling: 1, sled: 1, secondPushOffer: true)
-        case "13": c.previewRun(sling: 1, sled: 1)
-        case "13b": c.previewRun(sling: 1, sled: 1, crash: true)
+        case "12": c.previewRun(sling: 1, sled: 1, secondPushOffer: true, stopAt: 0.7)
+        case "13": c.previewRun(sling: 1, sled: 1, stopAt: 0.62)
+        case "13b": c.previewRun(sling: 1, sled: 1, crash: true, stopAt: 0.42)
         case "14": c.previewRun()
         default: break
         }
@@ -462,24 +462,24 @@ private struct SteerTutorial: View {
 /// In the air on a long jump (first few flips): drag up for a front flip, down for a backflip.
 private struct FlipHint: View {
     var body: some View {
-        VStack(spacing: 6) {
-            Spacer()
+        VStack(spacing: 8) {
             HStack(spacing: 18) {
                 VStack(spacing: 2) {
-                    Image(systemName: "arrow.up").font(.system(size: 30, weight: .black))
+                    Image(systemName: "arrow.up").font(.system(size: 26, weight: .black))
                     Text("FRONTFLIP").font(SSFont.body(13, weight: .black)).tracking(0.8)
                 }
                 VStack(spacing: 2) {
-                    Image(systemName: "arrow.down").font(.system(size: 30, weight: .black))
+                    Image(systemName: "arrow.down").font(.system(size: 26, weight: .black))
                     Text("BACKFLIP").font(SSFont.body(13, weight: .black)).tracking(0.8)
                 }
             }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 22).padding(.vertical, 12)
-            .background(Capsule().fill(SSColor.ink.opacity(0.8)).overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1.5)))
-            Text("Drag in the air · land upright!").font(SSFont.body(14, weight: .heavy)).foregroundStyle(.white).titleShadow()
-                .padding(.bottom, 150)
+            Text("Drag in the air · land upright!").font(SSFont.body(13, weight: .heavy)).foregroundStyle(SSColor.ice)
         }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 22).padding(.vertical, 12)
+        .background(RoundedRectangle(cornerRadius: 22).fill(SSColor.ink.opacity(0.82)).overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(.white.opacity(0.35), lineWidth: 1.5)))
+        .frame(maxHeight: .infinity, alignment: .top)
+        .padding(.top, 150)          // under the distance and flakes, clear of the rider
     }
 }
 

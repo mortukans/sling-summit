@@ -415,12 +415,13 @@ final class RideController: ObservableObject {
     }
 
     /// UI tests: play a whole run instantly with the bot and open its result screen.
-    func previewRun(sling: Int? = nil, sled: Int? = nil, secondPushOffer: Bool = false, crash: Bool = false) {
+    func previewRun(sling: Int? = nil, sled: Int? = nil, secondPushOffer: Bool = false, crash: Bool = false, stopAt: Double? = nil) {
         let s = store.save
         sim = Self.makeSim(course: course, v2: courseV2, sling: sling ?? s.level(.sling), sled: sled ?? s.level(.sled), income: s.level(.income), power: 1.0)
         launched = true
         let driver = BotDriver()
         while !sim.state.ended && sim.state.t < 600 {
+            if let f = stopAt, sim.state.d >= f * course.length { simV2?.previewStop(); break }
             driver.drive(sim)
             sim.step()
         }
