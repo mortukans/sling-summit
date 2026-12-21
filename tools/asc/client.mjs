@@ -19,6 +19,17 @@ function jwt() {
 }
 
 export async function asc(method, path, body) {
+  // App Store Connect sometimes stalls; retry network failures (not HTTP errors) a few times.
+  for (let attempt = 1; ; attempt++) {
+    try { return await ascOnce(method, path, body); }
+    catch (e) {
+      if (!(e instanceof TypeError) || attempt >= 5) throw e;
+      await new Promise((r) => setTimeout(r, 3000 * attempt));
+    }
+  }
+}
+
+async function ascOnce(method, path, body) {
   const res = await fetch(path.startsWith("/v2/") ? `https://api.appstoreconnect.apple.com${path}` : `https://api.appstoreconnect.apple.com/v1${path}`, {
     method,
     headers: { Authorization: `Bearer ${jwt()}`, 'Content-Type': 'application/json' },

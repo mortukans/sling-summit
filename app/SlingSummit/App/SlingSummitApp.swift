@@ -97,6 +97,7 @@ struct RootView: View {
         .onAppear {
             Haptic.enabled = store.save.settings.haptics
             PurchaseService.shared.start()
+            GameCenterService.shared.start()
             store.startSession()
             ScreenJump.apply(store: store, router: router)
         }

@@ -111,6 +111,7 @@ struct LeaderboardView: View {
     @EnvironmentObject var store: GameStore
     @EnvironmentObject var router: Router
     @ObservedObject private var net = NetworkMonitor.shared
+    @ObservedObject private var gc = GameCenterService.shared
     @State private var theme: WorldTheme = .frostfield
     var body: some View {
         ZStack {
@@ -130,17 +131,8 @@ struct LeaderboardView: View {
                 .padding(5)
                 .background(Capsule().fill(SSColor.ink.opacity(0.86)).overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1.5)))
                 .padding(.horizontal, SSMetrics.screenMargin)
-                GlassPanel(radius: 22) {
-                    VStack(spacing: 14) {
-                        Image("icon.trophy").resizable().frame(width: 56, height: 56)
-                        Text("The weekly board arrives with Game Center").font(SSFont.display(22)).multilineTextAlignment(.center)
-                        Text("Everyone rides the same \(theme.title) mountain this week. Your best weekly ride is saved and will be sent to the board as soon as it opens.")
-                            .font(SSFont.body(15, relativeTo: .body)).foregroundStyle(SSColor.textSecondary).multilineTextAlignment(.center)
-                        if !net.online { Text("You're offline: the board needs a connection.").font(SSFont.body(13, weight: .black)).foregroundStyle(SSColor.alert) }
-                    }
-                    .padding(20).frame(maxWidth: .infinity)
-                }
-                .padding(.horizontal, SSMetrics.screenMargin)
+                board
+                    .padding(.horizontal, SSMetrics.screenMargin)
                 Spacer()
                 HStack(spacing: 12) {
                     Image("pip.avatar").resizable().frame(width: 40, height: 40)
@@ -159,7 +151,47 @@ struct LeaderboardView: View {
             }
             .padding(.top, 6)
         }
+        .task(id: theme) { await gc.load(theme) }
     }
+    @ViewBuilder private var board: some View {
+        let list = gc.rows[theme] ?? []
+        if gc.signedIn && !list.isEmpty {
+            GlassPanel(radius: 22) {
+                ScrollView {
+                    VStack(spacing: 6) {
+                        ForEach(list) { r in
+                            HStack(spacing: 12) {
+                                Text("\(r.rank)").font(SSFont.display(18)).monospacedDigit()
+                                    .foregroundStyle(r.rank <= 3 ? SSColor.gold : .white).frame(width: 34, alignment: .leading)
+                                Text(r.isMe ? "You" : r.name).font(SSFont.body(16, weight: .black)).lineLimit(1)
+                                Spacer()
+                                Text("\(r.meters.formatted()) m").font(SSFont.display(18)).monospacedDigit()
+                            }
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 14).padding(.vertical, 8)
+                            .background(RoundedRectangle(cornerRadius: 14).fill(r.isMe ? SSColor.ember.opacity(0.35) : Color.white.opacity(0.06)))
+                            .accessibilityElement(children: .combine)
+                        }
+                    }.padding(12)
+                }
+            }
+            .frame(maxHeight: 420)
+        } else {
+            GlassPanel(radius: 22) {
+                VStack(spacing: 14) {
+                    Image("icon.trophy").resizable().frame(width: 56, height: 56)
+                    Text(gc.signedIn ? "No rides on this board yet" : "Sign in to Game Center").font(SSFont.display(22)).multilineTextAlignment(.center)
+                    Text(gc.signedIn
+                         ? "Everyone rides the same \(theme.title) mountain this week. Ride it to put the first score on the board."
+                         : "Everyone rides the same \(theme.title) mountain this week. Sign in to Game Center in the iPhone Settings app to see the board and send your rides.")
+                        .font(SSFont.body(15, relativeTo: .body)).foregroundStyle(SSColor.textSecondary).multilineTextAlignment(.center)
+                    if !net.online { Text("You're offline: the board needs a connection.").font(SSFont.body(13, weight: .black)).foregroundStyle(SSColor.alert) }
+                }
+                .padding(20).frame(maxWidth: .infinity)
+            }
+        }
+    }
+
     private var endsIn: String {
         var cal = Calendar(identifier: .iso8601); cal.timeZone = TimeZone(identifier: "UTC")!
         let start = cal.dateInterval(of: .weekOfYear, for: .now)?.end ?? .now

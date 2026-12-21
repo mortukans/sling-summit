@@ -342,7 +342,8 @@ final class RideController: ObservableObject {
             sum.starsBefore = store.progress(l.id).stars
             sum.newBest = store.save.record(levelId: l.id, distance: sim.distance, finished: s.finished, flakes: s.flakes, hits: s.hits) && bestBefore > 0
             sum.starsAfter = store.progress(l.id).stars
-        case .freeRide(let theme, _, _):
+        case .freeRide(let theme, _, let weekly):
+            if weekly, bot == nil { GameCenterService.shared.submit(meters: sim.distance, theme: theme) }
             if !club { earned = Int((Double(earned) * Rewards.freeRideRate).rounded()) }
             let milestones = Int(sim.distance / Rewards.milestoneEvery)
             sum.milestoneBonus = (1...max(1, milestones)).reduce(0) { $0 + (milestones > 0 ? $1 * Rewards.milestoneBonusStep : 0) }
