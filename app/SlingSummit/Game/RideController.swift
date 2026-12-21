@@ -177,6 +177,7 @@ final class RideController: ObservableObject {
         let s = store.save
         sim = Self.makeSim(course: course, v2: courseV2, sling: s.level(.sling), sled: s.level(.sled), income: s.level(.income), power: p)
         sim.steerAssist = s.settings.steerAssist
+        sim.quickStop = true
         if s.armedMagnet, (s.boosters["magnet"] ?? 0) > 0 {
             sim.magnet = true; magnetThisRun = true
             store.save.boosters["magnet", default: 0] -= 1

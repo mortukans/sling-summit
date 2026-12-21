@@ -1034,7 +1034,12 @@ extension Ride3DRenderer {
         // aim at Pip (60 % of his sideways offset), then tilt up so he sits at 66 % of the screen height
         // Aim straight at Pip. The rules say "look at 60 % of his x", but a portrait screen is only ~33° wide:
         // on the halfpipe walls and banked turns that put him 10° off-centre and half off the edge.
-        let lookAt = v2.world(pipD, st.x, pipY + 0.7)
+        // …at his body, not his feet: on the halfpipe and crater walls he tilts, which moved him off-centre
+        let roll = pipRoll(v2, st: st, d: pipD)
+        let h0 = v2.heading(pipD)
+        let side = -0.7 * sin(roll)
+        var lookAt = v2.world(pipD, st.x, pipY + 0.7 * cos(roll))
+        lookAt.x += Float(side * cos(h0)); lookAt.z += Float(side * sin(h0))
         let dir = lookAt - pos
         let yaw = Double(atan2(-dir.x, -dir.z))
         let flat = Double(simd_length(SIMD2(dir.x, dir.z)))
@@ -1068,6 +1073,12 @@ extension Ride3DRenderer {
             haze.orientation = yq
         }
         snowfall.position = pos + yq.act([0, 9, -20])
+    }
+
+    /// Pip's lean on walls and banked turns, capped at about 35° so he stays readable.
+    private func pipRoll(_ v2: CourseV2, st: RideState, d: Double) -> Double {
+        guard st.air <= 0, !st.onPlatform else { return 0 }
+        return max(-0.6, min(0.6, v2.wallAngle(d, st.x) - v2.bank(d)))
     }
 
     private func onWallRoll(_ v2: CourseV2, st: RideState, d: Double) -> Double {
@@ -1233,7 +1244,7 @@ extension Ride3DRenderer {
         } else {
             pitch = atan((v2.baseY(pipD + 1) - v2.baseY(pipD - 1)) / 2)
         }
-        let roll = inAir || st.onPlatform ? 0 : (v2.wallAngle(pipD, st.x) - v2.bank(pipD))
+        let roll = pipRoll(v2, st: st, d: pipD)
         let steerYaw = reduceMotion ? 0 : -c.sim.stick * 0.22
         pipRig.position = v2.world(pipD, st.x, pipY)
         pipRig.orientation = yawQ(h) * simd_quatf(angle: Float(steerYaw), axis: [0, 1, 0])

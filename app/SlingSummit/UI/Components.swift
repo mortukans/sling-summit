@@ -62,6 +62,11 @@ struct GlassPanel<Content: View>: View {
 // MARK: - Currency pill
 
 struct CurrencyPill: View {
+    /// 999 999 stays exact; from a million on it reads 1.04M (the pill never truncates).
+    static func short(_ v: Int) -> String {
+        if v >= 1_000_000 { return String(format: v >= 10_000_000 ? "%.1fM" : "%.2fM", Double(v) / 1_000_000) }
+        return v.formatted()
+    }
     enum Kind { case coins, gems }
     let kind: Kind
     let value: Int
@@ -70,7 +75,8 @@ struct CurrencyPill: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(kind == .coins ? "icon.coin" : "icon.gem").resizable().frame(width: 26, height: 26)
-            Text(value.formatted()).font(SSFont.display(19)).monospacedDigit()
+            Text(Self.short(value)).font(SSFont.display(19)).monospacedDigit()
+                .lineLimit(1).fixedSize()
                 .contentTransition(.numericText())
             if let onAdd {
                 Button(action: onAdd) {

@@ -54,8 +54,9 @@ final class GameCenterService: ObservableObject {
               let (me, entries, _) = try? await board.loadEntries(for: .global, timeScope: .allTime, range: NSRange(location: 1, length: 50))
         else { return }
         let myID = GKLocalPlayer.local.gamePlayerID
-        var list = entries.map { Row(id: $0.player.gamePlayerID, rank: $0.rank, name: $0.player.displayName, meters: $0.score, isMe: $0.player.gamePlayerID == myID) }
-        if let me, !list.contains(where: { $0.isMe }) {
+        var list = entries.filter { $0.rank > 0 && $0.score > 0 }
+            .map { Row(id: $0.player.gamePlayerID, rank: $0.rank, name: $0.player.displayName, meters: $0.score, isMe: $0.player.gamePlayerID == myID) }
+        if let me, me.rank > 0, me.score > 0, !list.contains(where: { $0.isMe }) {
             list.append(Row(id: me.player.gamePlayerID, rank: me.rank, name: me.player.displayName, meters: me.score, isMe: true))
         }
         rows[theme] = list

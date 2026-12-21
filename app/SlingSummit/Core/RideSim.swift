@@ -53,6 +53,8 @@ final class RideSim {
     /// Player options (never used by the validator).
     var steerAssist = false
     var magnet = false
+    /// Game only: brake when slow and end the run sooner (`Pace`).
+    var quickStop = false
 
     init(course: Course, sling: Int, sled: Int, income: Int = 1, power: Double) {
         self.course = course
@@ -126,6 +128,7 @@ final class RideSim {
             let g = course.grade(at: s.d)
             let a = Physics.gravity * g - mu * Physics.gravity * (max(0, 1 - g * g)).squareRoot() - Physics.drag * s.v * s.v
             s.v += a * dt
+            if quickStop && s.v < Pace.brakeBelow && s.rocketLeft <= 0 { s.v = max(0, s.v - Pace.brake * dt) }
         }
         if s.rocketLeft > 0 {
             s.v += Boosts.rocketBoost / Boosts.rocketDuration * dt
@@ -185,9 +188,9 @@ final class RideSim {
             if s.d >= course.length { s.finished = true; s.ended = true; events.append(.finish) }
         }
         if !s.ended {
-            if s.v < Physics.stopSpeed && s.air <= 0 && s.rocketLeft <= 0 {
+            if s.v < (quickStop ? Pace.stopSpeed : Physics.stopSpeed) && s.air <= 0 && s.rocketLeft <= 0 {
                 s.slowFor += dt
-                if s.slowFor >= Physics.stopTime { s.ended = true; events.append(.outOfSteam) }
+                if s.slowFor >= (quickStop ? Pace.stopTime : Physics.stopTime) { s.ended = true; events.append(.outOfSteam) }
             } else { s.slowFor = 0 }
         }
         if s.t > 900 { s.ended = true }

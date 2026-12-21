@@ -84,7 +84,9 @@ struct FreeRideSetupView: View {
             if ok { theme = t; time = .default(for: t) } else { router.show(.lockedWorld(t.world)) }
         } label: {
             ZStack(alignment: .bottomLeading) {
-                Image("thumb.\(t.rawValue)").resizable().scaledToFill().frame(height: 128).clipped()
+                Color.clear.frame(maxWidth: .infinity).frame(height: 128)
+                    .overlay(Image("thumb.\(t.rawValue)").resizable().scaledToFill())
+                    .clipped()
                     .overlay(ok ? Color.clear : SSColor.ink.opacity(0.55))
                 LinearGradient(colors: [.clear, SSColor.ink.opacity(0.85)], startPoint: .center, endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 0) {
@@ -245,10 +247,8 @@ struct ShopView: View {
                             ForEach(Products.gemPacks, id: \.id) { p in gemPack(p.id, p.gems, p.tag) }
                         }
                         SectionLabel(text: "Boosters")
-                        HStack(spacing: 8) {
-                            boosterCard("icon.rocket", "Rocket", "+6 m/s once", key: "rocket", price: GemPrices.rocket)
-                            boosterCard("icon.magnet", "Magnet", "Pulls coins in", key: "magnet", price: GemPrices.magnet)
-                        }
+                        boosterCard("icon.rocket", "Rocket", "+6 m/s once per run", key: "rocket", price: GemPrices.rocket)
+                        boosterCard("icon.magnet", "Magnet", "Pulls coins in for one run", key: "magnet", price: GemPrices.magnet)
                         coinBundle
                         if !store.save.purchasedNoAds {
                             productCard(icon: "icon.ad", title: "No Ads", text: "Removes ads between runs. Bonus videos stay optional.", id: Products.noAds, tag: nil)
@@ -342,8 +342,8 @@ struct ShopView: View {
             HStack(spacing: 8) {
                 Image(icon).resizable().scaledToFit().frame(width: 30, height: 30)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(SSFont.display(18))
-                    Text(sub).font(SSFont.body(12, relativeTo: .caption)).foregroundStyle(SSColor.textSecondary)
+                    Text(title).font(SSFont.display(18)).lineLimit(1)
+                    Text(sub).font(SSFont.body(12, relativeTo: .caption)).foregroundStyle(SSColor.textSecondary).lineLimit(1).minimumScaleFactor(0.8)
                     Text("Owned \(store.save.boosters[key] ?? 0)").font(SSFont.body(11, weight: .black)).foregroundStyle(SSColor.ice)
                 }
                 Spacer(minLength: 0)

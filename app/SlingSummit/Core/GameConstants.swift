@@ -24,6 +24,16 @@ enum Physics {
     }
 }
 
+/// Faster pace in play (owner, 21 Dec): once Pip is slow on the ground he stops quickly instead of
+/// crawling. Only the game turns this on (`quickStop`); the level validators and parity tests use the
+/// original rules, which the map designers proved their courses with.
+enum Pace {
+    static let brakeBelow: Double = 7.0            // m/s (25 km/h): under this, on the ground…
+    static let brake: Double = 2.5                 // …lose an extra 2.5 m/s² (pads and the rocket still work)
+    static let stopSpeed: Double = 1.5             // m/s: the run ends under this…
+    static let stopTime: Double = 0.15             // …after this long
+}
+
 enum Steering {
     static let rate: Double = 5.5                  // m/s sideways at full stick
     static let rateOnIce: Double = 3.0

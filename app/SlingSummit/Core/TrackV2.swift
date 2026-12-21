@@ -234,6 +234,8 @@ final class RideSimV2 {
     var stick = 0.0
     var steerAssist = false
     var magnet = false
+    /// Game only: brake when slow and end the run sooner (`Pace`).
+    var quickStop = false
     /// Bot taps a trick on every jump ≥ 0.8 s (trackkit.py `trick=True`).
     var botTricks = true
     private(set) var events: [V2Event] = []
@@ -330,6 +332,7 @@ final class RideSimV2 {
             if abs(s.x) >= c.halfWidth(s.d) - Physics.sledHalfWidth - 1e-6 { mu += Physics.edgeExtraFriction }
             let a = g * sin(th) - mu * g * cos(th) - Physics.drag * s.v * s.v
             s.v = max(0, s.v + a * dt)
+            if quickStop && s.v < Pace.brakeBelow && s.rocketLeft <= 0 { s.v = max(0, s.v - Pace.brake * dt) }
             if s.rocketLeft > 0 { s.v += Boosts.rocketBoost / Boosts.rocketDuration * dt }
             let nd = s.d + s.v * cos(th) * dt
             let vy = -s.v * sin(th)
@@ -363,9 +366,9 @@ final class RideSimV2 {
         rings(d0)
         if s.d >= finish { s.finished = true; s.ended = true; ev("finish"); pending.append(.finish) }
         if !s.ended && !s.air {
-            if s.v < Physics.stopSpeed && s.rocketLeft <= 0 {
+            if s.v < (quickStop ? Pace.stopSpeed : Physics.stopSpeed) && s.rocketLeft <= 0 {
                 s.slow += dt
-                if s.slow >= Physics.stopTime { s.ended = true; ev("outOfSteam"); pending.append(.outOfSteam) }
+                if s.slow >= (quickStop ? Pace.stopTime : Physics.stopTime) { s.ended = true; ev("outOfSteam"); pending.append(.outOfSteam) }
             } else { s.slow = 0 }
         }
         if s.t > 600 { s.ended = true }
@@ -519,6 +522,7 @@ protocol RideEngine: AnyObject {
     var stick: Double { get set }
     var steerAssist: Bool { get set }
     var magnet: Bool { get set }
+    var quickStop: Bool { get set }
     var sling: Int { get }
     var income: Int { get }
     var distance: Double { get }
