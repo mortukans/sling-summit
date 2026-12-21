@@ -395,7 +395,7 @@ final class RideController: ObservableObject {
         }
         sum.earned = sim.earnedCoins
         summary = sum
-        store.save.coins += earned
+        store.save.coins += sum.earned
         store.save.gems += s.gems
         if bot == nil { store.save.tutorialDone = true }
         phase = s.finished ? .levelComplete : .results
