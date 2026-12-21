@@ -738,7 +738,7 @@ private struct ResultsCard: View {
                             ResultRow(icon: "icon.coin", label: "Free Ride rate", text: c.club ? "×1" : "×0.5")
                         } else {
                             Hairline()
-                            ResultRow(icon: "icon.flake", label: "Golden flakes", text: "\(s.flakes) / 3")
+                            ResultRow(icon: "icon.flake", label: "Golden flakes", text: "\(s.flakes) / \(c.flakeTotal)")
                         }
                         TotalBox(label: s.tripled ? "You earned ×3" : "You earned", value: s.tripled ? s.earned * 3 : s.earned).padding(.top, 4)
                         if !s.tripled {
@@ -829,7 +829,7 @@ private struct LevelCompleteCard: View {
                             Hairline()
                             ResultRow(icon: "icon.income", label: "Income ×\(String(format: "%.1f", 1 + 0.1 * Double(store.level(.income) - 1)))", text: "+\(s.incomeBonus)")
                             Hairline()
-                            ResultRow(icon: "icon.flake", label: "Golden flakes \(s.flakes)/3") { Image(s.flakes == 3 ? "icon.star" : "icon.star.empty").resizable().frame(width: 22, height: 22) }
+                            ResultRow(icon: "icon.flake", label: "Golden flakes \(s.flakes)/\(c.flakeTotal)") { Image(s.flakes >= 3 ? "icon.star" : "icon.star.empty").resizable().frame(width: 22, height: 22) }
                             Hairline()
                             ResultRow(icon: s.hits == 0 ? "icon.check.mint" : "icon.cleanrun", label: s.hits == 0 ? "Clean run · no hits" : "Clean run · hit \(s.hits)") { Image(s.hits == 0 ? "icon.star" : "icon.star.empty").resizable().frame(width: 22, height: 22) }
                             TotalBox(label: s.tripled ? "Total ×3" : "Total", value: s.tripled ? s.earned * 3 : s.earned).padding(.top, 8)
