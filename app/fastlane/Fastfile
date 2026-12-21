@@ -72,7 +72,8 @@ platform :ios do
       project: XCODEPROJ, scheme: SCHEME, configuration: "Release",
       export_method: "app-store", clean: true,
       output_directory: "build", output_name: "SlingSummit.ipa",
-      xcargs: "-allowProvisioningUpdates",
+      # TestFlight tester builds open everything (SeedSaves.maxedForTesting); App Store builds set TESTER_MAX=0
+      xcargs: ENV["TESTER_MAX"] == "1" ? "-allowProvisioningUpdates SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) TESTER_MAX'" : "-allowProvisioningUpdates",
       export_options: { provisioningProfiles: { APP_ID => profile } },
     )
 

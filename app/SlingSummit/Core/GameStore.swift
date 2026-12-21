@@ -17,7 +17,9 @@ final class LevelCatalog {
             let id = "\(w)-\(String(format: "%02d", i))"
             if let l = try? Level.load(id: id, bundle: bundle) { out.append(l) }
         } }
-        if let s = Level.summit, let i = out.lastIndex(where: { $0.world == 1 }) { out.insert(s, at: i + 1) }
+        for l in Level.v2Levels {
+            if let i = out.lastIndex(where: { $0.world == l.world }) { out.insert(l, at: i + 1) } else { out.append(l) }
+        }
         levels = out
         byId = Dictionary(uniqueKeysWithValues: out.map { ($0.id, $0) })
     }
@@ -46,6 +48,10 @@ final class GameStore: ObservableObject {
         else if !inMemory, let local = Self.readLocal() { save = local }
         else if !inMemory, let cloud = Self.readCloud() { save = cloud }
         else { save = SaveData() }
+        #if TESTER_MAX
+        // TestFlight tester build: open everything (see SeedSaves.maxedForTesting)
+        if seed == nil { save = SeedSaves.maxedForTesting(save, catalog: catalog) }
+        #endif
         if !inMemory {
             NSUbiquitousKeyValueStore.default.synchronize()
             NotificationCenter.default.addObserver(forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: nil, queue: .main) { [weak self] _ in
@@ -72,7 +78,10 @@ final class GameStore: ObservableObject {
     private func persist() {
         guard !inMemory, let d = try? JSONEncoder().encode(save) else { return }
         try? d.write(to: Self.fileURL, options: .atomic)
+        #if !TESTER_MAX
+        // tester builds never push the maxed save to iCloud, so it can't follow the account into the App Store build
         NSUbiquitousKeyValueStore.default.set(d, forKey: Self.kvKey)
+        #endif
     }
     /// Another device saved: keep whichever save has more progress.
     private func mergeCloud() {

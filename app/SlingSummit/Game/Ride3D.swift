@@ -198,6 +198,7 @@ final class Ride3DRenderer {
     private var camYaw: Double = 0
     private var camRoll: Double = 0
     private var finishV2: Entity?
+    private var spinners: [Entity] = []
     private static let farGround = 230.0
 
     init(controller: RideController, reduceMotion: Bool) {
@@ -324,12 +325,13 @@ final class Ride3DRenderer {
     private func setupBackdrop() {
         let a = Art3D.shared
         let dir = "worlds/world\(skyWorld)/textures"
+        let skyTex = v2?.customSky.flatMap { a.texture(v2!.artDir, $0) } ?? a.texture(dir, "tex_world\(skyWorld)_sky")
         let s = ModelEntity(mesh: .generateSphere(radius: 900),
-                            materials: [Art3D.unlit(a.texture(dir, "tex_world\(skyWorld)_sky"), twoSided: true)])
+                            materials: [Art3D.unlit(skyTex, twoSided: true)])
         s.scale = [-1, 1, 1]
         sky = s
         root.addChild(s)
-        if let t = a.texture(dir, "tex_world\(skyWorld)_sky"), let m = Self.skyCardMesh() {
+        if let t = skyTex, let m = Self.skyCardMesh() {
             let card = ModelEntity(mesh: m, materials: [Art3D.unlit(t, twoSided: true)])
             skyCard = card
             root.addChild(card)
@@ -958,17 +960,26 @@ final class Ride3DRenderer {
     }
 }
 
-// MARK: - formatVersion 2: Frostfield Summit (docs: TRACK-V2-RULES.md § 4)
+// MARK: - formatVersion 2 maps: Frostfield Summit, Frozen Harbor, Timber Mill Run, Crystal Observatory (TRACK-V2-RULES.md § 4)
 
 extension Ride3DRenderer {
     private static let v2Ahead = 160.0, v2Behind = 30.0
 
-    /// The 13 static map chunks sit at the world origin; they are loaded once and culled by d.
+    /// The static map chunks (100 m of d each) sit at the world origin; they are loaded once and culled by d.
     fileprivate func setupMapV2() {
         guard let v2 else { return }
+        // night maps: the chunks carry emissive crystals and lamps; a soft rim light keeps Pip readable
+        if skyWorld == 3 {
+            let rim = PointLight()
+            rim.light.color = UIColor(red: 0.75, green: 0.9, blue: 1, alpha: 1)
+            rim.light.intensity = 9000
+            rim.light.attenuationRadius = 9
+            rim.position = [0, 2.4, 2.2]
+            pipRig.addChild(rim)
+        }
         for i in 0..<20 {
-            let name = String(format: "frostfield_summit_chunk_%02d", i)
-            guard let e = Art3D.shared.instance("summit/map", name) else { break }
+            let name = v2.chunkPrefix + String(format: "%02d", i)
+            guard let e = Art3D.shared.instance("\(v2.artDir)/map", name) else { break }
             let d0 = Double(i) * 100, d1 = min(v2.data.courseEnd, d0 + 100)
             e.isEnabled = false
             root.addChild(e)
@@ -1066,8 +1077,10 @@ extension Ride3DRenderer {
 
     // MARK: objects
 
-    private static func modelV2(_ t: String) -> (dir: String, name: String)? {
+    private func modelV2(_ t: String) -> (dir: String, name: String)? {
         switch t {
+        case "ring": ("\(v2?.artDir ?? "aurora")/objects", "obj_ring")
+        case "roller": ("objects", "obj_roller")
         case "coin": ("objects", "obj_coin"); case "gem": ("objects", "obj_gem"); case "goldenFlake": ("objects", "obj_flake")
         case "boostPad": ("objects", "obj_boostPad"); case "crystalPad": ("objects", "obj_crystalPad")
         case "tree": ("objects", "obj_tree"); case "rock": ("objects", "obj_rock"); case "snowman": ("objects", "obj_snowman")
@@ -1093,8 +1106,9 @@ extension Ride3DRenderer {
             holder.addChild(m)
             return holder
         }
-        guard let k = Self.modelV2(o.type), let m = Art3D.shared.instance(k.dir, k.name) else { return nil }
+        guard let k = modelV2(o.type), let m = Art3D.shared.instance(k.dir, k.name) else { return nil }
         holder.addChild(m)
+        if o.type == "log", let x0 = o.x0, let x1 = o.x1 { m.scale = [Float((x1 - x0) * 1.04 / 6.82), 1, 1] }
         if let r = TrackV2.radius[o.type] {
             let w = Float(r * 2.4)
             let b = ModelEntity(mesh: Art3D.shared.groundPlane(w, w * 0.8), materials: [blobMat])
@@ -1140,13 +1154,16 @@ extension Ride3DRenderer {
             case "target":
                 rot = rot * simd_quatf(angle: Float(atan(slopeV2(v2, o.d, o.x, o.y))), axis: [1, 0, 0])
                 y += 0.02
+            case "ring":
+                break   // upright, yaw only (map review note 1); origin = ring centre
             default: break
             }
             if hit && TrackV2.radius[o.type] != nil {
                 let side: Float = o.x > st.x ? -1 : 1
                 rot = rot * simd_quatf(angle: side * 1.1, axis: [0, 0, 1])
             }
-            e.position = v2.world(d, o.x, y)
+            let ox = o.type == "log" ? ((o.x0 ?? 0) + (o.x1 ?? 0)) / 2 : o.x
+            e.position = v2.world(d, ox, y)
             e.orientation = rot
             let z = o.d - pipD
             var op = Float(max(0, min(1, (Self.farObjects - z) / (Self.farObjects - CameraRig.fogStart))))
@@ -1162,9 +1179,20 @@ extension Ride3DRenderer {
             let key = "v2s\(i)"
             seen.insert(key)
             if scenery[key] == nil {
-                let parts = s.asset.split(separator: "_", maxSplits: 1)
-                let dir = parts.first.map { "worlds/\($0)" } ?? "worlds/world1"
-                guard let n = Art3D.shared.instance(dir, s.asset), s.pos.count == 3 else { continue }
+                let prefix = String(s.asset.split(separator: "_", maxSplits: 1).first ?? "world1")
+                let dir = prefix.hasPrefix("world") ? "worlds/\(prefix)" : "\(v2.artDir)/assets"
+                guard let model = Art3D.shared.instance(dir, s.asset), s.pos.count == 3 else { continue }
+                let n: Entity
+                if s.asset == "timber_waterwheel" {
+                    // turns about its hub (0, 6.9, 0), axle across the track (map review note)
+                    n = Entity()
+                    let hub = Entity()
+                    hub.position = [0, 6.9, 0]
+                    model.position = [0, -6.9, 0]
+                    hub.addChild(model)
+                    n.addChild(hub)
+                    spinners.append(hub)
+                } else { n = model }
                 n.position = [Float(s.pos[0]), Float(s.pos[1]), Float(s.pos[2])]
                 n.orientation = simd_quatf(angle: Float(s.yaw), axis: [0, 1, 0])
                 n.scale = SIMD3(repeating: Float(s.scale))
@@ -1174,6 +1202,10 @@ extension Ride3DRenderer {
             if let e = scenery[key] { setOpacity(e, Float(max(0, min(1, (Self.v2Ahead - (s.d - pipD)) / 40)))) }
         }
         for (k, e) in scenery where !seen.contains(k) { e.removeFromParent(); scenery[k] = nil }
+        spinners.removeAll { $0.parent?.parent == nil }
+        if !reduceMotion {
+            for h in spinners { h.orientation = simd_quatf(angle: Float(-time * 0.25 * 2 * .pi), axis: [1, 0, 0]) }
+        }
     }
 
     private func updateFinishV2(_ v2: CourseV2, pipD: Double) {

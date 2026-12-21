@@ -79,9 +79,31 @@ enum SeedSaves {
             s.upgrades = ["sling": 30, "sled": 30, "income": 25]
             s.sessions = 60; s.tutorialDone = true
             s.ownedSkins = Set(Skin.all.map(\.id))
+        case "max":
+            s = maxedForTesting(s, catalog: catalog)
         default:        // "new": first launch
             break
         }
+        return s
+    }
+
+    /// TestFlight tester account: every upgrade maxed, plenty of coins, gems and boosters, every skin,
+    /// and every classic level finished so all worlds and maps are open. Progress on the
+    /// formatVersion 2 maps is kept, so they can still be played for stars.
+    static func maxedForTesting(_ base: SaveData, catalog: LevelCatalog) -> SaveData {
+        var s = base
+        for l in catalog.levels where l.formatVersion == 1 {
+            var p = s.levels[l.id] ?? SaveData.LevelProgress()
+            p.finished = true; p.starFinish = true; p.starFlakes = true; p.starClean = true
+            p.bestDistance = max(p.bestDistance, l.length); p.runs = max(p.runs, 1)
+            s.levels[l.id] = p
+        }
+        s.coins = max(s.coins, 999_999); s.gems = max(s.gems, 99_999)
+        s.upgrades = Dictionary(uniqueKeysWithValues: UpgradeKind.allCases.map { ($0.rawValue, UpgradeKind.maxLevel) })
+        s.boosters["rocket"] = max(s.boosters["rocket"] ?? 0, 99)
+        s.boosters["magnet"] = max(s.boosters["magnet"] ?? 0, 99)
+        s.ownedSkins.formUnion(Skin.all.map(\.id))
+        s.tutorialDone = true
         return s
     }
 }

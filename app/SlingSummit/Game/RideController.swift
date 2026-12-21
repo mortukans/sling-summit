@@ -116,7 +116,7 @@ final class RideController: ObservableObject {
             course = g.course; generator = g; sky = time.skyTheme
             bestBefore = store.save.freeRideBest[theme.rawValue] ?? 0
         }
-        courseV2 = mode.level?.formatVersion == 2 ? CourseV2.summit : nil
+        courseV2 = mode.level.flatMap { $0.formatVersion == 2 ? CourseV2.forLevel($0.id) : nil }
         let s = store.save
         sim = RideController.makeSim(course: course, v2: courseV2, sling: s.level(.sling), sled: s.level(.sled), income: s.level(.income), power: 0)
         rocketsLeft = (s.boosters["rocket"] ?? 0)
@@ -295,6 +295,7 @@ final class RideController: ObservableObject {
             Haptic.success()
             show(.init(title: bull ? "PERFECT!" : "NICE!", subtitle: "+\(coins * Rewards.coinValue) coins", style: .perfect))
         case .bonk: Haptic.hit()
+        case .ring: Haptic.pad()
         default: break
         }
     }

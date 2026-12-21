@@ -8,6 +8,10 @@ on:
         description: What to test (shown to testers)
         required: false
         default: ''
+      tester_max:
+        description: "Tester build: maxed-out account, everything unlocked (turn OFF for an App Store submission build)"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -33,6 +37,7 @@ jobs:
       DIST_CERT_ID: RPL8T52MWC
       BUILD_NUMBER: ${{ github.run_number }}
       RELEASE_NOTES: ${{ inputs.release_notes }}
+      TESTER_MAX: ${{ inputs.tester_max && '1' || '0' }}
       FASTLANE_SKIP_UPDATE_CHECK: '1'
       LC_ALL: en_US.UTF-8
       LANG: en_US.UTF-8

@@ -56,6 +56,26 @@ final class ScreensUITests: XCTestCase {
     func test37_SummitSkiJumpAir() { shot("09", "summit_skijump_air", ["-ride", "1-11", "-at", "1095"], wait: 3.0) }
     func test38_SummitFinish() { shot("14", "summit_complete", ["-ride", "1-11"], wait: 4.0) }
 
+    // the three new formatVersion 2 maps: one frame per zone
+    func test60_HarborStairs() { shot("09", "harbor_stairs", ["-ride", "1-12", "-at", "125"], wait: 3.0) }
+    func test61_HarborContainers() { shot("09", "harbor_containers", ["-ride", "1-12", "-at", "240"], wait: 3.0) }
+    func test62_HarborCraneAir() { shot("09", "harbor_crane_air", ["-ride", "1-12", "-at", "372"], wait: 3.0) }
+    func test63_HarborIcebreaker() { shot("09", "harbor_icebreaker", ["-ride", "1-12", "-at", "735"], wait: 3.0) }
+    func test64_HarborFloes() { shot("09", "harbor_floes", ["-ride", "1-12", "-at", "860"], wait: 3.0) }
+    func test65_HarborLighthouseAir() { shot("09", "harbor_lighthouse_air", ["-ride", "1-12", "-at", "1030"], wait: 3.0) }
+    func test66_TimberFlume() { shot("09", "timber_flume", ["-ride", "2-11", "-at", "300"], wait: 3.0) }
+    func test67_TimberSplashAir() { shot("09", "timber_splash_air", ["-ride", "2-11", "-at", "398"], wait: 3.0) }
+    func test68_TimberRoofs() { shot("09", "timber_roofs", ["-ride", "2-11", "-at", "500"], wait: 3.0) }
+    func test69_TimberLogPiles() { shot("09", "timber_log_piles", ["-ride", "2-11", "-at", "800"], wait: 3.0) }
+    func test70_TimberTrestleAir() { shot("09", "timber_trestle_air", ["-ride", "2-11", "-at", "1005"], wait: 3.0) }
+    func test71_TimberWaterwheelAir() { shot("09", "timber_waterwheel_air", ["-ride", "2-11", "-at", "1215"], wait: 3.0) }
+    func test72_AuroraCave() { shot("09", "aurora_cave", ["-ride", "3-11", "-at", "160"], wait: 3.0) }
+    func test73_AuroraSpires() { shot("09", "aurora_spires", ["-ride", "3-11", "-at", "300"], wait: 3.0) }
+    func test74_AuroraBridge() { shot("09", "aurora_bridge", ["-ride", "3-11", "-at", "480"], wait: 3.0) }
+    func test75_AuroraObservatory() { shot("09", "aurora_observatory", ["-ride", "3-11", "-at", "700"], wait: 3.0) }
+    func test76_AuroraCrater() { shot("09", "aurora_crater", ["-ride", "3-11", "-at", "1000"], wait: 3.0) }
+    func test77_AuroraTelescopeAir() { shot("09", "aurora_telescope_air", ["-ride", "3-11", "-at", "1220"], wait: 3.0) }
+
     func test10_Trick() { shot("10", "ride_trick", seed: "rich", ["-ride", "2-02", "-at", "130"], wait: 2.6) }
     func test11_Pause() { shot("11", "pause", ["-ride", "1-04", "-at", "212"], wait: 2.6) }
     func test12_SecondPush() { shot("12", "second_push", ["-ride", "1-04"], wait: 3.5) }

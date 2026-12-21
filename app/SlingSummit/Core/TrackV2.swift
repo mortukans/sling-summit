@@ -22,6 +22,9 @@ enum TrackV2 {
     static let wallSteer = 0.85
     static let radius: [String: Double] = ["tree": 0.8, "rock": 0.9, "snowman": 0.7, "roller": 0.9, "chimney": 0.6]
     static let summitId = "1-11"
+    static let ringBoost = 2.0         // aurora rings (maps/aurora/sim_ext.py)
+    static let ringCoins = 5
+    static let ringReach = 1.2
 }
 
 // MARK: - Course file
@@ -48,6 +51,7 @@ struct CourseV2Data: Decodable {
     }
     struct Object: Decodable, Identifiable {
         let id: String, type: String
+        let tint: String?
         let d: Double, x: Double, y: Double
         let x0: Double?, x1: Double?
         let exitSpeed: Double?, angle: Double?, lipHeight: Double?, rampLength: Double?, width: Double?
@@ -87,12 +91,38 @@ final class CourseV2 {
         od = objects.map(\.d)
     }
 
+    /// Where this course's art lives under Art3D (`<dir>/map/<chunkPrefix>NN.usdz`, `<dir>/assets`, `<dir>/objects`).
+    private(set) var artDir = "summit"
+    private(set) var chunkPrefix = "frostfield_summit_chunk_"
+    /// Sky texture of its own (`<dir>/tex_<dir>_sky.png`), if the map ships one.
+    var customSky: String? = nil
+
+    /// The bundled formatVersion 2 maps: level id → (art folder, JSON name, chunk prefix, world, index, blurb).
+    struct MapInfo { let levelId: String; let dir: String; let json: String; let chunkPrefix: String; let world: Int; let index: Int; let teaches: String; let sky: String? }
+    static let maps: [MapInfo] = [
+        .init(levelId: "1-11", dir: "summit", json: "frostfield_summit", chunkPrefix: "frostfield_summit_chunk_", world: 1, index: 11,
+              teaches: "The whole mountain: jumps, ice pillars, rooftops, a halfpipe and the big ski jump.", sky: nil),
+        .init(levelId: "1-12", dir: "harbor", json: "harbor", chunkPrefix: "harbor_chunk_", world: 1, index: 12,
+              teaches: "Town stairs, container hops, a crane launch, an icebreaker and the lighthouse leap.", sky: nil),
+        .init(levelId: "2-11", dir: "timber", json: "timber", chunkPrefix: "timber_chunk_", world: 2, index: 11,
+              teaches: "The log flume, sawmill roofs, log piles, the broken trestle and the waterwheel drop.", sky: nil),
+        .init(levelId: "3-11", dir: "aurora", json: "aurora", chunkPrefix: "aurora_chunk_", world: 3, index: 11,
+              teaches: "A crystal cave, spire hops, an ice bridge, the observatory and the telescope launch. Fly through the aurora rings!", sky: "tex_aurora_sky"),
+    ]
+
+    private static var cache: [String: CourseV2] = [:]
+    static func forLevel(_ id: String) -> CourseV2? {
+        if let c = cache[id] { return c }
+        guard let m = maps.first(where: { $0.levelId == id }),
+              let url = Bundle.main.url(forResource: m.json, withExtension: "json", subdirectory: "Art3D/\(m.dir)"),
+              let d = try? Data(contentsOf: url), let data = try? JSONDecoder().decode(CourseV2Data.self, from: d) else { return nil }
+        let c = CourseV2(data: data)
+        c.artDir = m.dir; c.chunkPrefix = m.chunkPrefix; c.customSky = m.sky
+        cache[id] = c
+        return c
+    }
     /// The bundled Frostfield Summit (nil if the 3D art is missing).
-    static let summit: CourseV2? = {
-        guard let url = Bundle.main.url(forResource: "frostfield_summit", withExtension: "json", subdirectory: "Art3D/summit"),
-              let d = try? Data(contentsOf: url), let c = try? JSONDecoder().decode(CourseV2Data.self, from: d) else { return nil }
-        return CourseV2(data: c)
-    }()
+    static var summit: CourseV2? { forLevel(TrackV2.summitId) }
 
     // ground ------------------------------------------------------------------------------
     func interp(_ arr: [Double], _ d: Double) -> Double {
@@ -179,6 +209,7 @@ struct RideStateV2 {
     var t = 0.0, slow = 0.0, wobble = 0.0
     var coins = 0, gems = 0, flakes = 0, tricks = 0, hits = 0, bonks = 0
     var targetCoins = 0, clean = 0, hard = 0
+    var rings = 0, ringCoins = 0
     var ended = false, finished = false
     var on: String? = nil
     var maxAir = 0.0
@@ -329,6 +360,7 @@ final class RideSimV2 {
         s.maxSpeed = max(s.maxSpeed, s.v)
         s.t += dt
         objects(d0)
+        rings(d0)
         if s.d >= finish { s.finished = true; s.ended = true; ev("finish"); pending.append(.finish) }
         if !s.ended && !s.air {
             if s.v < Physics.stopSpeed && s.rocketLeft <= 0 {
@@ -443,6 +475,24 @@ final class RideSimV2 {
         }
     }
 
+    /// Aurora rings (maps/aurora/sim_ext.py): in the air, crossing a ring's d within 1.2 m sideways and
+    /// 1.2 m in height (Pip's centre = y + 0.5) adds 2 m/s along the flight direction and 5 coins, once.
+    private func rings(_ d0: Double) {
+        guard s.air else { return }
+        for o in c.objects(between: d0, s.d) where o.type == "ring" && !taken.contains(o.id) {
+            if d0 <= o.d && o.d <= s.d && abs(s.x - o.x) <= TrackV2.ringReach && abs(s.y + 0.5 - o.y) <= TrackV2.ringReach {
+                taken.insert(o.id)
+                let sp = hypot(s.vd, s.vy)
+                let k = min(Physics.maxSpeed, sp + TrackV2.ringBoost) / max(1e-6, sp)
+                s.vd *= k; s.vy *= k
+                s.v = hypot(s.vd, s.vy)
+                s.rings += 1; s.ringCoins += TrackV2.ringCoins
+                ev("ring", id: o.id)
+                pending.append(.ring)
+            }
+        }
+    }
+
     /// Seconds until a ballistic path from (d, y) meets the ground (no steering).
     static func predictAir(_ c: CourseV2, d d0: Double, x: Double, y y0: Double, vd vd0: Double, vy vy0: Double) -> Double {
         var d = d0, y = y0, vd = vd0, vy = vy0, T = 0.0
@@ -492,7 +542,7 @@ extension RideSimV2: RideEngine {
         r.airTotal = s.airPredicted
         r.trickArmed = s.trickArmed; r.trickDone = s.trickDone
         r.slowFor = s.slow; r.wobble = s.wobble; r.rocketLeft = s.rocketLeft
-        r.hits = s.hits; r.coins = s.coins + s.targetCoins; r.gems = s.gems; r.flakes = s.flakes; r.tricks = s.tricks
+        r.hits = s.hits; r.coins = s.coins + s.targetCoins + s.ringCoins; r.gems = s.gems; r.flakes = s.flakes; r.tricks = s.tricks
         r.maxSpeed = s.maxSpeed
         r.y = s.y; r.vd = s.vd; r.vy = s.vy; r.onPlatform = s.on != nil
         r.finished = s.finished; r.ended = s.ended
@@ -502,23 +552,25 @@ extension RideSimV2: RideEngine {
     var progress: Double { min(1, s.d / finish) }
     var earnedCoins: Int {
         let incomeMult = 1 + 0.10 * Double(income - 1)
-        var earned = Int(((Double((s.coins + s.targetCoins) * Rewards.coinValue) + distance * Rewards.coinsPerMetre) * incomeMult).rounded())
+        var earned = Int(((Double((s.coins + s.targetCoins + s.ringCoins) * Rewards.coinValue) + distance * Rewards.coinsPerMetre) * incomeMult).rounded())
         if s.finished { earned += Int((Double(finishBonus) * incomeMult).rounded()) }
         return earned
     }
 }
 
 extension Level {
-    /// Frostfield Summit as a World 1 level card (formatVersion 2; the ride loads CourseV2.summit).
-    static let summit: Level? = {
-        guard let c = CourseV2.summit else { return nil }
-        return Level(formatVersion: 2, id: TrackV2.summitId, world: 1, worldName: "Frostfield Hills", index: 11,
-                     name: c.data.name, teaches: "The whole mountain: jumps, ice pillars, rooftops, a halfpipe and the big ski jump.",
+    /// The bundled formatVersion 2 maps as level cards (the ride loads `CourseV2.forLevel`).
+    static let v2Levels: [Level] = CourseV2.maps.compactMap { m in
+        guard let c = CourseV2.forLevel(m.levelId) else { return nil }
+        let theme = WorldTheme.of(world: m.world)
+        return Level(formatVersion: 2, id: m.levelId, world: m.world, worldName: theme.title, index: m.index,
+                     name: c.data.name, teaches: m.teaches,
                      length: c.length, targetTier: 1, firstRunFinish: true, finishBonus: 600, trackHalfWidth: 6,
-                     theme: .frostfield, profile: [], surfaces: [], checkpoints: [], objects: [],
+                     theme: theme, profile: [], surfaces: [], checkpoints: [], objects: [],
                      intendedSolution: "", hints: ["Steer onto the blue kickers: they always land you safely.",
                                                    "Tap in the air on long jumps for a trick and extra speed.",
                                                    "Land in the middle of the targets for 20 coins."],
-                     parSeconds: 70)
-    }()
+                     parSeconds: Int((c.length / 17.5).rounded()))
+    }
+    static var summit: Level? { v2Levels.first { $0.id == TrackV2.summitId } }
 }

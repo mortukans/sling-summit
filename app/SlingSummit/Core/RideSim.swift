@@ -34,7 +34,7 @@ enum RideEvent: Equatable {
     case coin, gem, flake, pad, crystal, jump(airTime: Double), trickLanded, wobbleLanding
     case hit(TrackObject.Kind), checkpoint(Int), milestone(Int), finish, outOfSteam
     // formatVersion 2 courses
-    case kicker, landed(LandingKind, airTime: Double), target(coins: Int, bull: Bool), bonk
+    case kicker, landed(LandingKind, airTime: Double), target(coins: Int, bull: Bool), bonk, ring
 }
 
 final class RideSim {
