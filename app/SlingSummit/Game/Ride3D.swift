@@ -1037,7 +1037,7 @@ final class Ride3DRenderer {
             }
         }
         guard let e = Art3D.shared.instance("endprops", "endprop_\(names.randomElement()!)") else { return }
-        let ahead: Float = 11, side: Float = st.x > 0 ? -2.6 : 2.6
+        let ahead: Float = 16, side: Float = st.x > 0 ? -4.5 : 4.5
         var at = lastGround + lastForward * ahead + lastRight * side
         // sit it on the ground where it lands
         let dAhead = st.d + Double(ahead)

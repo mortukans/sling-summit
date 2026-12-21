@@ -138,7 +138,7 @@ final class HomeDiorama: ObservableObject {
         // the empty pedestal at chestSpot gets a slowly spinning coin
         if let c = scene.findEntity(named: "chestSpot"), let e = a.instance("objects", "obj_coin") {
             e.position = c.position(relativeTo: nil) + [0, 0.05, 0]
-            e.scale = SIMD3(repeating: 1.6)
+            e.scale = SIMD3(repeating: 0.55)
             root.addChild(e)
             coin = e
         }
