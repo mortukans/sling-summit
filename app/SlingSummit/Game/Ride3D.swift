@@ -367,14 +367,23 @@ final class Ride3DRenderer {
     /// texture from its horizon line (v 0.5) up to near the zenith (v 0.08), around the sun.
     private static func skyCardMesh() -> MeshResource? {
         let dist: Float = 800, w: Float = 1400
-        let yBot = -dist * tan(8 * .pi / 180), yTop = dist * tan(34 * .pi / 180)
-        let u0: Float = 0.10, u1: Float = 0.50, vBot: Float = 0.47, vTop: Float = 0.08
+        func y(_ deg: Float) -> Float { dist * tan(deg * .pi / 180) }
+        let u0: Float = 0.10, u1: Float = 0.50
+        // two bands: horizon → 34° shows the sky texture from v 0.47 to 0.08 (clouds, sun);
+        // 34° → 80° carries on to the deep blue at the top of the texture (v 0), so no edge shows
+        // when the summit camera looks up
+        let rows: [(Float, Float)] = [(-8, 0.47), (34, 0.08), (80, 0.0)]
+        var pos: [SIMD3<Float>] = [], uv: [SIMD2<Float>] = []
+        for (deg, v) in rows {
+            pos.append([-w / 2, y(deg), -dist]); pos.append([w / 2, y(deg), -dist])
+            // RealityKit samples with v = 0 at the bottom of the image
+            uv.append([u0, 1 - v]); uv.append([u1, 1 - v])
+        }
         var d = MeshDescriptor(name: "skyCard")
-        d.positions = MeshBuffers.Positions([[-w / 2, yBot, -dist], [w / 2, yBot, -dist], [-w / 2, yTop, -dist], [w / 2, yTop, -dist]])
-        d.normals = MeshBuffers.Normals([[0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1]])
-        // RealityKit samples with v = 0 at the bottom of the image
-        d.textureCoordinates = MeshBuffers.TextureCoordinates([[u0, 1 - vBot], [u1, 1 - vBot], [u0, 1 - vTop], [u1, 1 - vTop]])
-        d.primitives = .triangles([0, 1, 2, 1, 3, 2])
+        d.positions = MeshBuffers.Positions(pos)
+        d.normals = MeshBuffers.Normals(Array(repeating: [0, 0, 1], count: pos.count))
+        d.textureCoordinates = MeshBuffers.TextureCoordinates(uv)
+        d.primitives = .triangles([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4])
         return try? MeshResource.generate(from: [d])
     }
 
