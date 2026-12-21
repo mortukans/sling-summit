@@ -30,9 +30,9 @@ final class HomeDiorama: ObservableObject {
         view.environment.background = .color(UIColor(red: 0xDD / 255, green: 0xEE / 255, blue: 0xFB / 255, alpha: 1))
         view.environment.lighting.intensityExponent = 0.2
         view.scene.addAnchor(root)
-        camera.camera.fieldOfViewInDegrees = 46
+        camera.camera.fieldOfViewInDegrees = 40
         camera.camera.far = 1500
-        camera.look(at: [0, 1.15, -0.4], from: [0, 2.3, 6.6], relativeTo: nil)
+        camera.look(at: [0, 1.5, -1.5], from: [0, 3.4, 12.5], relativeTo: nil)
         root.addChild(camera)
         let sun = DirectionalLight()
         sun.light.color = UIColor(red: 1, green: 0.97, blue: 0.92, alpha: 1)
@@ -178,7 +178,7 @@ final class HomeDiorama: ObservableObject {
         // a slow breath of the camera so the scene feels alive
         if !UIAccessibility.isReduceMotionEnabled {
             let k = Float(sin(time * 0.25)) * 0.12
-            camera.look(at: [0, 1.15, -0.4], from: [k, 2.3 + k * 0.3, 6.6], relativeTo: nil)
+            camera.look(at: [0, 1.5, -1.5], from: [k, 3.4 + k * 0.3, 12.5], relativeTo: nil)
         }
     }
 
