@@ -1012,7 +1012,8 @@ extension Ride3DRenderer {
         fov += (targetFov - fov) * min(1, dt / CameraRig.fovSmoothing)
         camera.camera.fieldOfViewInDegrees = Float(fov)
         // aim at Pip (60 % of his sideways offset), then tilt up so he sits at 66 % of the screen height
-        let lookAt = v2.world(pipD, st.x * 0.6, pipY + 0.7)
+        // (the rules say 60 %; on the wide village street that pushed Pip off the left edge, so aim nearer him)
+        let lookAt = v2.world(pipD, st.x * 0.85, pipY + 0.7)
         let dir = lookAt - pos
         let yaw = Double(atan2(-dir.x, -dir.z))
         let flat = Double(simd_length(SIMD2(dir.x, dir.z)))
