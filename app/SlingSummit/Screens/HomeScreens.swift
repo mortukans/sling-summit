@@ -58,22 +58,40 @@ struct HomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var mode = 0         // 0 Levels, 1 Free Ride
     @State private var breathe = false
+    @StateObject private var dio = HomeDiorama(sledKey: "classic")
+    @State private var toast: String? = nil
 
     var body: some View {
         GeometryReader { g in
             let compact = g.size.height < SSMetrics.compactHeight
             let level = store.currentLevel
             ZStack {
-                SceneBackground(name: "bg.home")
-                // Pip in the sling
-                ZStack {
-                    HomeSling(width: g.size.width)
-                    Image(store.save.pipTubeAsset).resizable().scaledToFit().frame(width: g.size.width * 0.52)
-                        .scaleEffect(breathe ? 1.02 : 1, anchor: .bottom)
-                        .offset(y: g.size.width * 0.02)
+                if dio.ready {
+                    // Phase 2: the 3D Base Camp; tap Pip for a cheer
+                    HomeDioramaView(diorama: dio)
+                        .ignoresSafeArea()
+                        .onTapGesture { dio.poke(); Sound.shared.play(.tap) }
+                        .accessibilityHidden(true)
+                } else {
+                    SceneBackground(name: "bg.home")
+                    // Pip in the sling
+                    ZStack {
+                        HomeSling(width: g.size.width)
+                        Image(store.save.pipTubeAsset).resizable().scaledToFit().frame(width: g.size.width * 0.52)
+                            .scaleEffect(breathe ? 1.02 : 1, anchor: .bottom)
+                            .offset(y: g.size.width * 0.02)
+                    }
+                    .position(x: g.size.width / 2, y: g.size.height * (compact ? 0.53 : 0.535))
+                    .accessibilityHidden(true)
                 }
-                .position(x: g.size.width / 2, y: g.size.height * (compact ? 0.53 : 0.535))
-                .accessibilityHidden(true)
+                if let t = toast {
+                    Text(t).font(SSFont.display(30))
+                        .foregroundStyle(LinearGradient(colors: [Color(hex: 0xFFE58A), SSColor.gold, SSColor.goldDeep], startPoint: .top, endPoint: .bottom))
+                        .shadow(color: SSColor.ink, radius: 0, x: 0, y: 3).shadow(color: SSColor.ink.opacity(0.5), radius: 6)
+                        .position(x: g.size.width / 2, y: g.size.height * 0.3)
+                        .transition(.scale(scale: 0.6).combined(with: .opacity))
+                        .allowsHitTesting(false)
+                }
 
                 VStack(spacing: compact ? 8 : 12) {
                     // currencies + settings
@@ -138,8 +156,20 @@ struct HomeView: View {
             }
         }
         .onAppear {
+            dio.resume()
+            dio.setSled(store.save.equippedSled().sledKey ?? "classic")
             guard !reduce else { return }
             withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { breathe = true }
+        }
+        .onDisappear { dio.stop() }
+        .onChange(of: store.save.upgrades) { old, new in
+            // any upgrade (card or sheet): celebrate it on the Base Camp
+            guard let k = UpgradeKind.allCases.first(where: { (new[$0.rawValue] ?? 1) > (old[$0.rawValue] ?? 1) }) else { return }
+            dio.celebrate()
+            Sound.shared.play(.upgrade)
+            let lv = new[k.rawValue] ?? 1
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { toast = "\(k.title.uppercased()) LEVEL \(lv)!" }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { withAnimation(.easeOut(duration: 0.3)) { toast = nil } }
         }
     }
 

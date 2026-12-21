@@ -99,8 +99,8 @@ enum Rewards {
 }
 
 enum CameraRig {
-    static let distanceBehind: Double = 6.0        // m (3D camera; the 2D design mockups use a flatter projection)
-    static let height: Double = 3.2
+    static let distanceBehind: Double = 9.0        // m (3D camera; was 6 m: Phase 1 pulls back so more slope is in view)
+    static let height: Double = 5.0
     static let lookAhead: Double = 12.0
     static let fovRest: Double = 60                // degrees
     static let fovMax: Double = 72

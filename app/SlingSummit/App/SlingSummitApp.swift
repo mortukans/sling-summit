@@ -96,12 +96,15 @@ struct RootView: View {
         }
         .onAppear {
             Haptic.enabled = store.save.settings.haptics
+            Sound.shared.enabled = store.save.settings.sound
+            Sound.shared.start()
             PurchaseService.shared.start()
             GameCenterService.shared.start()
             store.startSession()
             ScreenJump.apply(store: store, router: router)
         }
         .onChange(of: store.save.settings.haptics) { _, v in Haptic.enabled = v }
+        .onChange(of: store.save.settings.sound) { _, v in Sound.shared.enabled = v }
     }
 
     @ViewBuilder private var content: some View {

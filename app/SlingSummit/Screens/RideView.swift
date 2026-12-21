@@ -76,7 +76,7 @@ private struct RideScreen: View {
                 }
                 touchLayer(g)
                 switch c.phase {
-                case .launch: LaunchOverlay(c: c, size: g.size, tutorial: tutorial == .pull, back: { router.go(.home) })
+                case .launch: LaunchOverlay(c: c, size: g.size, tutorial: tutorial == .pull, flatSling: stage.renderer == nil, back: { router.go(.home) })
                 case .riding, .paused: hud(g)
                 default: EmptyView()
                 }
@@ -300,11 +300,13 @@ private struct LaunchOverlay: View {
     @ObservedObject var c: RideController
     let size: CGSize
     let tutorial: Bool
+    /// The 2D posts only for the SpriteKit fallback; the 3D ride draws a real sling.
+    var flatSling = true
     var back: () -> Void
 
     var body: some View {
         ZStack {
-            SlingPosts(pull: c.pull, size: size).allowsHitTesting(false)
+            if flatSling { SlingPosts(pull: c.pull, size: size).allowsHitTesting(false) }
             if c.pull > 4 || c.loaded {
                 PowerArc(power: c.power, loaded: c.loaded)
                     .frame(width: size.width * 0.62, height: size.width * 0.62)
@@ -704,11 +706,14 @@ private struct ResultsCard: View {
     var done: () -> Void
     var upgrade: (UpgradeKind) -> Void
     @EnvironmentObject var store: GameStore
+    @State private var details = false
     var body: some View {
         let s = c.summary
         let free = c.mode.isFreeRide
         ZStack {
-            SSColor.ink.opacity(0.35).ignoresSafeArea()
+            // light dim: the run's last moment stays visible behind the card
+            SSColor.ink.opacity(0.12).ignoresSafeArea()
+            CoinShower(count: min(24, 6 + s.earned / 60)).allowsHitTesting(false)
             ScrollView(showsIndicators: false) {
                 GlassPanel(radius: 26) {
                     VStack(alignment: .leading, spacing: 8) {
@@ -733,6 +738,7 @@ private struct ResultsCard: View {
                                 if s.oldBest > 0 { Text("OLD BEST \(Int(s.oldBest / s.length * 100))%").foregroundStyle(SSColor.gold) }
                             }.font(SSFont.caption).tracking(0.6).foregroundStyle(SSColor.textSecondary)
                         }
+                        if details {
                         Hairline()
                         ResultRow(icon: "icon.coin", label: "Coins collected", text: "\(s.coinsCollected) × 2")
                         Hairline()
@@ -745,6 +751,11 @@ private struct ResultsCard: View {
                         } else {
                             Hairline()
                             ResultRow(icon: "icon.flake", label: "Golden flakes", text: "\(s.flakes) / \(c.flakeTotal)")
+                        }
+                        } else {
+                            Button { withAnimation(.easeOut(duration: 0.2)) { details = true } } label: {
+                                Text("SHOW DETAILS").font(SSFont.caption).tracking(1).foregroundStyle(SSColor.textSecondary).frame(maxWidth: .infinity)
+                            }.buttonStyle(.plain).accessibilityIdentifier("results.details")
                         }
                         TotalBox(label: s.tripled ? "You earned ×3" : "You earned", value: s.tripled ? s.earned * 3 : s.earned).padding(.top, 4)
                         if !s.tripled {
@@ -773,7 +784,9 @@ private struct ResultsCard: View {
                     .padding(16).padding(.top, 18)
                 }
                 .overlay(alignment: .top) { Ribbon(text: free ? "RIDE OVER" : (s.distance / max(1, s.length) > 0.85 ? "SO CLOSE!" : "OUT OF STEAM"), style: .blue).offset(y: -26) }
-                .padding(.horizontal, SSMetrics.screenMargin).padding(.top, 60).padding(.bottom, 20)
+                .padding(.horizontal, SSMetrics.screenMargin).padding(.bottom, 20)
+                // sit low on the screen, like a sheet over the live scene
+                .padding(.top, details ? 60 : max(60, UIScreen.main.bounds.height * 0.38))
             }
         }
     }
@@ -943,5 +956,48 @@ struct ErrorCard: View {
             .padding(.horizontal, SSMetrics.screenMargin).padding(.bottom, 24)
         }
         .transition(.move(edge: .bottom))
+    }
+}
+
+
+// MARK: - Coin shower (results)
+
+/// Coins burst up from the card and fly to the coin counter at the top left.
+private struct CoinShower: View {
+    let count: Int
+    @State private var go = false
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .topLeading) {
+                Color.clear
+                ForEach(0..<(reduce ? 0 : count), id: \.self) { i in
+                    let seed = Double((i * 7919) % 97) / 97
+                    let start = CGPoint(x: g.size.width * (0.3 + 0.4 * seed), y: g.size.height * 0.6)
+                    let mid = CGPoint(x: g.size.width * (0.15 + 0.7 * Double((i * 31) % 17) / 17), y: g.size.height * (0.3 + 0.15 * seed))
+                    let end = CGPoint(x: 52, y: 40)
+                    Image("icon.coin").resizable().frame(width: 26, height: 26)
+                        .modifier(CoinPath(t: go ? 1 : 0, a: start, b: mid, c: end))
+                        .opacity(go ? 0 : 1)
+                        .animation(.easeIn(duration: 0.9).delay(0.04 * Double(i)), value: go)
+                }
+            }
+            .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
+        }
+        .ignoresSafeArea()
+        .onAppear { if !reduce { DispatchQueue.main.async { go = true } } }
+    }
+}
+
+/// Quadratic path a → b → c, driven by t (animatable).
+private struct CoinPath: GeometryEffect {
+    var t: CGFloat
+    let a: CGPoint, b: CGPoint, c: CGPoint
+    var animatableData: CGFloat { get { t } set { t = newValue } }
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        let u = 1 - t
+        let x = u * u * a.x + 2 * u * t * b.x + t * t * c.x
+        let y = u * u * a.y + 2 * u * t * b.y + t * t * c.y
+        return ProjectionTransform(CGAffineTransform(translationX: x - size.width / 2, y: y - size.height / 2))
     }
 }

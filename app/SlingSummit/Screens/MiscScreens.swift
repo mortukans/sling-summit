@@ -175,7 +175,7 @@ struct SettingsView: View {
                                 LinkRow(icon: "icon.globe", title: "Language", value: "English") {}
                             }.padding(.horizontal, 14).padding(.vertical, 4)
                         }
-                        Text("Sound and music arrive in a later build; the switches are saved now.").font(SSFont.body(12, relativeTo: .caption)).foregroundStyle(.white.opacity(0.7)).frame(maxWidth: .infinity, alignment: .leading)
+                        Text("Music arrives in a later build. Sound effects are placeholders for now.").font(SSFont.body(12, relativeTo: .caption)).foregroundStyle(.white.opacity(0.7)).frame(maxWidth: .infinity, alignment: .leading)
                         SectionLabel(text: "Purchases")
                         GlassPanel(radius: 20) {
                             VStack(spacing: 0) {

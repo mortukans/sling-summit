@@ -150,7 +150,7 @@ final class RideController: ObservableObject {
         pull = max(0, dy)
         let raw = min(Launch.loadedMin, Double(pull) / Launch.pullForEightyPercent * Launch.loadedMin)
         if raw >= Launch.loadedMin - 1e-6 {
-            if !loaded { loaded = true; Haptic.loaded() }
+            if !loaded { loaded = true; Haptic.loaded(); Sound.shared.play(.stretch) }
         } else {
             loaded = false
             power = raw
@@ -186,6 +186,7 @@ final class RideController: ObservableObject {
         prevState = sim.state
         launched = true
         Haptic.release()
+        Sound.shared.play(.snap)
         if p >= Launch.perfectMin {
             Haptic.success()
             show(.init(title: "PERFECT!", subtitle: nil, style: .perfect))
@@ -253,6 +254,7 @@ final class RideController: ObservableObject {
             if sim.state.ended { break }
         }
         renderAlpha = acc / Physics.fixedStep
+        Sound.shared.setWind(speed: sim.state.v, airborne: sim.state.air > 0, active: phase == .riding)
         if rocketActive && sim.state.rocketLeft <= 0 { rocketActive = false }
         hudTimer += dt
         if hudTimer >= 0.05 { hudTimer = 0; publishHUD() }
@@ -278,25 +280,27 @@ final class RideController: ObservableObject {
     private func handle(_ e: RideEvent) {
         onEvent?(e)
         switch e {
-        case .coin: Haptic.coin()
-        case .gem, .flake: Haptic.success()
-        case .pad, .crystal: Haptic.pad()
-        case .hit: Haptic.hit()
+        case .coin: Haptic.coin(); Sound.shared.play(.coin)
+        case .gem, .flake: Haptic.success(); Sound.shared.play(.gem)
+        case .pad: Haptic.pad(); Sound.shared.play(.pad)
+        case .crystal: Haptic.pad(); Sound.shared.play(.crystal)
+        case .hit: Haptic.hit(); Sound.shared.play(.hit)
+        case .jump: Sound.shared.play(.jump)
         case .trickLanded:
             Haptic.success()
             show(.init(title: "TRICK!", subtitle: "+7 km/h on landing", style: .trick))
         case .wobbleLanding: show(.init(title: "Wobble!", subtitle: "Tap earlier for a trick", style: .warn))
         case .checkpoint(let i): show(.init(title: "\([25, 50, 75][min(i, 2)]) %", subtitle: "Checkpoint", style: .checkpoint))
         case .milestone(let m): show(.init(title: "\(m * 500) m", subtitle: "+\(m * Rewards.milestoneBonusStep) coins", style: .milestone))
-        case .finish: Haptic.fanfare()
-        case .kicker: Haptic.release()
+        case .finish: Haptic.fanfare(); Sound.shared.play(.finish)
+        case .kicker: Haptic.release(); Sound.shared.play(.jump)
         case .landed(let k, _):
-            if k == .hard { Haptic.hit() } else if k == .clean { Haptic.pad() }
+            if k == .hard { Haptic.hit(); Sound.shared.play(.hardLand) } else { Sound.shared.play(.land); if k == .clean { Haptic.pad() } }
         case .target(let coins, let bull):
-            Haptic.success()
+            Haptic.success(); Sound.shared.play(bull ? .bull : .target)
             show(.init(title: bull ? "PERFECT!" : "NICE!", subtitle: "+\(coins * Rewards.coinValue) coins", style: .perfect))
-        case .bonk: Haptic.hit()
-        case .ring: Haptic.pad()
+        case .bonk: Haptic.hit(); Sound.shared.play(.hit)
+        case .ring: Haptic.pad(); Sound.shared.play(.ring)
         default: break
         }
     }
@@ -311,12 +315,13 @@ final class RideController: ObservableObject {
 
     // MARK: - Pause
 
-    func pause() { guard phase == .riding else { return }; phase = .paused; steerEnded() }
+    func pause() { guard phase == .riding else { return }; phase = .paused; steerEnded(); Sound.shared.setWind(speed: 0, airborne: false, active: false) }
     func resume() { guard phase == .paused else { return }; acc = 0; phase = .riding }
 
     // MARK: - End of run
 
     private func endOfRun() {
+        Sound.shared.setWind(speed: 0, airborne: false, active: false)
         publishHUD()
         steerEnded()
         let s = sim.state

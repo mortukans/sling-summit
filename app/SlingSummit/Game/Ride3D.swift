@@ -199,6 +199,13 @@ final class Ride3DRenderer {
     private var camRoll: Double = 0
     private var finishV2: Entity?
     private var spinners: [Entity] = []
+    // Phase 1 juice
+    private let trail = TrailRibbon()
+    private let speedLines = Entity()
+    private var sling3D: ModelEntity?
+    private var slingRoot: Entity?
+    private var pouchIndex: Int?
+    private var pouchRest: Transform?
     private static let farGround = 230.0
 
     init(controller: RideController, reduceMotion: Bool) {
@@ -447,6 +454,71 @@ final class Ride3DRenderer {
         if let t = a.texture("effects", "fx_snow_mid") { s.mainEmitter.image = t }
         snowfall.components.set(s)
         root.addChild(snowfall)
+
+        // the groove the tube carves in the snow
+        root.addChild(trail.root)
+
+        // wind streaks in front of the camera at speed
+        var w = ParticleEmitterComponent()
+        w.emitterShape = .box
+        w.emitterShapeSize = [7, 9, 0.5]
+        w.birthLocation = .volume
+        w.birthDirection = .local
+        w.emissionDirection = [0, 0, 1]
+        w.speed = 38
+        w.speedVariation = 6
+        w.mainEmitter.birthRate = 0
+        w.mainEmitter.lifeSpan = 0.22
+        w.mainEmitter.size = 0.05
+        w.mainEmitter.sizeVariation = 0.02
+        w.mainEmitter.color = .constant(.single(UIColor(white: 1, alpha: 0.55)))
+        w.mainEmitter.opacityCurve = .gradualFadeInOut
+        if let t = a.texture("effects", "fx_speedline") { w.mainEmitter.image = t }
+        speedLines.components.set(w)
+        speedLines.position = [0, 0, -9]
+        camera.addChild(speedLines)
+    }
+
+    /// Phase 1 juice, every frame: trail behind the tube, speed lines, the 3D sling at the start.
+    private func updateJuice(_ c: RideController, st: RideState, ground: SIMD3<Float>, right: SIMD3<Float>, forward: SIMD3<Float>) {
+        trail.update(pos: ground, right: right, onGround: c.launched && st.air <= 0 && c.phase == .riding, time: time)
+        if var w = speedLines.components[ParticleEmitterComponent.self] {
+            let kmh = st.v * 3.6
+            w.mainEmitter.birthRate = c.phase == .riding && kmh > 60 && !reduceMotion ? Float(min(160, (kmh - 60) * 4)) : 0
+            speedLines.components.set(w)
+        }
+        updateSling(c, forward: forward)
+    }
+
+    /// The sling (obj_sling: joints anchor_L, anchor_R, pouch) stands at the start; its pouch follows the pull.
+    private func updateSling(_ c: RideController, forward: SIMD3<Float>) {
+        if slingRoot == nil {
+            guard let e = Art3D.shared.instance("objects", "obj_sling") else { return }
+            let holder = Entity()
+            e.scale = SIMD3(repeating: Self.pipScale)
+            holder.addChild(e)
+            root.addChild(holder)
+            slingRoot = holder
+            sling3D = Self.findSkinned(e)
+            if let m = sling3D, let i = m.jointNames.firstIndex(where: { $0 == "pouch" || $0.hasSuffix("/pouch") }) {
+                pouchIndex = i
+                pouchRest = m.jointTransforms[i]
+            }
+            let start: SIMD3<Float>
+            if let v2 { start = v2.world(0, 0, v2.baseY(0)); holder.orientation = simd_quatf(angle: Float(-v2.heading(0)), axis: [0, 1, 0]) }
+            else { start = [0, Float(course.smoothElevation(at: 0)), 0] }
+            holder.position = start
+        }
+        guard let holder = slingRoot else { return }
+        // gone once Pip is well down the slope
+        holder.isEnabled = (c.state.d < 60) || !c.launched
+        if let m = sling3D, let i = pouchIndex, let rest = pouchRest {
+            var t = rest
+            let back = c.launched ? 0 : Float(min(2.0, Double(c.pull) / 80)) / Self.pipScale
+            t.translation.z += back
+            var ts = m.jointTransforms
+            if i < ts.count { ts[i] = t; m.jointTransforms = ts }
+        }
     }
 
     // MARK: frame
@@ -848,6 +920,7 @@ final class Ride3DRenderer {
                 s.transform = Transform(matrix: toRoot * (cur * sledRestInv) * toRoot.inverse)
             }
         }
+        updateJuice(c, st: st, ground: [Float(st.x), Float(ground + 0.04), Float(-pipD)], right: [1, 0, 0], forward: [0, 0, -1])
         if let b = shadow {
             b.position = [Float(st.x), Float(ground + 0.03), Float(-pipD)]
             let k = Float(1 - min(0.6, up / 4))
@@ -1007,8 +1080,8 @@ extension Ride3DRenderer {
         let inAir = st.air > 0
         // ease back and up in the air (0.4 s), back again after landing
         let ke = min(1, dt / 0.4)
-        camBack += ((inAir ? 8 : CameraRig.distanceBehind) - camBack) * ke
-        camUp += ((inAir ? 4.5 : CameraRig.height) - camUp) * ke
+        camBack += ((inAir ? 11.5 : CameraRig.distanceBehind) - camBack) * ke
+        camUp += ((inAir ? 6.5 : CameraRig.height) - camUp) * ke
         // follow Pip's height with a 0.25 s spring
         camYSpring += (pipY - camYSpring) * min(1, dt / 0.25)
         let pullBack = c.launched ? 0 : min(2.0, Double(c.pull) / 80) * 0.35
@@ -1262,6 +1335,11 @@ extension Ride3DRenderer {
                 s.transform = Transform(matrix: toRoot * (cur * sledRestInv) * toRoot.inverse)
             }
         }
+        do {
+            let g0 = v2.ground(pipD, st.x, below: pipY + 0.2)
+            let gy0 = g0.y + (g0.p == nil ? v2.vis(pipD, st.x) : 0)
+            updateJuice(c, st: st, ground: v2.world(pipD, st.x, gy0 + 0.04), right: [Float(cos(h)), 0, Float(sin(h))], forward: [Float(sin(h)), 0, Float(-cos(h))])
+        }
         if let b = shadow {
             let g = v2.ground(pipD, st.x, below: pipY + 0.2)
             let gy = g.y + (g.p == nil ? v2.vis(pipD, st.x) : 0)
@@ -1276,6 +1354,87 @@ extension Ride3DRenderer {
             let on = c.launched && !inAir && c.phase == .riding
             p.mainEmitter.birthRate = on ? Float(min(220, max(0, st.v) * 9)) * (c.rocketActive ? 1.6 : 1) : 0
             spray.components.set(p)
+        }
+    }
+}
+
+
+// MARK: - Snow groove trail
+
+/// A soft groove ribbon behind the tube: points every 0.5 m on the ground; a jump starts a new
+/// segment, and old segments fade out.
+@MainActor
+final class TrailRibbon {
+    let root = Entity()
+    private var edges: [(SIMD3<Float>, SIMD3<Float>)] = []
+    private var current: ModelEntity?
+    private var old: [(e: ModelEntity, born: Double)] = []
+    private var last: SIMD3<Float>?
+    private var material: UnlitMaterial
+
+    init() {
+        let r = UIGraphicsImageRenderer(size: CGSize(width: 32, height: 4))
+        let img = r.image { ctx in
+            let c1 = UIColor(red: 0.55, green: 0.66, blue: 0.82, alpha: 0)
+            let c2 = UIColor(red: 0.55, green: 0.66, blue: 0.82, alpha: 0.5)
+            let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [c1.cgColor, c2.cgColor, c2.cgColor, c1.cgColor] as CFArray, locations: [0, 0.35, 0.65, 1])!
+            ctx.cgContext.drawLinearGradient(g, start: .zero, end: CGPoint(x: 32, y: 0), options: [])
+        }
+        var m = UnlitMaterial()
+        if let cg = img.cgImage, let t = try? TextureResource.generate(from: cg, options: .init(semantic: .color)) {
+            m.color = .init(tint: .white, texture: .init(t))
+        } else {
+            m.color = .init(tint: UIColor(red: 0.55, green: 0.66, blue: 0.82, alpha: 0.35))
+        }
+        m.blending = .transparent(opacity: 1.0)
+        m.faceCulling = .none
+        material = m
+    }
+
+    func update(pos: SIMD3<Float>, right: SIMD3<Float>, onGround: Bool, time: Double) {
+        // fade and drop old segments
+        old.removeAll { item in
+            let age = time - item.born
+            if age > 3 { item.e.removeFromParent(); return true }
+            item.e.components.set(OpacityComponent(opacity: Float(max(0, 1 - age / 3))))
+            return false
+        }
+        guard onGround else {
+            if let cur = current { old.append((cur, time)); current = nil }
+            edges.removeAll(); last = nil
+            return
+        }
+        if let l = last, simd_distance(l, pos) < 0.5 { return }
+        if let l = last, simd_distance(l, pos) > 6 { // teleport (restart, second push): start fresh
+            if let cur = current { old.append((cur, time)); current = nil }
+            edges.removeAll()
+        }
+        last = pos
+        let half = right * 0.45
+        edges.append((pos - half, pos + half))
+        if edges.count > 90 { edges.removeFirst(edges.count - 90) }
+        guard edges.count >= 2 else { return }
+        var p: [SIMD3<Float>] = [], uv: [SIMD2<Float>] = [], n: [SIMD3<Float>] = [], idx: [UInt32] = []
+        for (i, e) in edges.enumerated() {
+            p.append(e.0); p.append(e.1)
+            let v = Float(i) * 0.5
+            uv.append([0, v]); uv.append([1, v])
+            n.append([0, 1, 0]); n.append([0, 1, 0])
+            if i > 0 {
+                let a = UInt32((i - 1) * 2), b = a + 1, c = a + 2, d = a + 3
+                idx += [a, c, b, b, c, d]
+            }
+        }
+        var desc = MeshDescriptor(name: "trail")
+        desc.positions = MeshBuffers.Positions(p)
+        desc.normals = MeshBuffers.Normals(n)
+        desc.textureCoordinates = MeshBuffers.TextureCoordinates(uv)
+        desc.primitives = .triangles(idx)
+        guard let mesh = try? MeshResource.generate(from: [desc]) else { return }
+        if let cur = current { cur.model?.mesh = mesh } else {
+            let e = ModelEntity(mesh: mesh, materials: [material])
+            root.addChild(e)
+            current = e
         }
     }
 }
