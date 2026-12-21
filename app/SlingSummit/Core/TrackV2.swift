@@ -29,7 +29,8 @@ enum TrackV2 {
     // Land within `flipLandDeg` of upright or the run ends in a wipeout.
     static let flipMaxRate = 2 * Double.pi / 0.55   // rad/s at full drag: one turn in 0.55 s
     static let flipResponse = 14.0                   // 1/s: how fast the spin follows the finger
-    static let flipSettleDeg = 30.0                  // finger off and this close to upright: settle back
+    static let flipSettleRate = 7.0                  // 1/s: finger off, how briskly the rider turns upright
+    static let flipSettleResponse = 16.0             // 1/s: how fast the spin hands over to the settle
     static let flipLandDeg = 50.0                    // further off than this on touchdown = wipeout
     static let flipCoins = 5                         // coins per landed flip (× coin value)
     static let flipFullDrag = 110.0                  // pt of vertical drag for full spin rate
@@ -398,19 +399,26 @@ final class RideSimV2 {
 
     // MARK: air
 
-    /// The player's flip: the spin follows the finger; with the finger off it stops, and settles
-    /// upright if it is already close. Short hops (no trick window) never spin.
+    /// The player's flip: the spin follows the finger. Let go and the rider turns to the nearest
+    /// upright (carrying the spin's momentum into it), timed to be straight before touchdown.
+    /// Short hops (no trick window) never spin.
     private func spin(_ dt: Double) {
         guard !followLine else { return }
         guard s.trickArmed else { s.flipRate = 0; s.flip *= max(0, 1 - 10 * dt); return }
         let input = max(-1, min(1, flipInput))
-        let target = input * TrackV2.flipMaxRate
-        s.flipRate += (target - s.flipRate) * min(1, TrackV2.flipResponse * dt)
-        s.flip += s.flipRate * dt
-        if input == 0 {
-            let residual = remainder(s.flip, 2 * .pi)
-            if abs(residual) * 180 / .pi < TrackV2.flipSettleDeg { s.flip -= residual * min(1, 5 * dt) }
+        if input != 0 {
+            let target = input * TrackV2.flipMaxRate
+            s.flipRate += (target - s.flipRate) * min(1, TrackV2.flipResponse * dt)
+        } else {
+            let residual = remainder(s.flip, 2 * .pi)            // − = short of upright, + = past it
+            let left = max(0.12, s.airPredicted - s.airT)
+            var want = -residual * TrackV2.flipSettleRate         // spring back to upright
+            let needed = -residual / left * 1.25                   // fast enough to be straight in time
+            if abs(needed) > abs(want) { want = needed }
+            want = max(-TrackV2.flipMaxRate * 1.3, min(TrackV2.flipMaxRate * 1.3, want))
+            s.flipRate += (want - s.flipRate) * min(1, TrackV2.flipSettleResponse * dt)
         }
+        s.flip += s.flipRate * dt
     }
 
     private func takeoff(vd: Double, vy: Double, d: Double, y: Double, kicker: String?) {
@@ -634,7 +642,7 @@ extension Level {
                      length: c.length, targetTier: 1, firstRunFinish: true, finishBonus: 600, trackHalfWidth: 6,
                      theme: theme, profile: [], surfaces: [], checkpoints: [], objects: [],
                      intendedSolution: "", hints: ["Steer onto the blue kickers: they always land you safely.",
-                                                   "On long jumps, drag up for a front flip or down for a backflip. Land upright!",
+                                                   "On long jumps, drag up for a front flip or down for a backflip. Let go before you land.",
                                                    "Land in the middle of the targets for 20 coins."],
                      parSeconds: Int((c.length / 17.5).rounded()))
     }

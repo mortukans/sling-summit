@@ -1006,7 +1006,8 @@ final class Ride3DRenderer {
             endingStart = nil
         }
         if let o = overrideClip, time < o.until { return (o.name, false) }
-        if st.air > 0 && abs(st.flip) > 0.25 { return ("boost", true) }      // tucked while flipping
+        // tucked while turning over; opens back up to the riding pose as it comes upright
+        if st.air > 0 && abs(remainder(st.flip, 2 * .pi)) > 0.5 { return ("boost", true) }
         if st.air > 0 && st.trickDone { return ("air_spin", false) }
         if st.wobble > 0 { return ("wobble", true) }
         if c.rocketActive || time < boostUntil { return ("boost", true) }

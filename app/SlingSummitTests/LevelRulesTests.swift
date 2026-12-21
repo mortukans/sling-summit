@@ -56,13 +56,21 @@ final class GameRulesTests: XCTestCase {
         XCTAssertEqual(bot.s.flips, 0)
     }
 
-    func testHalfFlipIsAWipeout() throws {
+    func testLettingGoMidFlipStraightensUp() throws {
         let sim = try simAtLongJump()
-        // spin about half a turn, then let go: landing upside down ends the run
+        // spin about half a turn, then let go: the rider turns upright before touchdown
         while sim.s.air && sim.s.flip < .pi * 0.9 { sim.flipInput = 1; sim.step() }
         sim.flipInput = 0
+        while sim.s.air && !sim.s.ended { sim.step() }
+        XCTAssertFalse(sim.s.crashed)
+    }
+
+    func testStillFlippingOnTouchdownIsAWipeout() throws {
+        let sim = try simAtLongJump()
+        // half a turn, then keep the finger down (slow spin) all the way to the ground
+        while sim.s.air && sim.s.flip < .pi { sim.flipInput = 1; sim.step() }
         var events: [RideEvent] = []
-        while sim.s.air && !sim.s.ended { events += sim.step() }
+        while sim.s.air && !sim.s.ended { sim.flipInput = sim.s.flip < .pi ? 0.2 : -0.2; events += sim.step() }   // hover upside down
         XCTAssertTrue(sim.s.crashed)
         XCTAssertTrue(sim.s.ended)
         XCTAssertFalse(sim.s.finished)
@@ -88,7 +96,7 @@ final class GameRulesTests: XCTestCase {
 
     func testSmallWobbleSettlesUpright() throws {
         let sim = try simAtLongJump()
-        // a nudge of about 20°: let go and it settles back, no wipeout
+        // a small nudge: let go and it settles back, no wipeout
         while sim.s.air && sim.s.flip < 0.35 { sim.flipInput = 0.4; sim.step() }
         sim.flipInput = 0
         while sim.s.air && !sim.s.ended { sim.step() }

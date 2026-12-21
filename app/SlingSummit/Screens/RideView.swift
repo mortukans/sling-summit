@@ -473,7 +473,7 @@ private struct FlipHint: View {
                     Text("BACKFLIP").font(SSFont.body(13, weight: .black)).tracking(0.8)
                 }
             }
-            Text("Drag in the air · land upright!").font(SSFont.body(13, weight: .heavy)).foregroundStyle(SSColor.ice)
+            Text("Drag in the air · let go to straighten up").font(SSFont.body(13, weight: .heavy)).foregroundStyle(SSColor.ice)
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 22).padding(.vertical, 12)
@@ -739,7 +739,7 @@ private struct ResultsCard: View {
                             if s.oldBest > 0 { Text("OLD BEST \(Int(s.oldBest / s.length * 100))%").foregroundStyle(SSColor.gold) }
                         }.font(SSFont.caption).tracking(0.6).foregroundStyle(SSColor.textSecondary)
                         if s.crashed {
-                            TipBox(icon: "icon.info", text: "You landed off balance. Let go of the screen early so you land upright.")
+                            TipBox(icon: "icon.info", text: "You were still flipping when you landed. Let go of the screen before touchdown and you straighten up.")
                         }
                         if details {
                         Hairline()
