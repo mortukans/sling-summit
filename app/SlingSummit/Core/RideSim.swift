@@ -23,6 +23,9 @@ struct RideState {
     var rocketLeft: Double = 0  // seconds of rocket thrust left
     var hits = 0, coins = 0, gems = 0, flakes = 0, tricks = 0
     var maxSpeed: Double = 0
+    // formatVersion 2 only: absolute height, flight velocity, riding on a platform
+    var y: Double = 0, vd: Double = 0, vy: Double = 0
+    var onPlatform = false
     var finished = false
     var ended = false
 }

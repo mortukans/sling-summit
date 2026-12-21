@@ -494,6 +494,7 @@ extension RideSimV2: RideEngine {
         r.slowFor = s.slow; r.wobble = s.wobble; r.rocketLeft = s.rocketLeft
         r.hits = s.hits; r.coins = s.coins + s.targetCoins; r.gems = s.gems; r.flakes = s.flakes; r.tricks = s.tricks
         r.maxSpeed = s.maxSpeed
+        r.y = s.y; r.vd = s.vd; r.vy = s.vy; r.onPlatform = s.on != nil
         r.finished = s.finished; r.ended = s.ended
         return r
     }

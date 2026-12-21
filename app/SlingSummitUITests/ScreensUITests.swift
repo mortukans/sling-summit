@@ -44,6 +44,18 @@ final class ScreensUITests: XCTestCase {
     func test09b_RideIce() { shot("09", "ride_ice", seed: "mid", ["-ride", "1-06", "-at", "150"], wait: 2.6) }
     func test09c_RidePinewood() { shot("09", "ride_pinewood", seed: "rich", ["-ride", "2-05", "-at", "300"], wait: 2.6) }
     func test09d_RideAurora() { shot("09", "ride_aurora", seed: "late", ["-ride", "3-02", "-at", "260"], wait: 2.6) }
+    // Frostfield Summit (formatVersion 2): one frame per zone, bot on the racing line
+    func test30_SummitLaunch() { shot("08", "summit_launch", ["-ride", "1-11"], wait: 3.0) }
+    func test30b_SummitCard() { shot("07", "summit_card", ["-ride", "1-11"], wait: 2.0) }
+    func test31_SummitDropIn() { shot("09", "summit_dropin", ["-ride", "1-11", "-at", "60"], wait: 3.0) }
+    func test32_SummitGorgeAir() { shot("09", "summit_gorge_air", ["-ride", "1-11", "-at", "238"], wait: 3.0) }
+    func test33_SummitHalfpipe() { shot("09", "summit_halfpipe", ["-ride", "1-11", "-at", "340"], wait: 3.0) }
+    func test34_SummitPillars() { shot("09", "summit_pillars", ["-ride", "1-11", "-at", "515"], wait: 3.0) }
+    func test35_SummitRooftops() { shot("09", "summit_rooftops", ["-ride", "1-11", "-at", "668"], wait: 3.0) }
+    func test36_SummitSwitchback() { shot("09", "summit_switchback", ["-ride", "1-11", "-at", "830"], wait: 3.0) }
+    func test37_SummitSkiJumpAir() { shot("09", "summit_skijump_air", ["-ride", "1-11", "-at", "1095"], wait: 3.0) }
+    func test38_SummitFinish() { shot("14", "summit_complete", ["-ride", "1-11"], wait: 4.0) }
+
     func test10_Trick() { shot("10", "ride_trick", seed: "rich", ["-ride", "2-02", "-at", "130"], wait: 2.6) }
     func test11_Pause() { shot("11", "pause", ["-ride", "1-04", "-at", "212"], wait: 2.6) }
     func test12_SecondPush() { shot("12", "second_push", ["-ride", "1-04"], wait: 3.5) }

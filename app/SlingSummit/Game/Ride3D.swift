@@ -189,6 +189,15 @@ final class Ride3DRenderer {
     private var lastPhase: RideController.Phase = .launch
 
     private static let farObjects = CameraRig.farPlane          // 140 m
+    // formatVersion 2 (Frostfield Summit)
+    private let v2: CourseV2?
+    private var mapChunks: [(e: Entity, d0: Double, d1: Double)] = []
+    private var camYSpring: Double = 0
+    private var camBack: Double = CameraRig.distanceBehind
+    private var camUp: Double = CameraRig.height
+    private var camYaw: Double = 0
+    private var camRoll: Double = 0
+    private var finishV2: Entity?
     private static let farGround = 230.0
 
     init(controller: RideController, reduceMotion: Bool) {
@@ -197,6 +206,7 @@ final class Ride3DRenderer {
         self.world = controller.course.theme.world
         self.skyWorld = controller.sky.world
         self.reduceMotion = reduceMotion
+        self.v2 = controller.courseV2
         view = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
         view.renderOptions = [.disableMotionBlur, .disableDepthOfField, .disableCameraGrain, .disableGroundingShadows]
         view.environment.background = .color(Self.fogColor(skyWorld))
@@ -206,6 +216,7 @@ final class Ride3DRenderer {
         camera.camera.fieldOfViewInDegrees = Float(CameraRig.fovRest)
         camera.camera.near = 0.1
         camera.camera.far = 1200
+        if v2 != nil { camYSpring = v2!.baseY(0) }
         root.addChild(camera)
 
         setupLight()
@@ -213,6 +224,7 @@ final class Ride3DRenderer {
         guard setupPip() else { return }
         setupBackdrop()
         setupEffects()
+        if v2 != nil { setupMapV2() }
         ready = true
 
         controller.onEvent = { [weak self] e in self?.effect(e) }
@@ -439,6 +451,7 @@ final class Ride3DRenderer {
         var r = s
         r.d = p.d + (s.d - p.d) * a
         r.x = p.x + (s.x - p.x) * a
+        r.y = p.y + (s.y - p.y) * a
         return r
     }
 
@@ -455,6 +468,12 @@ final class Ride3DRenderer {
         camX += (st.x * 0.82 - camX) * k
         shake *= pow(0.82, dt * 60)
 
+        if let v2 {
+            renderV2(c, v2, st: st, pipD: max(0, pipD), dt: dt)
+            updateClip(c, st: st)
+            lastPhase = c.phase
+            return
+        }
         updateCamera(c, st: st, pipD: pipD, camD: camD, dt: dt)
         updateChunks(camD: camD)
         updateSurfaces(camD: camD)
@@ -926,6 +945,283 @@ final class Ride3DRenderer {
         Task { @MainActor [weak b] in
             try? await Task.sleep(nanoseconds: 1_200_000_000)
             b?.removeFromParent()
+        }
+    }
+}
+
+// MARK: - formatVersion 2: Frostfield Summit (docs: TRACK-V2-RULES.md § 4)
+
+extension Ride3DRenderer {
+    private static let v2Ahead = 160.0, v2Behind = 30.0
+
+    /// The 13 static map chunks sit at the world origin; they are loaded once and culled by d.
+    fileprivate func setupMapV2() {
+        guard let v2 else { return }
+        for i in 0..<20 {
+            let name = String(format: "frostfield_summit_chunk_%02d", i)
+            guard let e = Art3D.shared.instance("summit/map", name) else { break }
+            let d0 = Double(i) * 100, d1 = min(v2.data.courseEnd, d0 + 100)
+            e.isEnabled = false
+            root.addChild(e)
+            mapChunks.append((e, d0, d1))
+        }
+    }
+
+    fileprivate func renderV2(_ c: RideController, _ v2: CourseV2, st: RideState, pipD: Double, dt: Double) {
+        shake *= pow(0.82, dt * 60)
+        // Pip's world position
+        let onBase = st.air <= 0 && !st.onPlatform
+        let lift = onBase ? v2.vis(pipD, st.x) : 0
+        let pipY = (c.launched ? st.y : v2.baseY(pipD)) + lift
+        updateCameraV2(c, v2, st: st, pipD: pipD, pipY: pipY, dt: dt)
+        for ch in mapChunks { ch.e.isEnabled = ch.d1 > pipD - Self.v2Behind && ch.d0 < pipD + Self.v2Ahead }
+        updateObjectsV2(c, v2, st: st, pipD: pipD)
+        updateSceneryV2(v2, pipD: pipD)
+        updateFinishV2(v2, pipD: pipD)
+        updatePipV2(c, v2, st: st, pipD: pipD, pipY: pipY)
+    }
+
+    private func yawQ(_ heading: Double) -> simd_quatf { simd_quatf(angle: Float(-heading), axis: [0, 1, 0]) }
+
+    private func updateCameraV2(_ c: RideController, _ v2: CourseV2, st: RideState, pipD: Double, pipY: Double, dt: Double) {
+        let inAir = st.air > 0
+        // ease back and up in the air (0.4 s), back again after landing
+        let ke = min(1, dt / 0.4)
+        camBack += ((inAir ? 8 : CameraRig.distanceBehind) - camBack) * ke
+        camUp += ((inAir ? 4.5 : CameraRig.height) - camUp) * ke
+        // follow Pip's height with a 0.25 s spring
+        camYSpring += (pipY - camYSpring) * min(1, dt / 0.25)
+        let pullBack = c.launched ? 0 : min(2.0, Double(c.pull) / 80) * 0.35
+        let camD = max(-8, pipD - camBack - pullBack)
+        camX += (st.x * 0.9 - camX) * min(1, dt * 10.8)
+        let h = v2.heading(max(0, camD))
+        // behind the start the centre line is extended straight back
+        var base = v2.world(max(0, camD), camX, 0)
+        if camD < 0 {
+            base.x += Float(sin(h) * camD); base.z -= Float(cos(h) * camD)
+        }
+        let groundUnder = v2.ground(max(0, camD), camX).y
+        let camY = max(camYSpring + camUp, groundUnder + 1.5)
+        var sx = 0.0, sy = 0.0
+        if shake > 0.01 && !reduceMotion { sx = Double.random(in: -1...1) * shake * 0.04; sy = Double.random(in: -1...1) * shake * 0.04 }
+        let pos = SIMD3<Float>(base.x + Float(sx), Float(camY + sy), base.z)
+        // FOV: speed, wider in the air
+        let speedK = max(0, min(1, st.v / Physics.maxSpeed))
+        var targetFov = CameraRig.fovRest + (CameraRig.fovMax - CameraRig.fovRest) * speedK * (reduceMotion ? 0.3 : 1)
+        if inAir && !reduceMotion { targetFov = max(targetFov, CameraRig.fovMax) }
+        fov += (targetFov - fov) * min(1, dt / CameraRig.fovSmoothing)
+        camera.camera.fieldOfViewInDegrees = Float(fov)
+        // aim at Pip (60 % of his sideways offset), then tilt up so he sits at 66 % of the screen height
+        let lookAt = v2.world(pipD, st.x * 0.6, pipY + 0.7)
+        let dir = lookAt - pos
+        let yaw = Double(atan2(-dir.x, -dir.z))
+        let flat = Double(simd_length(SIMD2(dir.x, dir.z)))
+        let pitchDown = atan2(Double(-dir.y), max(1, flat))
+        let offset = atan((CameraRig.pipScreenY - 0.5) * 2 * tan(fov * .pi / 360))
+        // roll with banked turns (50 %) and the halfpipe walls (40 % of Pip's roll)
+        let wall = onWallRoll(v2, st: st, d: pipD)
+        let targetRoll = reduceMotion ? 0 : (-v2.bank(pipD) * 0.5 + wall * 0.4 - c.sim.stick * 0.03)
+        camRoll += (targetRoll - camRoll) * min(1, dt * 4)
+        camYaw = yaw
+        camera.position = pos
+        camera.orientation = simd_quatf(angle: Float(yaw), axis: [0, 1, 0])
+            * simd_quatf(angle: Float(-(pitchDown - offset)), axis: [1, 0, 0])
+            * simd_quatf(angle: Float(camRoll), axis: [0, 0, 1])
+
+        // backdrop: around the camera, turned with its heading
+        sky?.position = pos
+        let yq = simd_quatf(angle: Float(yaw), axis: [0, 1, 0])
+        skyCard?.position = pos
+        skyCard?.orientation = yq
+        for card in cards {
+            let hgt = card.dist * 1.25 / 4
+            let bottom = pos.y - card.dist * 0.075 + card.dist * card.lift
+            let side = card.drift * Float(sin(time * 0.05))
+            card.e.position = pos + yq.act([side, bottom + hgt / 2 - pos.y, -card.dist])
+            card.e.orientation = yq
+        }
+        if let haze {
+            let hd: Float = Float(Self.v2Ahead) + 10
+            haze.position = pos + yq.act([0, Float(v2.baseY(min(v2.data.courseEnd, pipD + Self.v2Ahead))) - pos.y + 70 * 0.5 - 12, -hd])
+            haze.orientation = yq
+        }
+        snowfall.position = pos + yq.act([0, 9, -20])
+    }
+
+    private func onWallRoll(_ v2: CourseV2, st: RideState, d: Double) -> Double {
+        guard st.air <= 0, !st.onPlatform else { return 0 }
+        return v2.wallAngle(d, st.x)
+    }
+
+    // MARK: objects
+
+    private static func modelV2(_ t: String) -> (dir: String, name: String)? {
+        switch t {
+        case "coin": ("objects", "obj_coin"); case "gem": ("objects", "obj_gem"); case "goldenFlake": ("objects", "obj_flake")
+        case "boostPad": ("objects", "obj_boostPad"); case "crystalPad": ("objects", "obj_crystalPad")
+        case "tree": ("objects", "obj_tree"); case "rock": ("objects", "obj_rock"); case "snowman": ("objects", "obj_snowman")
+        case "log": ("objects", "obj_log"); case "chimney": ("summit/objects", "obj_chimney")
+        case "target": ("summit/objects", "obj_target")
+        default: nil
+        }
+    }
+
+    /// Slope (dy/dd) of the surface an object stands on: a platform's own slope or the base ground.
+    private func slopeV2(_ v2: CourseV2, _ d: Double, _ x: Double, _ y: Double) -> Double {
+        if let p = v2.platformAt(d, x), abs(p.top - y) < 0.3 { return (p.p.y1 - p.p.y0) / (p.p.d1 - p.p.d0) }
+        return (v2.baseY(d + 0.5) - v2.baseY(d - 0.5))
+    }
+
+    private func makeObjectV2(_ o: CourseV2Data.Object) -> Entity? {
+        let holder = Entity()
+        if o.type == "kicker" {
+            guard o.style != "skijump" else { return holder }      // the ski-jump deck is part of the map
+            let wide = (o.width ?? 3) > 6.5
+            guard let m = Art3D.shared.instance("summit/objects", wide ? "obj_kickerWide" : "obj_kicker") else { return nil }
+            m.scale = [Float((o.width ?? 3) / (wide ? 12 : 3)), Float(o.lipHeight ?? 1), Float((o.rampLength ?? 4) / 4)]
+            holder.addChild(m)
+            return holder
+        }
+        guard let k = Self.modelV2(o.type), let m = Art3D.shared.instance(k.dir, k.name) else { return nil }
+        holder.addChild(m)
+        if let r = TrackV2.radius[o.type] {
+            let w = Float(r * 2.4)
+            let b = ModelEntity(mesh: Art3D.shared.groundPlane(w, w * 0.8), materials: [blobMat])
+            b.position = [0, 0.03, 0]
+            holder.addChild(b)
+        }
+        return holder
+    }
+
+    private func updateObjectsV2(_ c: RideController, _ v2: CourseV2, st: RideState, pipD: Double) {
+        let taken = c.sim.taken
+        let t = st.t
+        var seen = Set<String>()
+        for o in v2.objects(between: pipD - 8, pipD + Self.farObjects) {
+            let hit = taken.contains(o.id)
+            let pickup = o.type == "coin" || o.type == "gem" || o.type == "goldenFlake"
+            if hit && pickup { continue }
+            seen.insert(o.id)
+            let e: Entity
+            if let existing = objectEntities[o.id] { e = existing } else {
+                guard let n = makeObjectV2(o) else { continue }
+                objectEntities[o.id] = n
+                root.addChild(n)
+                e = n
+            }
+            var d = o.d, y = o.y
+            var rot = yawQ(v2.heading(o.d))
+            switch o.type {
+            case "coin", "gem":
+                y += -0.3 + (reduceMotion ? 0 : 0.12 * sin(t * 4 + o.d))
+                if !reduceMotion { rot = rot * simd_quatf(angle: Float(t * 3.1 + o.d), axis: [0, 1, 0]) }
+            case "goldenFlake":
+                y += -0.25 + (reduceMotion ? 0 : 0.12 * sin(t * 3 + o.d))
+                if !reduceMotion { rot = rot * simd_quatf(angle: Float(sin(t * 1.4 + o.d) * 0.5), axis: [0, 1, 0]) }
+            case "boostPad", "crystalPad":
+                d = o.d + 1.5
+                rot = rot * simd_quatf(angle: Float(atan(slopeV2(v2, d, o.x, o.y))), axis: [1, 0, 0])
+            case "kicker":
+                let rl = o.rampLength ?? 4
+                d = o.d - rl / 2
+                y = v2.ground(d, o.x, below: o.y + 0.3).y
+                rot = rot * simd_quatf(angle: Float(atan(slopeV2(v2, d, o.x, y))), axis: [1, 0, 0])
+            case "target":
+                rot = rot * simd_quatf(angle: Float(atan(slopeV2(v2, o.d, o.x, o.y))), axis: [1, 0, 0])
+                y += 0.02
+            default: break
+            }
+            if hit && TrackV2.radius[o.type] != nil {
+                let side: Float = o.x > st.x ? -1 : 1
+                rot = rot * simd_quatf(angle: side * 1.1, axis: [0, 0, 1])
+            }
+            e.position = v2.world(d, o.x, y)
+            e.orientation = rot
+            let z = o.d - pipD
+            var op = Float(max(0, min(1, (Self.farObjects - z) / (Self.farObjects - CameraRig.fogStart))))
+            if hit && TrackV2.radius[o.type] != nil { op = min(op, 0.6) }
+            setOpacity(e, op)
+        }
+        for (id, e) in objectEntities where !seen.contains(id) { e.removeFromParent(); objectEntities[id] = nil }
+    }
+
+    private func updateSceneryV2(_ v2: CourseV2, pipD: Double) {
+        var seen = Set<String>()
+        for (i, s) in v2.data.scenery.enumerated() where s.d > pipD - Self.v2Behind && s.d < pipD + Self.v2Ahead {
+            let key = "v2s\(i)"
+            seen.insert(key)
+            if scenery[key] == nil {
+                let parts = s.asset.split(separator: "_", maxSplits: 1)
+                let dir = parts.first.map { "worlds/\($0)" } ?? "worlds/world1"
+                guard let n = Art3D.shared.instance(dir, s.asset), s.pos.count == 3 else { continue }
+                n.position = [Float(s.pos[0]), Float(s.pos[1]), Float(s.pos[2])]
+                n.orientation = simd_quatf(angle: Float(s.yaw), axis: [0, 1, 0])
+                n.scale = SIMD3(repeating: Float(s.scale))
+                scenery[key] = n
+                root.addChild(n)
+            }
+            if let e = scenery[key] { setOpacity(e, Float(max(0, min(1, (Self.v2Ahead - (s.d - pipD)) / 40)))) }
+        }
+        for (k, e) in scenery where !seen.contains(k) { e.removeFromParent(); scenery[k] = nil }
+    }
+
+    private func updateFinishV2(_ v2: CourseV2, pipD: Double) {
+        let fd = controller?.course.length ?? v2.length
+        if fd > pipD - 10 && fd < pipD + Self.v2Ahead {
+            if finishV2 == nil, let e = Art3D.shared.instance("objects", "obj_finishArch") {
+                e.position = v2.world(fd, 0, v2.baseY(fd))
+                e.orientation = yawQ(v2.heading(fd))
+                finishV2 = e
+                root.addChild(e)
+            }
+        } else if let f = finishV2 { f.removeFromParent(); finishV2 = nil }
+    }
+
+    // MARK: Pip
+
+    private func updatePipV2(_ c: RideController, _ v2: CourseV2, st: RideState, pipD: Double, pipY: Double) {
+        let inAir = st.air > 0
+        let h = v2.heading(pipD)
+        let pitch: Double
+        if inAir {
+            pitch = atan2(st.vy, max(0.1, st.vd)) * 0.6
+        } else if st.onPlatform, let p = v2.platformAt(pipD, st.x) {
+            pitch = atan((p.p.y1 - p.p.y0) / (p.p.d1 - p.p.d0))
+        } else {
+            pitch = atan((v2.baseY(pipD + 1) - v2.baseY(pipD - 1)) / 2)
+        }
+        let roll = inAir || st.onPlatform ? 0 : (v2.wallAngle(pipD, st.x) - v2.bank(pipD))
+        let steerYaw = reduceMotion ? 0 : -c.sim.stick * 0.22
+        pipRig.position = v2.world(pipD, st.x, pipY)
+        pipRig.orientation = yawQ(h) * simd_quatf(angle: Float(steerYaw), axis: [0, 1, 0])
+            * simd_quatf(angle: Float(pitch), axis: [1, 0, 0]) * simd_quatf(angle: Float(roll), axis: [0, 0, 1])
+        if !c.launched {
+            let k = Float(min(1, c.pull / 160))
+            pipRig.scale = [1 + k * 0.03, 1 - k * 0.08, 1]
+        } else { pipRig.scale = [1, 1, 1] }
+        if let m = skinned, let s = sled, let p = pip, let cur = Self.jointMatrix(m, "sled") {
+            if !sledRestCaptured {
+                if currentClip == "ride_center" && time - clipStarted > 0.15 { sledRestInv = cur.inverse; sledRestCaptured = true }
+                s.transform = .identity
+            } else {
+                let toRoot = m.transformMatrix(relativeTo: p)
+                s.transform = Transform(matrix: toRoot * (cur * sledRestInv) * toRoot.inverse)
+            }
+        }
+        if let b = shadow {
+            let g = v2.ground(pipD, st.x, below: pipY + 0.2)
+            let gy = g.y + (g.p == nil ? v2.vis(pipD, st.x) : 0)
+            let above = max(0, pipY - gy)
+            b.position = v2.world(pipD, st.x, gy + 0.03)
+            let k = Float(1 - min(0.7, above / 6))
+            b.scale = [k * Self.pipScale, 1, k * Self.pipScale]
+            b.orientation = yawQ(h) * simd_quatf(angle: Float(atan(slopeV2(v2, pipD, st.x, gy))), axis: [1, 0, 0])
+            b.isEnabled = above < 12
+        }
+        if var p = spray.components[ParticleEmitterComponent.self] {
+            let on = c.launched && !inAir && c.phase == .riding
+            p.mainEmitter.birthRate = on ? Float(min(220, max(0, st.v) * 9)) * (c.rocketActive ? 1.6 : 1) : 0
+            spray.components.set(p)
         }
     }
 }
