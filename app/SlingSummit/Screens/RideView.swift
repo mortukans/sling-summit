@@ -894,7 +894,7 @@ private struct NewRecordCard: View {
                     Text("\(Int(s.distance).formatted()) m").font(SSFont.display(56)).foregroundStyle(.white).titleShadow().monospacedDigit()
                         .accessibilityIdentifier("record.distance")
                     if case .freeRide(let t, _, _) = c.mode {
-                        Text(s.oldBest > 0 ? "+\(Int(s.distance - s.oldBest)) m on your best · \(t.title.components(separatedBy: " ").first ?? "")" : "First ride on \(t.title)")
+                        Text(s.oldBest > 0 && s.distance > s.oldBest ? "+\(Int(s.distance - s.oldBest)) m on your best · \(t.title.components(separatedBy: " ").first ?? "")" : s.oldBest > 0 ? "Best on \(t.title)" : "First ride on \(t.title)")
                             .font(SSFont.body(14, weight: .black)).foregroundStyle(SSColor.ink)
                             .padding(.horizontal, 14).padding(.vertical, 6).background(Capsule().fill(SSColor.mint))
                     }
