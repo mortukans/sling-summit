@@ -282,6 +282,12 @@ private struct RideScreen: View {
         if (l.index == 5 || l.index == 10), !store.save.chestsOpened.contains(l.id) {
             router.go(.home); router.show(.chest(l.id)); return
         }
+        // Frostfield Summit is open from the start: after it, carry on with the player's next unfinished level
+        if l.formatVersion == 2 {
+            let n = store.currentLevel
+            if n.id != l.id, store.unlocked(n.id) { router.play(.level(n)) } else { router.go(.worldMap(l.world)) }
+            return
+        }
         if let n = store.catalog.next(of: l.id), store.unlocked(n.id) { router.play(.level(n)) }
         else if let n = store.catalog.next(of: l.id) { router.go(.worldMap(l.world)); router.show(.lockedWorld(n.world)) }
         else { router.go(.home) }

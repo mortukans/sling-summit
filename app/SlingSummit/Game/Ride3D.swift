@@ -993,7 +993,7 @@ extension Ride3DRenderer {
         camYSpring += (pipY - camYSpring) * min(1, dt / 0.25)
         let pullBack = c.launched ? 0 : min(2.0, Double(c.pull) / 80) * 0.35
         let camD = max(-8, pipD - camBack - pullBack)
-        camX += (st.x * 0.9 - camX) * min(1, dt * 10.8)
+        camX += (st.x * 0.8 - camX) * min(1, dt * 10.8)
         let h = v2.heading(max(0, camD))
         // behind the start the centre line is extended straight back
         var base = v2.world(max(0, camD), camX, 0)
@@ -1012,8 +1012,9 @@ extension Ride3DRenderer {
         fov += (targetFov - fov) * min(1, dt / CameraRig.fovSmoothing)
         camera.camera.fieldOfViewInDegrees = Float(fov)
         // aim at Pip (60 % of his sideways offset), then tilt up so he sits at 66 % of the screen height
-        // (the rules say 60 %; on the wide village street that pushed Pip off the left edge, so aim nearer him)
-        let lookAt = v2.world(pipD, st.x * 0.85, pipY + 0.7)
+        // Aim straight at Pip. The rules say "look at 60 % of his x", but a portrait screen is only ~33° wide:
+        // on the halfpipe walls and banked turns that put him 10° off-centre and half off the edge.
+        let lookAt = v2.world(pipD, st.x, pipY + 0.7)
         let dir = lookAt - pos
         let yaw = Double(atan2(-dir.x, -dir.z))
         let flat = Double(simd_length(SIMD2(dir.x, dir.z)))
@@ -1021,7 +1022,7 @@ extension Ride3DRenderer {
         let offset = atan((CameraRig.pipScreenY - 0.5) * 2 * tan(fov * .pi / 360))
         // roll with banked turns (50 %) and the halfpipe walls (40 % of Pip's roll)
         let wall = onWallRoll(v2, st: st, d: pipD)
-        let targetRoll = reduceMotion ? 0 : (-v2.bank(pipD) * 0.5 + wall * 0.4 - c.sim.stick * 0.03)
+        let targetRoll = reduceMotion ? 0 : (-v2.bank(pipD) * 0.5 + wall * 0.25 - c.sim.stick * 0.03)
         camRoll += (targetRoll - camRoll) * min(1, dt * 4)
         camYaw = yaw
         camera.position = pos
