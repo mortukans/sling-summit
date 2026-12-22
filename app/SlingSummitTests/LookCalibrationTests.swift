@@ -85,7 +85,7 @@ final class LookCalibrationTests: XCTestCase {
             if let img = await shot() { out.append("CAL unlit tm=\(tm) " + grid().map { sample(img, $0) }.joined(separator: " ")) }
         }
         // 2. lit patches under the sun alone (straight down) and the white image-based light alone
-        let white = RideAtmosphere.environment([1, 1, 1])
+        let white = await RideAtmosphere.environment([1, 1, 1])
         for (lux, ex) in [(Float(1000), Float(-30)), (2000, -30), (4000, -30), (0, -1), (0, 0), (0, 1), (2000, 0)] {
             fresh(camera: .zero, height: 4.5)
             if let white { view.environment.lighting.resource = white }

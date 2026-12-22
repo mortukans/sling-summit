@@ -181,6 +181,7 @@ final class RideAtmosphere {
     private var lamps: [PointLight] = []
     private let pipLight = PointLight()
     private var envColor: SIMD3<Float>?
+    private var envPending = false
     private var fogColor: SIMD3<Float>?
     private let sortGroup = ModelSortGroup(depthPass: nil)
 
@@ -238,9 +239,15 @@ final class RideAtmosphere {
         let amb = s.ambient * keep
         let ambPeak = max(amb.x, amb.y, amb.z, 0.0001)
         let tint = amb / ambPeak
-        if envColor.map({ simd_reduce_max(simd_abs($0 - tint)) > 0.015 }) ?? true, let env = Self.environment(tint) {
-            view.environment.lighting.resource = env
+        if !envPending, envColor.map({ simd_reduce_max(simd_abs($0 - tint)) > 0.015 }) ?? true {
+            envPending = true
             envColor = tint
+            Task { [weak self] in
+                let env = await Self.environment(tint)
+                guard let self else { return }
+                if let env { self.view.environment.lighting.resource = env }
+                self.envPending = false
+            }
         }
         view.environment.lighting.intensityExponent = RideLook.ambientExponent + log2(ambPeak)
         updateFog(s.fog)
@@ -354,7 +361,7 @@ final class RideAtmosphere {
     }
 
     /// Image-based light: the ambient colour from above, a little darker from below.
-    static func environment(_ tint: SIMD3<Float>) -> EnvironmentResource? {
+    static func environment(_ tint: SIMD3<Float>) async -> EnvironmentResource? {
         let w = 64, h = 32
         guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
                                   space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
@@ -364,7 +371,7 @@ final class RideAtmosphere {
             ctx.fill(CGRect(x: 0, y: y, width: w, height: 1))     // CGContext rows run bottom-up
         }
         guard let img = ctx.makeImage() else { return nil }
-        return try? EnvironmentResource.generate(fromEquirectangular: img)
+        return try? await EnvironmentResource(equirectangular: img)
     }
 
     /// White, opaque below the horizon, fading out by 14° above it (image top = v 1).
