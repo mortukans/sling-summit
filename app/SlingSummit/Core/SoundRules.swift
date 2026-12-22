@@ -538,6 +538,7 @@ enum SoundHold: Hashable { case video, background, interruption, switchedOff }
         case .glideLow: play("glide_low"); haptic(.light)
         case .glideEmpty: play("out_of_steam")
         case .hazardWarning(let kind, let x):
+            if kind == "train" { haptic(.hit) }                       // its horn stands in soundmap.json, by distance
             if let n = library.map.hazards[kind]?.warn { play(n, pan: side(x)); haptic(.light) }
         case .hazardPassed(let kind, let x, let last):
             if let h = library.map.hazards[kind], let n = last ? h.last ?? h.pass : h.pass {
@@ -549,7 +550,7 @@ enum SoundHold: Hashable { case video, background, interruption, switchedOff }
         case .rescued: play("rescue"); haptic(.success)
         case .magnet(let on): magnet = on
         case .rocket(let on): rocket = on; if on { haptic(.pad) }
-        case .bigMoment(let what): haptic(what == "train" ? .hit : .heavy)    // the sounds stand in soundmap.json, by distance
+        case .bigMoment: haptic(.heavy)                              // the sounds stand in soundmap.json, by distance
         case .rideEnded(let r): end(r)
 
         // menus
