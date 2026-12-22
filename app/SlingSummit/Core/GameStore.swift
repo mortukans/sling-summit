@@ -1,36 +1,54 @@
 // GameStore.swift
-// Sling Summit — the level catalogue and the player's save (local JSON + iCloud
-// key-value mirror so progress survives a reinstall). UI tests get an in-memory save
-// seeded from launch arguments (see LaunchConfig).
+// Sling Summit — the level catalogue and the player's save: save.json on this device, with a copy in iCloud so progress
+// survives a reinstall. UI tests get an in-memory save seeded from launch arguments (see LaunchConfig).
+// The per-map economy is in GameStore+Maps.swift.
+// Owner: agent 1 (docs/OWNERS.md)
 
 import Foundation
 import SwiftUI
+import UIKit
 
 @MainActor
 final class GameStore: ObservableObject {
     @Published var save: SaveData { didSet { if save != oldValue { persist() } } }
     let catalog = LevelCatalog.shared
     private let inMemory: Bool
+    private let file: SaveFile
+    private var clock = PlayClock()
     private static let kvKey = "slingsummit.save.v1"
 
     init(inMemory: Bool = false, seed: SaveData? = nil) {
         self.inMemory = inMemory
-        var migrated = false
-        if let seed { save = seed }
-        else if !inMemory, var local = Self.readLocal() { migrated = local.migrate(catalog: LevelCatalog.shared); save = local }
-        else if !inMemory, var cloud = Self.readCloud() { migrated = cloud.migrate(catalog: LevelCatalog.shared); save = cloud }
-        else { var fresh = SaveData(); fresh.migrate(catalog: LevelCatalog.shared); save = fresh }
-        #if TESTER_MAX
-        // TestFlight tester build: open everything (see SeedSaves.maxedForTesting)
-        if seed == nil { save = SeedSaves.maxedForTesting(save, catalog: catalog) }
-        #endif
-        if migrated { persist() }
-        if !inMemory {
-            NSUbiquitousKeyValueStore.default.synchronize()
-            NotificationCenter.default.addObserver(forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor in self?.mergeCloud() }
-            }
+        var f = SaveFile(url: Self.fileURL)
+        guard seed == nil, !inMemory else {
+            file = f
+            var s = seed ?? SaveData()
+            if seed == nil { s.migrate(catalog: LevelCatalog.shared) }
+            save = s
+            return
         }
+        // An unreadable file has been copied by now, and the iCloud copy takes over.
+        let onDisk = f.load()
+        file = f
+        var loaded = onDisk
+        loaded?.migrate(catalog: LevelCatalog.shared)
+        let cloud = Self.readCloud()
+        #if TESTER_MAX
+        // Tester builds never write to iCloud, so that copy is only a replacement, not newer progress.
+        let s = loaded ?? cloud
+        #else
+        let s = cloud.flatMap { c in loaded?.merged(with: c, economy: EconomyFiles.economy) ?? c } ?? loaded
+        #endif
+        var fresh = SaveData()
+        fresh.migrate(catalog: LevelCatalog.shared)
+        save = s ?? fresh
+        if save != onDisk { persist() }
+
+        NSUbiquitousKeyValueStore.default.synchronize()
+        NotificationCenter.default.addObserver(forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.mergeCloud() }
+        }
+        startClock()
     }
 
     // MARK: persistence
@@ -40,30 +58,45 @@ final class GameStore: ObservableObject {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("save.json")
     }
-    private static func readLocal() -> SaveData? {
-        guard let d = try? Data(contentsOf: fileURL) else { return nil }
-        return try? JSONDecoder().decode(SaveData.self, from: d)
-    }
     private static func readCloud() -> SaveData? {
-        guard let d = NSUbiquitousKeyValueStore.default.data(forKey: kvKey) else { return nil }
-        return try? JSONDecoder().decode(SaveData.self, from: d)
+        guard let d = NSUbiquitousKeyValueStore.default.data(forKey: kvKey), var s = SaveFile.decode(d) else { return nil }
+        s.migrate(catalog: LevelCatalog.shared)
+        return s
     }
     private func persist() {
-        guard !inMemory, let d = try? JSONEncoder().encode(save) else { return }
-        try? d.write(to: Self.fileURL, options: .atomic)
+        guard !inMemory, let d = SaveFile.encode(save) else { return }
+        file.write(d)
         #if !TESTER_MAX
-        // tester builds never push the maxed save to iCloud, so it can't follow the account into the App Store build
+        // tester builds never push their save to iCloud, so opened levels and full gear can't follow the account into the App Store build
         NSUbiquitousKeyValueStore.default.set(d, forKey: Self.kvKey)
         #endif
     }
-    /// Another device saved: keep whichever save has more progress.
+    /// Another device saved: both saves together, nothing is lost (SaveModel.swift, `merged`).
     private func mergeCloud() {
-        guard var cloud = Self.readCloud() else { return }
-        cloud.migrate(catalog: catalog)
-        if cloud.totalStars > save.totalStars || (cloud.totalStars == save.totalStars && cloud.coins + cloud.gems * 20 > save.coins + save.gems * 20) {
-            save = cloud
-        }
+        guard let cloud = Self.readCloud() else { return }
+        save = save.merged(with: cloud, economy: EconomyFiles.economy)
     }
+
+    // MARK: minutes played (only while the app is open)
+
+    private func startClock() {
+        let center = NotificationCenter.default
+        center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.appOpened() }
+        }
+        center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.appClosed() }
+        }
+        // Once a minute, so a crash loses at most a minute and the ad rules see a fresh number.
+        Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.countMinute() }
+        }
+        if UIApplication.shared.applicationState == .active { appOpened() }
+    }
+    private func appOpened() { clock.start(at: ProcessInfo.processInfo.systemUptime) }
+    private func countMinute() { addMinutes(clock.take(at: ProcessInfo.processInfo.systemUptime)) }
+    private func appClosed() { addMinutes(clock.stop(at: ProcessInfo.processInfo.systemUptime)) }
+    private func addMinutes(_ m: Double) { if m > 0 { save.minutesPlayed += m } }
 
     // MARK: session
 
@@ -72,27 +105,18 @@ final class GameStore: ObservableObject {
         if save.firstSessionStart == nil { save.firstSessionStart = .now }
     }
 
-    // MARK: upgrades
+    // MARK: old, remove after merge: the calls with `on: map` in GameStore+Maps.swift
 
-    func level(_ k: UpgradeKind) -> Int { save.level(k) }
-    func cost(_ k: UpgradeKind) -> Int { k.cost(from: level(k)) }
-    func canBuy(_ k: UpgradeKind) -> Bool { level(k) < UpgradeKind.maxLevel && save.coins >= cost(k) }
+    func level(_ k: Gear) -> Int { gear(k, on: currentMap) }
+    func cost(_ k: Gear) -> Int { price(k, on: currentMap) ?? 0 }
+    func canBuy(_ k: Gear) -> Bool { canBuy(k, on: currentMap) }
     @discardableResult
-    func buy(_ k: UpgradeKind) -> Bool {
-        guard canBuy(k) else { return false }
-        save.coins -= cost(k)
-        save.upgrades[k.rawValue] = level(k) + 1
-        return true
-    }
+    func buy(_ k: Gear) -> Bool { buy(k, on: currentMap) }
 
     // MARK: levels
 
-    /// The level the Play button starts: the first unfinished unlocked level, or the last one played.
-    var currentLevel: Level {
-        if let id = save.lastLevelPlayed, let l = catalog.level(id), save.levels[id]?.finished != true { return l }
-        for l in catalog.levels where save.levelUnlocked(l.id, catalog: catalog) && save.levels[l.id]?.finished != true { return l }
-        return catalog.levels.last(where: { save.levelUnlocked($0.id, catalog: catalog) }) ?? catalog.levels[0]
-    }
+    /// The level the Play button starts: the last one played, or the first unfinished open one.
+    var currentLevel: Level { save.currentLevel(catalog: catalog) }
     func progress(_ id: String) -> SaveData.LevelProgress { save.levels[id] ?? .init() }
     func unlocked(_ id: String) -> Bool { save.levelUnlocked(id, catalog: catalog) }
 
@@ -100,14 +124,21 @@ final class GameStore: ObservableObject {
 
     func grant(_ r: DailyRewards.Reward) {
         switch r {
-        case .coins(let n): save.coins += n
+        case .coins(let n): change(coinMap ?? currentMap) { $0.coins += n }
         case .gems(let n): save.gems += n
         case .rocket(let n): save.boosters["rocket", default: 0] += n
         case .magnet(let n): save.boosters["magnet", default: 0] += n
         case .skin(let id): save.ownedSkins.insert(id)
         }
     }
-    func spendGems(_ n: Int) -> Bool { guard save.gems >= n else { return false }; save.gems -= n; return true }
+    /// The only way to take gems away: `gemsSpent` lets two devices agree.
+    func spendGems(_ n: Int) -> Bool {
+        guard save.gems >= n else { return false }
+        var s = save
+        s.gems -= n; s.gemsSpent += n
+        save = s
+        return true
+    }
 
     var freeRocketsLeft: Int {
         let today = Self.dayKey(.now)
@@ -134,7 +165,7 @@ final class GameStore: ObservableObject {
         return !Calendar.current.isDate(last, inSameDayAs: .now)
     }
     func claimDaily(doubled: Bool) -> DailyRewards.Reward {
-        let r = DailyRewards.ladder[dailyIndex]
+        let r = dailyLadder[dailyIndex]
         grant(r)
         if doubled, case .skin = r {} else if doubled { grant(r) }
         save.daily.day += 1

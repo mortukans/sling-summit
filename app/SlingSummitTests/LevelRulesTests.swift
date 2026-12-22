@@ -6,13 +6,20 @@ import XCTest
 @testable import SlingSummit
 
 final class GameRulesTests: XCTestCase {
-    func testUpgradeCosts() {
-        XCTAssertEqual(UpgradeKind.sling.cost(from: 1), 160)
-        XCTAssertEqual(UpgradeKind.sling.cost(from: 5), 250)
-        XCTAssertEqual(UpgradeKind.sling.cost(from: 10), 445)
-        XCTAssertEqual(UpgradeKind.sling.cost(from: 20), 1380)
-        XCTAssertEqual(UpgradeKind.sled.cost(from: 1), 190)
-        XCTAssertEqual(UpgradeKind.income.cost(from: 1), 220)
+    /// Prices come from economy/<map>.json, nine per gear, and every map of this build has its own file.
+    func testUpgradePrices() {
+        let summit = EconomyFiles.economy("summit")
+        XCTAssertEqual(summit.price(.sled, from: 1), 520)
+        XCTAssertEqual(summit.price(.sled, from: 9), 2560)
+        XCTAssertEqual(summit.price(.sling, from: 1), 415)
+        XCTAssertEqual(summit.price(.income, from: 1), 470)
+        XCTAssertNil(summit.price(.sled, from: 10), "10 is the last level")
+        for (i, l) in LevelCatalog.shared.levels.enumerated() {
+            let e = EconomyFiles.economy(l.mapID)
+            XCTAssertEqual(e.level, i + 1, l.mapID)
+            for g in Gear.allCases { XCTAssertEqual(e.prices[g.rawValue]?.count, 9, "\(l.mapID) \(g)") }
+        }
+        XCTAssertEqual(EconomyFiles.economy("no-such-map").level, EconomyFiles.economy(allMaps.last!.id).level, "the newest known map")
     }
 
     func testLaunchRules() {
@@ -132,34 +139,87 @@ final class SaveTests: XCTestCase {
         XCTAssertTrue(s.levelUnlocked("3-11", catalog: cat))
     }
 
+    /// Every map has its own coins and gear.
     func testUpgradeSpending() {
         let store = GameStore(inMemory: true)
-        store.save.coins = 500
-        XCTAssertTrue(store.buy(.sling))
-        XCTAssertEqual(store.level(.sling), 2)
-        XCTAssertEqual(store.save.coins, 340)
-        XCTAssertFalse(store.buy(.income) && store.save.coins < 0)
+        store.change("summit") { $0.coins = 900 }
+        XCTAssertTrue(store.buy(.sled, on: "summit"))
+        XCTAssertEqual(store.gear(.sled, on: "summit"), 2)
+        XCTAssertEqual(store.map("summit").coins, 380)
+        XCTAssertFalse(store.buy(.sled, on: "summit"), "635 is too much")
+        XCTAssertEqual(store.map("summit").coins, 380)
+        let summit = store.map("summit")
+
+        store.change("harbor") { $0.coins = 100_000 }
+        for _ in 1...9 { XCTAssertTrue(store.buy(.sled, on: "harbor")) }
+        XCTAssertFalse(store.buy(.sled, on: "harbor"), "10 is the last level")
+        XCTAssertEqual(store.gear(.sled, on: "harbor"), 10)
+        XCTAssertEqual(store.map("summit"), summit, "Harbor doesn't change Frostfield")
     }
 
     func testDailyLadder() {
         let store = GameStore(inMemory: true)
         store.save.sessions = 2
         XCTAssertTrue(store.dailyAvailable)
-        XCTAssertEqual(store.claimDaily(doubled: false), .coins(100))
-        XCTAssertEqual(store.save.coins, 100)
+        XCTAssertEqual(store.claimDaily(doubled: false), .coins(300))        // one ride on a map without rides
+        XCTAssertEqual(store.map("summit").coins, 300)
         XCTAssertFalse(store.dailyAvailable)
+    }
+
+    /// Gift coins are rides on the current map; a full map passes them on to the newest open one.
+    func testGiftsAreCountedInRides() {
+        let store = GameStore(inMemory: true, seed: SeedSaves.make("mid", catalog: .shared))
+        XCTAssertEqual(store.currentMap, "harbor")
+        XCTAssertEqual(store.coins(forRides: 2, on: "harbor"), 900)           // (420 + 455 + 480) / 3 = 451.7
+        XCTAssertEqual(store.chest(forLevel: "1-11").first, .coins(900))
+        XCTAssertEqual(store.coinMap, "harbor")
+        store.testerMaxGear(on: "harbor")
+        XCTAssertEqual(store.coinMap, "summit")
+        store.testerMaxGear(on: "summit")
+        XCTAssertNil(store.coinMap)
+        store.testerOpenAllLevels()
+        XCTAssertEqual(store.coinMap, "express")
+    }
+
+    func testGemBundle() {
+        let store = GameStore(inMemory: true)
+        store.save.gems = 150
+        XCTAssertTrue(store.buyGemBundle())
+        XCTAssertEqual(store.save.gems, 50); XCTAssertEqual(store.save.gemsSpent, 100)
+        XCTAssertEqual(store.map("summit").coins, 1200)
+        XCTAssertFalse(store.buyGemBundle())
+        XCTAssertEqual(store.map("summit").coins, 1200)
+    }
+
+    func testTesterReset() {
+        let store = GameStore(inMemory: true, seed: SeedSaves.make("rich", catalog: .shared))
+        store.testerResetProgress()
+        XCTAssertEqual(store.currentMap, "summit")
+        XCTAssertEqual(store.map("summit"), MapSave())
+        XCTAssertEqual(store.save.totalStars, 0); XCTAssertEqual(store.ridesEver, 0)
+        XCTAssertFalse(store.unlocked("1-12"))
     }
 
     func testSeedsAreConsistent() {
         let cat = LevelCatalog.shared
-        for name in ["new", "early", "mid", "rich", "late", "max"] {
+        for name in SeedSaves.names {
             let s = SeedSaves.make(name, catalog: cat)
-            XCTAssertGreaterThanOrEqual(s.coins, 0, name)
+            for (id, m) in s.maps {
+                XCTAssertNotNil(Level.of(map: id), "\(name): \(id)")
+                XCTAssertGreaterThanOrEqual(m.coins, 0, name)
+                XCTAssertTrue(m.gear.values.allSatisfy { (1...MapSave.maxGear).contains($0) }, name)
+                if name != "max" { XCTAssertEqual(m.finished, Level.of(map: id).flatMap { s.levels[$0.id]?.finished }, "\(name): \(id)") }
+            }
             for id in s.levels.keys { XCTAssertNotNil(cat.level(id), "\(name): \(id)") }
         }
         XCTAssertTrue(SeedSaves.make("max", catalog: cat).levelUnlocked("3-11", catalog: cat))
         XCTAssertTrue(SeedSaves.make("mid", catalog: cat).levelUnlocked("1-12", catalog: cat))
         XCTAssertFalse(SeedSaves.make("mid", catalog: cat).levelUnlocked("2-11", catalog: cat))
+    }
+
+    /// The build 14 save itself is tested in app/SummitRules (SaveTests). Here: its level ids are this app's maps.
+    func testOldLevelIdsMatchTheMapList() {
+        XCTAssertEqual(SaveData.oldLevels, Dictionary(uniqueKeysWithValues: CourseV2.maps.map { ($0.levelId, $0.dir) }))
     }
 
     /// Saves written before Free Ride and the classic levels were removed still load.
