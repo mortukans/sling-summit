@@ -246,9 +246,9 @@ private struct RideScreen: View {
     @ViewBuilder private func phaseCards(_ g: GeometryProxy) -> some View {
         switch c.phase {
         case .secondPushOffer: SecondPushCard(c: c).transition(.scale(scale: 0.9).combined(with: .opacity))
-        case .results: ResultsCard(c: c, done: { leave(goingHome: true) { router.go(.home) } }, retry: retry, upgrade: { k in router.go(.home); router.show(.upgrade(k)) })
+        case .results: ResultsCard(c: c, done: { leave(goingHome: true) { router.goHome(store) } }, retry: retry, upgrade: { k in router.go(.home); router.show(.upgrade(k)) })
             .transition(.move(edge: .bottom).combined(with: .opacity))
-        case .levelComplete: LevelCompleteCard(c: c, next: nextLevel, home: { leave(goingHome: true) { router.go(.home) } })
+        case .levelComplete: LevelCompleteCard(c: c, next: nextLevel, home: { leave(goingHome: true) { router.goHome(store) } })
             .transition(.opacity)
             .onAppear { if g.size.height >= SSMetrics.compactHeight { hideRider() } }
         default: EmptyView()
@@ -276,10 +276,8 @@ private struct RideScreen: View {
 
     private func goNext() {
         guard case .level(let l) = c.mode else { return }
-        // a chest the first time each level is finished
-        if !store.save.chestsOpened.contains(l.id) {
-            router.go(.home); router.show(.chest(l.id)); return
-        }
+        // the first finish: its chest opens on Home, which already shows the next level
+        if store.waitingChest != nil { router.goHome(store); return }
         if let n = store.catalog.next(of: l.id), store.unlocked(n.id) { router.play(.level(n)) }
         else { router.go(.levels) }
     }
