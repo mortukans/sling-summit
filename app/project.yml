@@ -35,6 +35,9 @@ targets:
       - path: SlingSummit/Resources/Art3D
         type: folder
         buildPhase: resources
+      # The game rules: the same files as the SwiftPM package app/SummitRules (`swift test`, no Mac needed).
+      - path: SummitRules/Sources/SummitRules
+        name: SummitRules
     info:
       path: SlingSummit/Info.plist
       properties:

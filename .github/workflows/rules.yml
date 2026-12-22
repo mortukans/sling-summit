@@ -1,0 +1,59 @@
+name: Rules (Linux)
+
+# The fast check every agent gets without a Mac: `swift test` for the pure rules, and a syntax check of all app Swift.
+# The syntax check finds typing errors only. Types and Apple frameworks are checked by ios-ci.yml.
+on:
+  push:
+    branches: [build-a, build-b, "a/**", "b/**"]
+    paths-ignore:
+      - "handoff/**"
+      - "design-review/**"
+      - "docs/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rules-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: swift test
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    timeout-minutes: 15
+    steps:
+      # Only the package: the art is hundreds of MB and not needed here.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: app/SummitRules
+      - name: swift test
+        working-directory: app/SummitRules
+        run: swift test
+
+  syntax:
+    name: Swift syntax
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: "*.swift"
+          sparse-checkout-cone-mode: false
+      - name: Parse every app and test file
+        shell: bash
+        run: |
+          mapfile -d '' FILES < <(find app -name '*.swift' -not -path '*/.build/*' -print0)
+          [ "${#FILES[@]}" -gt 0 ] || { echo "No Swift files found"; exit 1; }
+          FAILED=0
+          for f in "${FILES[@]}"; do
+            if ! OUT=$(swiftc -frontend -parse -swift-version 5 -suppress-warnings "$f" 2>&1); then
+              FAILED=$((FAILED + 1))
+              echo "$OUT" | grep -E "error:" || echo "$f: $OUT"
+            fi
+          done
+          echo "${#FILES[@]} files, $FAILED with errors"
+          [ "$FAILED" -eq 0 ]

@@ -20,3 +20,4 @@ design-review/*.zip
 design-review/*/screens/
 handoff/
 tools/art/.tmp/
+app/SummitRules/.build/
