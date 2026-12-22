@@ -20,6 +20,7 @@ protocol MapExtras: AnyObject {
 func mapExtras(for mapID: String) -> MapExtras? {
     switch mapID {
     case "clockwork": ClockworkExtras()
+    case "boiling": BoilingExtras()
     default: nil
     }
 }

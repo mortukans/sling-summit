@@ -83,7 +83,8 @@ final class RideAtmosphere {
             root.addChild(l)
             lamps.append(l)
         }
-        pipLight.light.color = UIColor(red: 0.75, green: 0.9, blue: 1, alpha: 1)
+        // cold blue; the Lava Tube is lit warm (#FFD2A0)
+        pipLight.light.color = look.dir == "boiling" ? UIColor(red: 1, green: 0.82, blue: 0.63, alpha: 1) : UIColor(red: 0.75, green: 0.9, blue: 1, alpha: 1)
         pipLight.light.attenuationRadius = 9
         root.addChild(pipLight)
         update(d: 0, heading: 0, pip: .zero, camera: .zero, yaw: 0, time: 0)
