@@ -88,6 +88,8 @@ final class RideController: ObservableObject {
     var onTheTrain = false
     var flakesPosted = 0
     var hitsPosted = 0
+    /// Predicted air time of a jump that isn't reported yet, because a kicker comes right after it.
+    var hushedJump: Double?
     var magnetThisRun = false
     var rocketUsedThisRun = false
     var launched = false
@@ -188,7 +190,7 @@ final class RideController: ObservableObject {
         prevState = sim.state
         pulling = false; flipTurning = false
         wasOnWheel = false; warnedTrains = []; passedTrains = []; onTheTrain = false
-        flakesPosted = 0; hitsPosted = 0
+        flakesPosted = 0; hitsPosted = 0; hushedJump = nil
         launched = true
         let perfect = p >= Launch.perfectMin
         post(.launched(power: p, perfect: perfect))
@@ -341,12 +343,21 @@ final class RideController: ObservableObject {
         }
         for e in events {
             guard case .landed(let kind, let air) = e else { continue }
+            if let predicted = hushedJump {         // a hop before a kicker he then missed
+                hushedJump = nil
+                guard air >= 0.3 else { continue }
+                post(.takeoff(airTime: predicted, kicker: false))
+            }
             post(.landed(airTime: air, hard: kind == .hard, onTarget: onTarget, platform: v2.plat?.kind))
         }
         for e in events {
             switch e {
-            case .jump(let air): if !kicked && !kickerFollows(v2) { post(.takeoff(airTime: air, kicker: false)) }
-            case .kicker: post(.takeoff(airTime: v2.s.airPredicted, kicker: true))
+            case .jump(let air):
+                if kicked { break }
+                if kickerFollows(v2) { hushedJump = air } else { post(.takeoff(airTime: air, kicker: false)) }
+            case .kicker:
+                hushedJump = nil
+                post(.takeoff(airTime: v2.s.airPredicted, kicker: true))
             case .coin: post(.coin)
             case .gem: post(.gem)
             case .flake: reportFlake(v2)
