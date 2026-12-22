@@ -450,8 +450,8 @@ final class RideController: ObservableObject {
         let s = sim.state
         var level = ""
         if case .level(let l) = mode { level = l.id }
-        return RunningRide(map: mapID, level: level, ridesEver: store.ridesEver, reward: rewardSoFar, coins: coinPoints, gems: s.gems,
-                           flakes: simV2?.flakeBits ?? 0, hits: s.hits, progress: sim.progress, distance: sim.distance, time: s.t)
+        return RunningRide(map: mapID, level: level, device: store.save.wallet.owner, paidBefore: store.save.ridesPaid(on: store.save.wallet.owner),
+                           reward: rewardSoFar, coins: coinPoints, gems: s.gems, flakes: simV2?.flakeBits ?? 0, hits: s.hits, progress: sim.progress, distance: sim.distance, time: s.t)
     }
 
     private func keepRecord() {

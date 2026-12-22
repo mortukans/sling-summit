@@ -9,9 +9,10 @@ import Foundation
 /// they helped is paid.
 struct RunningRide: Codable, Equatable {
     var map: String, level: String
-    /// `SaveData.ridesEver` while this ride runs. Paying raises it in the same write that adds the coins, so a record with
-    /// another number has been paid already.
-    var ridesEver: Int
+    /// This phone's name in the wallet, and how many rides it had paid when this ride started. Paying raises the count in the
+    /// same write that adds the coins, so a record with another number has been paid already. `ridesEver` can't tell: iCloud
+    /// brings the other device's number.
+    var device: String, paidBefore: Int
     var reward = 0, coins = 0, gems = 0
     var flakes = 0                          // 4 bits
     var hits = 0
@@ -19,6 +20,9 @@ struct RunningRide: Codable, Equatable {
 }
 
 extension SaveData {
+    /// Rides paid on one device. Kept as "rides.<device>" beside the gems in the wallet, so it survives merging and only grows.
+    func ridesPaid(on device: String) -> Int { wallet.counts["rides.\(device)"]?.added ?? 0 }
+
     /// The per-map part of a ride's end. Call it once per ride, in one write together with `record`.
     mutating func endRide(_ r: RunningRide, finished: Bool = false, fellAt: Double? = nil) {
         var m = maps[r.map] ?? MapSave()
@@ -27,6 +31,10 @@ extension SaveData {
         maps[r.map] = m
         gems += r.gems
         ridesEver += 1
+        let me = wallet.owner
+        wallet.owner = r.device             // the record's, also when this phone got a new name since
+        wallet.book("rides", wallet.balance("rides") + 1)
+        wallet.owner = me
     }
 }
 
@@ -45,6 +53,6 @@ struct RunningRideFile {
     /// The ride that still has to be paid into this save; nil if there is none, or it has been paid.
     func unpaid(in save: SaveData) -> RunningRide? {
         guard let d = try? Data(contentsOf: url), let r = try? JSONDecoder().decode(RunningRide.self, from: d) else { return nil }
-        return r.ridesEver == save.ridesEver ? r : nil
+        return r.paidBefore == save.ridesPaid(on: r.device) ? r : nil
     }
 }
