@@ -34,6 +34,9 @@ struct LookSample {
     var indoor: Float = 0          // 0 outside … 1 deep in a tunnel / hollow (MAPS step 2)
     var cave: Float = 0            // Aurora's crystal cave: Pip gets a stronger follow light
     var night: Float { (backdrops.0 == "aurora" ? 1 - mix : 0) + (backdrops.1 == "aurora" ? mix : 0) }
+    /// The ambient light as a colour (peak 1, for the light map) and a strength (for its exponent).
+    var ambientTint: SIMD3<Float> { ambient / ambientPeak }
+    var ambientPeak: Float { max(ambient.x, ambient.y, ambient.z, 0.0001) }
 }
 
 struct RideLook {
@@ -57,10 +60,10 @@ struct RideLook {
     /// Per-sky trims (linear RGB) on top of the relative keys, solved so each level's sunlit and shaded track
     /// land on the target pixels of TASKS fix 1 through that tone map. A key's trim blends with its backdrop mix.
     private static let sunTrim: [String: SIMD3<Float>] = [
-        "summit": [1.00, 1.17, 1.70], "harbor": [1.05, 1.25, 1.43], "timber": [1.58, 1.18, 0.61], "aurora": [1.76, 1.42, 0.77],
+        "summit": [1.00, 1.17, 1.70], "harbor": [1.05, 1.25, 1.43], "timber": [1.74, 1.32, 0.55], "aurora": [2.29, 1.78, 0.85],
     ]
     private static let ambientTrim: [String: SIMD3<Float>] = [
-        "summit": [0.79, 0.77, 0.87], "harbor": [0.68, 0.71, 0.69], "timber": [0.77, 0.74, 0.92], "aurora": [1.43, 1.11, 0.74],
+        "summit": [0.79, 0.77, 0.87], "harbor": [0.68, 0.71, 0.69], "timber": [0.77, 0.74, 0.92], "aurora": [1.50, 1.17, 0.78],
     ]
 
     /// One fixed look for maps that do not change along the ride.
@@ -178,6 +181,7 @@ final class RideAtmosphere {
     private let view: ARView
     private let sun = DirectionalLight()
     private var heading: Double?
+    private var lastTime: Double?
     private var domes: [String: (e: ModelEntity, m: UnlitMaterial)] = [:]
     private var domeOpacity: [String: Float] = [:]      // 1 = the opaque back dome
     private var shells: [(e: ModelEntity, m: UnlitMaterial)] = []
@@ -186,6 +190,7 @@ final class RideAtmosphere {
     private let pipLight = PointLight()
     private var envColor: SIMD3<Float>?
     private var envPending = false
+    private static var environments: [String: Task<EnvironmentResource?, Never>] = [:]
     private var fogColor: SIMD3<Float>?
     private let sortGroup = ModelSortGroup(depthPass: nil)
 
@@ -229,20 +234,24 @@ final class RideAtmosphere {
     /// Every frame: `d` = Pip's course distance, `heading` = the course heading there, `yaw` = the camera's.
     func update(d: Double, heading h: Double, pip: SIMD3<Float>, camera: SIMD3<Float>, yaw: Double, time: Double) {
         let s = look.at(d)
-        // sun: from behind the camera (the course heading, smoothed), over Pip so the shadow map stays sharp around him
-        let hs = heading.map { $0 + remainder(h - $0, 2 * .pi) * 0.04 } ?? h
+        // sun: from behind the camera (the course heading, smoothed over ~0.6 s; a restart snaps), over Pip so the
+        // shadow map stays sharp around him
+        let dt = min(0.1, max(0, time - (lastTime ?? time)))
+        lastTime = time
+        let hs = heading.map { abs(remainder(h - $0, 2 * .pi)) > 0.5 ? h : $0 + remainder(h - $0, 2 * .pi) * (1 - exp(-dt / 0.6)) } ?? h
         heading = hs
-        let from = simd_quatf(angle: Float(-hs), axis: [0, 1, 0]).act(simd_normalize(s.from))
+        // From the chase camera Pip hides a shadow cast straight ahead of him: the sun sits lower and more to the
+        // side than the keys say, and shines stronger so level snow keeps its calibrated brightness.
+        let key = simd_normalize(s.from), slant = simd_normalize(s.from * [1.4, 0.75, 0.67])
+        let from = simd_quatf(angle: Float(-hs), axis: [0, 1, 0]).act(slant)
         sun.look(at: pip, from: pip + from * 20, relativeTo: nil)
         let keep = 1 - s.indoor
-        let sunLin = s.sun * keep
+        let sunLin = s.sun * keep * (key.y / slant.y)
         let peak = max(sunLin.x, sunLin.y, sunLin.z, 0.0001)
         sun.light.color = RideLook.color(sunLin / peak)
         sun.light.intensity = peak * 3.3 * RideLook.luxPerSun
         // ambient: image-based light in the ambient colour, its strength through the exponent
-        let amb = s.ambient * keep
-        let ambPeak = max(amb.x, amb.y, amb.z, 0.0001)
-        let tint = amb / ambPeak
+        let tint = s.ambientTint, ambPeak = s.ambientPeak * keep
         if !envPending, envColor.map({ simd_reduce_max(simd_abs($0 - tint)) > 0.015 }) ?? true {
             envPending = true
             envColor = tint
@@ -364,8 +373,25 @@ final class RideAtmosphere {
         return (e, m)
     }
 
-    /// Image-based light: the ambient colour from above, a little darker from below.
+    /// Starts building the light maps of every map's opening look (Art3D does this at launch), so a ride
+    /// starts in its own light instead of RealityKit's default.
+    static func prewarm() {
+        for dir in ["summit", "harbor", "timber", "aurora", "express"] {
+            let tint = RideLook(dir: dir, still: true).at(0).ambientTint
+            Task { _ = await environment(tint) }
+        }
+    }
+
+    /// Image-based light: the ambient colour from above, a little darker from below. One per colour, kept.
     static func environment(_ tint: SIMD3<Float>) async -> EnvironmentResource? {
+        let key = "\(Int(tint.x * 128))-\(Int(tint.y * 128))-\(Int(tint.z * 128))"
+        if let t = environments[key] { return await t.value }
+        let t = Task { await makeEnvironment(tint) }
+        environments[key] = t
+        return await t.value
+    }
+
+    private static func makeEnvironment(_ tint: SIMD3<Float>) async -> EnvironmentResource? {
         let w = 64, h = 32
         guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
                                   space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }

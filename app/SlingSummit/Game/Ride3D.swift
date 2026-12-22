@@ -20,6 +20,7 @@ import Metal
 @MainActor
 final class Art3D {
     static let shared = Art3D()
+    private init() { RideAtmosphere.prewarm() }
     private var protos: [String: Entity] = [:]
     private var textures: [String: TextureResource] = [:]
     private var clips: [String: Clip] = [:]
