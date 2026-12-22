@@ -200,15 +200,12 @@ enum RideLoops {
     }
     /// 0...1: in over the first 12 m, out over the 8 m after the end. The bubbling before a geyser grows until it blows.
     static func zone(_ z: SoundMap.Zone, d: Double) -> Float {
-<<<<<<< HEAD
         guard d >= z.d0 else { return 0 }
-        let rise = z.loop == "geyser_warn" ? 0.35 + 0.65 * (d - z.d0) / max(1, z.d1 - z.d0) : (d - z.d0) / 12
-        return Float(min(1, max(0, rise)) * min(1, max(0, (z.d1 - d) / 8 + 1))) * decibels(z.gain)
-=======
-        let fadeIn: Double = min(1, max(0, (d - z.d0) / 12))
+        let along: Double = (d - z.d0) / max(1, z.d1 - z.d0)
+        let rise: Double = z.loop == "geyser_warn" ? 0.35 + 0.65 * along : (d - z.d0) / 12
+        let fadeIn: Double = min(1, max(0, rise))
         let fadeOut: Double = min(1, max(0, (z.d1 - d) / 8 + 1))
         return Float(fadeIn * fadeOut) * decibels(z.gain)
->>>>>>> build-a
     }
     static func stretch(_ pull: Double) -> (volume: Float, rate: Float) {
         let p = min(1, max(0, pull))
