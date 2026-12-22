@@ -94,11 +94,8 @@ struct RootView: View {
             }
         }
         .onAppear {
-            Haptic.enabled = store.save.settings.haptics
-            Sound.shared.enabled = store.save.settings.sound
-            Sound.shared.start()
-            PurchaseService.shared.start()
             AppParts.start(store: store)
+            PurchaseService.shared.start()          // after AppParts: purchases go into its store
             // a tap on the free box message; a paused ride is paid by RideView when it closes
             FreeBoxNotifications.onOpen = { if router.route != .splash { router.go(.home) } }
             store.startSession()
@@ -106,8 +103,6 @@ struct RootView: View {
         }
         .task { if store.save.tutorialDone { await AdService.shared.prepare() } }
         .onChange(of: store.save.tutorialDone) { _, done in if done { Task { await AdService.shared.prepare() } } }
-        .onChange(of: store.save.settings.haptics) { _, v in Haptic.enabled = v }
-        .onChange(of: store.save.settings.sound) { _, v in Sound.shared.enabled = v }
     }
 
     @ViewBuilder private var content: some View {
