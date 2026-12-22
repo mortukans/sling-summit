@@ -408,9 +408,11 @@ private struct BoosterChip: View {
                 HStack(spacing: 8) {
                     Image(asset).resizable().scaledToFit().frame(width: 22, height: 22)
                     // with the FREE button there is no room for the name; the icon says which booster it is
+                    // (and no room for ON on an iPhone SE: the count and the frame turn mint instead)
                     Text(free == nil ? "\(name) ×\(count)" : "×\(count)").font(SSFont.display(16)).lineLimit(1).minimumScaleFactor(0.7)
-                    if on { Text("ON").font(SSFont.display(16)).foregroundStyle(SSColor.mint) }
-                    else if count == 0 && free == nil { Image(systemName: "plus").font(.system(size: 13, weight: .black)) }
+                        .foregroundStyle(on && free != nil ? SSColor.mint : .white)
+                    if on && free == nil { Text("ON").font(SSFont.display(16)).foregroundStyle(SSColor.mint) }
+                    else if !on && count == 0 && free == nil { Image(systemName: "plus").font(.system(size: 13, weight: .black)) }
                     Spacer(minLength: 0)
                 }
                 .frame(maxHeight: .infinity).contentShape(Rectangle())
@@ -422,7 +424,7 @@ private struct BoosterChip: View {
                 Button(action: free) {
                     HStack(spacing: 4) {
                         Image("icon.ad").renderingMode(.template).resizable().scaledToFit().frame(width: 18, height: 18)
-                        Text("FREE").font(SSFont.display(15))
+                        Text("FREE").font(SSFont.display(15)).lineLimit(1).fixedSize()
                     }
                     .foregroundStyle(SSColor.ink)
                     .padding(.horizontal, 10).frame(height: 30)
