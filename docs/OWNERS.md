@@ -29,9 +29,9 @@ Paths are under `app/SlingSummit/` unless they start with `app/`.
 - **Save:** views use `GameStore` (`store.map(id)`, `store.change(id) {…}`, `store.buy(_:on:)`, `store.price(_:on:)`,
   `store.currentMap`, `store.freeBox`, `store.coins(forRides:on:)`); code without a store uses `AppParts.saves`.
 - **Videos the player chooses:** only `AppParts.videos` (`isReady`, `play(_:)`). Club members get `true` at once.
-- **Events:** `GameEvents.shared.post(…)`. Whoever makes something happen posts it, once. Nobody calls `Sound` or `Haptic`
+- **Events:** `GameEvents.shared.post(…)`; listeners use `listen { … }` once at app start. Whoever makes something happen posts it, once. Nobody calls `Sound` or `Haptic`
   directly any more: agent 8 plays everything from events. Remove such calls from your own files when you post the event.
-- **Every frame:** `GameEvents.shared.ride` sends a `RideFrame`; `RideController.lastFrame` is the last one.
+- **Every frame:** `GameEvents.shared.listenFrames { … }` gets a `RideFrame`; `RideController.lastFrame` is the last one.
 - **End of a ride:** only `RideController.finishRide()` (and `quitRide()` from Pause), once per ride.
 - **Home gear:** agent 4 calls `HomeDiorama.showGear(map:slingLevel:sledLevel:)` and `playNewLook(_:)`; agent 5 fills them.
 - **Maps 6–8:** `mapExtras(for:)` returns an object with `load(in:)`, `update(_:in:)`, `unload()`.
