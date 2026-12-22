@@ -29,10 +29,6 @@ enum DailyRewards {
     static func ladder(coins: (Double) -> Int) -> [Reward] {
         [.coins(coins(day1Rides)), .gems(5), .rocket(2), .coins(coins(day4Rides)), .gems(10), .magnet(2), .skin("sled.berry")]
     }
-    // old, remove after merge: store.dailyLadder
-    @MainActor static var ladder: [Reward] {
-        (AppParts.saves as? GameStore)?.dailyLadder ?? ladder(coins: { MapSave().coins(forRides: $0) })
-    }
 }
 
 /// A chest the first time each level is finished.
@@ -42,10 +38,6 @@ enum ChestRewards {
     static func contents(forLevel id: String, coins: (Double) -> Int) -> [DailyRewards.Reward] {
         let n = LevelCatalog.shared.level(id)?.index ?? 1
         return [.coins(coins(rides)), .gems(10 * n), .rocket(1)]
-    }
-    // old, remove after merge: store.chest(forLevel:)
-    @MainActor static func contents(forLevel id: String) -> [DailyRewards.Reward] {
-        (AppParts.saves as? GameStore)?.chest(forLevel: id) ?? contents(forLevel: id, coins: { MapSave().coins(forRides: $0) })
     }
 }
 

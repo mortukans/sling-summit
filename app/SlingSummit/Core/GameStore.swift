@@ -81,14 +81,6 @@ final class GameStore: ObservableObject {
         if save.firstSessionStart == nil { save.firstSessionStart = .now }
     }
 
-    // MARK: old, remove after merge: the calls with `on: map` in GameStore+Maps.swift
-
-    func level(_ k: Gear) -> Int { gear(k, on: currentMap) }
-    func cost(_ k: Gear) -> Int { price(k, on: currentMap) ?? 0 }
-    func canBuy(_ k: Gear) -> Bool { canBuy(k, on: currentMap) }
-    @discardableResult
-    func buy(_ k: Gear) -> Bool { buy(k, on: currentMap) }
-
     // MARK: levels
 
     /// The level the Play button starts: the last one played, or the first unfinished open one.

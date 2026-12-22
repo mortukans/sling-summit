@@ -1,7 +1,7 @@
 // GearText.swift
 // Sling Summit — names, icons and texts of the three upgrades. They show the result (how far down the mountain),
 // never physics. Prices come from economy/<map>.json, the steps from GlideMeter.
-// Owner: agent 4 (docs/OWNERS.md). The old prices (cost, maxLevel 40) go away after the merges (agent 1).
+// Owner: agent 4 (docs/OWNERS.md).
 
 import SwiftUI
 import UIKit
@@ -10,18 +10,6 @@ typealias UpgradeKind = Gear
 
 extension Gear: Identifiable {
     var id: String { rawValue }
-
-    static let maxLevel = 40    // old system, see above
-
-    /// Old system, see above. The new price: GameStore.price(_:on:).
-    func cost(from level: Int) -> Int {
-        let (base, growth): (Double, Double) = switch self {
-        case .sling: (160, 1.12)
-        case .sled: (190, 1.12)
-        case .income: (220, 1.18)
-        }
-        return Int((base * pow(growth, Double(level - 1)) / 5).rounded()) * 5
-    }
 
     var title: String { switch self { case .sling: "Sling"; case .sled: "Sled"; case .income: "Income" } }
     var icon: String { switch self { case .sling: "icon.sling"; case .sled: "icon.sled"; case .income: "icon.income" } }

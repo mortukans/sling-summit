@@ -54,20 +54,3 @@ extension SaveData {
     var pipTubeAsset: String { equippedSled().sledKey.map { "pip.tube.\($0)" } ?? "pip.tube" }
     var pipFrontAsset: String { equipped["hat"] == "hat.beanie" ? "pip.beanie" : "pip.front" }
 }
-
-// MARK: - old, remove after merge
-
-/// The old shared coins and upgrades, for files that still use them. They now read and write the map the player is on,
-/// so there is only one kind of coins even before every agent's branch is merged.
-extension SaveData {
-    private var currentMap: String { currentLevel(catalog: .shared).mapID }
-    // old, remove after merge: store.map(id).coins
-    var coins: Int {
-        get { maps[currentMap]?.coins ?? 0 }
-        set { maps[currentMap, default: MapSave()].coins = newValue }
-    }
-    // old, remove after merge: store.map(id).gear
-    var upgrades: [String: Int] { Dictionary(uniqueKeysWithValues: Gear.allCases.map { ($0.rawValue, level($0)) }) }
-    // old, remove after merge: store.gear(_:on:)
-    func level(_ g: Gear) -> Int { maps[currentMap]?.gear[g] ?? 1 }
-}
