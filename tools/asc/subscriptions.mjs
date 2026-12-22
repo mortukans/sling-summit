@@ -17,12 +17,12 @@ const REVIEW_SHOT = path.join(here, '..', '..', 'design-review', 'store', 'revie
 const GROUP = { ref: 'Summit Club', name: 'Summit Club' };
 const PRODUCTS = [
   { productId: 'lv.slingsummit.club.yearly', name: 'Summit Club Yearly', period: 'ONE_YEAR', level: 1, price: '24.99',
-    title: 'Summit Club · Yearly', desc: 'No ads, 2× Free Ride coins, weekly gems, club sleds.', trial: true },
+    title: 'Summit Club · Yearly', desc: 'No ads, bonuses without videos, 50 gems a week.', trial: true },
   { productId: 'lv.slingsummit.club.monthly', name: 'Summit Club Monthly', period: 'ONE_MONTH', level: 2, price: '3.99',
-    title: 'Summit Club · Monthly', desc: 'No ads, 2× Free Ride coins, weekly gems, club sleds.', trial: false },
+    title: 'Summit Club · Monthly', desc: 'No ads, bonuses without videos, 50 gems a week.', trial: false },
 ];
-const REVIEW_NOTE = 'Summit Club removes ads between runs, gives bonus rewards without watching a video, doubles Free Ride coins, ' +
-  'adds 50 gems every week and an exclusive sled each season. Open the app and tap the crown on Home (or Shop > Summit Club) ' +
+const REVIEW_NOTE = 'Summit Club removes ads between runs, gives bonus rewards without watching a video, ' +
+  'and adds 50 gems every week. Open the app and tap the crown on Home (or Shop > Summit Club) ' +
   'to see the paywall. Every level can be finished without paying.';
 
 async function all(p) {

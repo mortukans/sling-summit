@@ -50,7 +50,7 @@ extension RideSimV2 {
             case .hit(let id):                       // the same as an obstacle in objects(_:); in the air it also takes forward speed
                 s.v *= Obstacles.speedKeptOnHit; s.vd *= Obstacles.speedKeptOnHit
                 s.hits += 1; s.wobble = Obstacles.wobble
-                lastHit = id; ev("hit", id: id)
+                hitIds.append(id); ev("hit", id: id)
                 pending.append(.hit(.rock))
             case .takeOff(let id, let forward, let up):
                 takeoff(vd: forward, vy: up, d: s.d, y: s.y + 0.05, kicker: id)

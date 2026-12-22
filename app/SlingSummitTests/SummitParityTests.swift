@@ -27,7 +27,7 @@ final class SummitParityTests: XCTestCase {
         XCTAssertEqual(c.length, 1223.25, accuracy: 0.01)
         XCTAssertEqual(c.data.objects.count, 213)
         XCTAssertEqual(c.data.scenery?.count, 1194)
-        XCTAssertEqual(Level.v2Levels.map(\.id), ["1-11", "1-12", "2-11", "3-11", "4-11"])
+        XCTAssertEqual(Level.v2Levels.map(\.id), ["1-11", "1-12", "2-11", "3-11", "4-11", "5-11", "6-11", "7-11"])
         for m in CourseV2.maps { XCTAssertNotNil(CourseV2.forLevel(m.levelId), m.levelId) }
         // build 12: rebuilt Timber and Aurora, new Express
         let timber = try XCTUnwrap(CourseV2.forLevel("2-11")), aurora = try XCTUnwrap(CourseV2.forLevel("3-11"))

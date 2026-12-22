@@ -35,7 +35,7 @@ extension Ride3DRenderer {
         if camD < 0 {
             base.x += Float(sin(h) * camD); base.z -= Float(cos(h) * camD)
         }
-        let groundUnder = v2.ground(max(0, camD), camX).y
+        let groundUnder = v2.ground(max(0, camD), camX, moved: moved).y
         let camY = max(camYSpring + camUp, groundUnder + 1.5)
         var sx = 0.0, sy = 0.0
         if shake > 0.01 && !reduceMotion { sx = Double.random(in: -1...1) * shake * 0.04; sy = Double.random(in: -1...1) * shake * 0.04 }

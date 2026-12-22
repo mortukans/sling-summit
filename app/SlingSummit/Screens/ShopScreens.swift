@@ -1,5 +1,6 @@
 // ShopScreens.swift
 // Sling Summit — 19 Shop, 20 Wardrobe, 21 Summit Club paywall, 22 Purchase success.
+// Owner: agent 7 (docs/OWNERS.md)
 
 import SwiftUI
 import StoreKit
@@ -19,21 +20,21 @@ struct ShopView: View {
             SceneBackground(name: "bg.home", dim: 0.35, blur: 3)
             VStack(spacing: 8) {
                 HStack(spacing: 8) {
-                    GlassIconButton(asset: "icon.back", label: A11y.back) { router.go(.home) }
+                    GlassIconButton(asset: "icon.back", label: A11y.back) { MenuPost.button(.back); router.go(.home) }
                     Spacer()
-                    CurrencyPill(kind: .coins, value: store.save.coins)
+                    CurrencyPill(kind: .coins, value: store.map(store.currentMap).coins)
                     CurrencyPill(kind: .gems, value: store.save.gems)
                 }
                 .padding(.horizontal, SSMetrics.screenMargin)
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 14) {
                         Text("Shop").font(SSFont.hero).foregroundStyle(.white).titleShadow()
-                        Button { router.show(.paywall) } label: {
+                        Button { MenuPost.button(); router.show(.paywall) } label: {
                             HStack(spacing: 14) {
                                 Image("icon.crown").resizable().frame(width: 52, height: 52)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Summit Club").font(SSFont.display(24))
-                                    Text("No ads, rewards without videos, 50 gems a week").font(SSFont.body(14, relativeTo: .subheadline)).multilineTextAlignment(.leading)
+                                    Text("No ads between runs, bonuses without videos, 50 gems a week").font(SSFont.body(14, relativeTo: .subheadline)).multilineTextAlignment(.leading)
                                 }
                                 Spacer()
                                 Image(systemName: "chevron.right").font(.system(size: 18, weight: .black))
@@ -53,11 +54,11 @@ struct ShopView: View {
                         SectionLabel(text: "Boosters")
                         boosterCard("icon.rocket", "Rocket", "+6 m/s once per run", key: "rocket", price: GemPrices.rocket)
                         boosterCard("icon.magnet", "Magnet", "Pulls coins in for one run", key: "magnet", price: GemPrices.magnet)
-                        coinBundle
+                        if let map = store.coinMap { coinBundle(map) }      // every open map fully upgraded: nothing to spend coins on
                         if !store.save.purchasedNoAds {
                             productCard(icon: "icon.ad", title: "No Ads", text: "Removes ads between runs. Bonus videos stay optional.", id: Products.noAds, tag: nil)
                         }
-                        Button { Task { await restore() } } label: { Text("Restore purchases").underline().font(SSFont.body(16, weight: .black)).frame(maxWidth: .infinity, minHeight: 44) }
+                        Button { MenuPost.button(); Task { await restore() } } label: { Text("Restore purchases").underline().font(SSFont.body(16, weight: .black)).frame(maxWidth: .infinity, minHeight: 44) }
                             .foregroundStyle(.white)
                     }
                     .padding(.horizontal, SSMetrics.screenMargin).padding(.bottom, 24)
@@ -65,14 +66,18 @@ struct ShopView: View {
             }
             .padding(.top, 6)
         }
+        .postsScreen("shop")
+        .task(id: net.online) { if net.online, shop.products.isEmpty { await shop.load() } }
     }
 
     private func price(_ id: String) -> String? { shop.products[id]?.displayPrice }
 
     private func buy(_ id: String) {
+        MenuPost.button()
+        guard busy == nil else { return }
         guard net.online else { router.show(.offline("Shop")); return }
         guard shop.products[id] != nil else {
-            router.show(.error(ErrorInfo(title: "Not on sale yet", message: "In-app purchases open when Sling Summit is on the App Store. You were not charged.", retryTitle: "Close", actionTitle: "OK")))
+            router.show(.error(ErrorInfo(title: "Shop not ready", message: "The App Store hasn't answered yet. Try again in a moment. You were not charged.", retryTitle: "Close", actionTitle: "OK")))
             return
         }
         busy = id
@@ -81,27 +86,19 @@ struct ShopView: View {
             busy = nil
             switch r {
             case .success:
-                grant(id)
+                // the items are already in the save (PurchaseService)
+                GameEvents.shared.post(.purchase)
                 router.show(.purchaseSuccess(id))
-            case .failed(let m):
-                router.show(.error(ErrorInfo(title: "Purchase didn't go through", message: "\(m) You were not charged.", retryTitle: "Close", actionTitle: "OK")))
-            default: break
+            case .failed(let m): router.show(.error(.purchaseFailed(m)))
+            case .pending: router.show(.error(.purchasePending))
+            case .cancelled: break
             }
         }
-    }
-
-    private func grant(_ id: String) {
-        if let p = Products.gemPacks.first(where: { $0.id == id }) { store.save.gems += p.gems }
-        if id == Products.starterPack { store.save.purchasedStarter = true; store.save.gems += 300; store.save.ownedSkins.insert("sled.mint"); store.save.boosters["rocket", default: 0] += 3 }
-        if id == Products.noAds { store.save.purchasedNoAds = true }
     }
 
     private func restore() async {
         guard net.online else { router.show(.offline("Restore")); return }
         _ = await shop.restore()
-        if shop.entitlements.contains(Products.starterPack) { store.save.purchasedStarter = true; store.save.ownedSkins.insert("sled.mint") }
-        if shop.entitlements.contains(Products.noAds) { store.save.purchasedNoAds = true }
-        store.save.clubActive = shop.clubActive
     }
 
     private func productCard(icon: String, title: String, text: String, id: String, tag: String?) -> some View {
@@ -152,7 +149,8 @@ struct ShopView: View {
                 }
                 Spacer(minLength: 0)
                 Button {
-                    if store.spendGems(price) { store.save.boosters[key, default: 0] += 1; Haptic.success() }
+                    MenuPost.button()
+                    if store.spendGems(price) { store.save.boosters[key, default: 0] += 1; GameEvents.shared.post(.purchase) }
                     else { router.show(.error(ErrorInfo(title: "Not enough gems", message: "You need \(price) gems. Gems come from daily rewards, chests and the shop.", retryTitle: "Close", actionTitle: "OK"))) }
                 } label: { GemAmount(value: price, size: 16) }
                     .buttonStyle(GemButtonStyle(style: .violet, size: .small))
@@ -161,19 +159,21 @@ struct ShopView: View {
         }
     }
 
-    private var coinBundle: some View {
-        let opened = max(1, store.catalog.levels.filter { store.unlocked($0.id) }.count)
-        let coins = 1200 * opened
+    /// Coins for the map the player is on (a fully upgraded one passes them on, like the free box), counted in its own rides.
+    private func coinBundle(_ map: String) -> some View {
+        let coins = store.coins(forRides: Products.coinBundleRides, on: map)
         return GlassPanel(radius: 18) {
             HStack(spacing: 12) {
                 Image("icon.coin").resizable().frame(width: 40, height: 40)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("\(coins.formatted()) coins").font(SSFont.display(20))
-                    Text("Scales with the levels you have opened").font(SSFont.body(12, relativeTo: .caption)).foregroundStyle(SSColor.textSecondary)
+                    Text(store.worth(coins: coins)).font(SSFont.body(12, relativeTo: .caption)).foregroundStyle(SSColor.textSecondary)
+                        .lineLimit(2).minimumScaleFactor(0.85)
                 }
                 Spacer(minLength: 0)
                 Button {
-                    if store.spendGems(GemPrices.coinBundle) { store.save.coins += coins; Haptic.success() }
+                    MenuPost.button()
+                    if store.spendGems(GemPrices.coinBundle) { store.change(map) { $0.coins += coins }; GameEvents.shared.post(.purchase) }
                     else { router.show(.error(ErrorInfo(title: "Not enough gems", message: "You need \(GemPrices.coinBundle) gems.", retryTitle: "Close", actionTitle: "OK"))) }
                 } label: { GemAmount(value: GemPrices.coinBundle, size: 16) }
                     .buttonStyle(GemButtonStyle(style: .violet, size: .small))
@@ -200,10 +200,10 @@ struct WardrobeView: View {
                 sky
                 VStack(spacing: 10) {
                     HStack(spacing: 12) {
-                        GlassIconButton(asset: "icon.back", label: A11y.back) { router.go(.home) }
+                        GlassIconButton(asset: "icon.back", label: A11y.back) { MenuPost.button(.back); router.go(.home) }
                         Text("Wardrobe").font(SSFont.title).foregroundStyle(.white).titleShadow().lineLimit(1).minimumScaleFactor(0.7)
                         Spacer(minLength: 8)
-                        CurrencyPill(kind: .gems, value: store.save.gems) { router.go(.shop) }
+                        CurrencyPill(kind: .gems, value: store.save.gems) { MenuPost.button(); router.go(.shop) }
                     }
                     .padding(.horizontal, SSMetrics.screenMargin)
                     preview(sel).frame(height: compact ? 160 : g.size.height * 0.29)
@@ -215,11 +215,17 @@ struct WardrobeView: View {
                         .padding(.horizontal, SSMetrics.screenMargin).padding(.top, 8)
                         Text("SKINS ONLY CHANGE LOOKS, NEVER SPEED.").font(SSFont.caption).tracking(1).foregroundStyle(.white.opacity(0.8)).padding(.top, 12)
                         if slot == .hat || slot == .scarf { Text("More hats and scarves are on the way.").font(SSFont.body(13, relativeTo: .footnote)).foregroundStyle(.white.opacity(0.7)).padding(.top, 2) }
+                        Color.clear.frame(height: 96)            // the last row scrolls clear of the button
                     }
                     .safeAreaInset(edge: .bottom, spacing: 0) {
                         action(sel)
-                            .padding(.horizontal, SSMetrics.screenMargin).padding(.top, 18).padding(.bottom, 6)
-                            .background(LinearGradient(colors: [SSColor.ink.opacity(0), SSColor.ink.opacity(0.92)], startPoint: .top, endPoint: .center).ignoresSafeArea())
+                            .padding(.horizontal, SSMetrics.screenMargin).padding(.top, 10).padding(.bottom, 6)
+                            .background(SSColor.ink.ignoresSafeArea(edges: .bottom))
+                            // the cards fade out over 40 pt before they reach the button
+                            .overlay(alignment: .top) {
+                                LinearGradient(colors: [SSColor.ink.opacity(0), SSColor.ink], startPoint: .top, endPoint: .bottom)
+                                    .frame(height: 40).offset(y: -40).allowsHitTesting(false)
+                            }
                     }
                 }
                 .padding(.top, 6)
@@ -228,6 +234,7 @@ struct WardrobeView: View {
         .onChange(of: stageLook, initial: true) { stage.show(rider: previewed(.rider).riderKey, sled: previewed(.sled).sledKey ?? "classic") }
         .onAppear { stage.resume() }
         .onDisappear { stage.stop() }
+        .postsScreen("wardrobe")
     }
 
     private func worn(_ slot: Skin.Slot) -> Skin { Skin.all.first { $0.slot == slot && store.isEquipped($0) } ?? Skin.all[0] }
@@ -272,7 +279,7 @@ struct WardrobeView: View {
         HStack(spacing: 0) {
             ForEach(Skin.Slot.allCases, id: \.self) { s in
                 let on = slot == s
-                Button { withAnimation(.snappy(duration: 0.25)) { slot = s } } label: {
+                Button { MenuPost.button(); withAnimation(.snappy(duration: 0.25)) { slot = s } } label: {
                     HStack(spacing: 8) {
                         Image(s == .rider ? "icon.riders" : s == .hat ? "icon.hat" : s == .scarf ? "icon.scarf" : "icon.sled").resizable().scaledToFit().frame(width: 28, height: 28)
                         if on { Text(s.title).font(SSFont.display(20)).foregroundStyle(SSColor.ink).lineLimit(1).fixedSize() }
@@ -297,7 +304,7 @@ struct WardrobeView: View {
     /// Tap = preview. Buying and wearing happen on the one button at the bottom.
     private func card(_ s: Skin, selected: Bool) -> some View {
         let owned = store.owns(s), on = store.isEquipped(s)
-        return Button { picked[slot] = s.id; Haptic.tap() } label: {
+        return Button { picked[slot] = s.id; MenuPost.button() } label: {
             VStack(spacing: 2) {
                 Image(s.asset).resizable().scaledToFit().frame(height: 76)
                 Text(s.name).font(SSFont.display(19)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 4)
@@ -344,13 +351,13 @@ struct WardrobeView: View {
                 }
                 .buttonStyle(GemButtonStyle(style: .glass, size: .large)).disabled(true)
             } else if store.owns(s) {
-                Button { store.equip(s); Haptic.success() } label: { Text("\(s.slot == .rider || s.slot == .sled ? "RIDE" : "WEAR") \(name)").frame(maxWidth: .infinity) }
+                Button { store.equip(s); GameEvents.shared.post(.wear) } label: { Text("\(s.slot == .rider || s.slot == .sled ? "RIDE" : "WEAR") \(name)").frame(maxWidth: .infinity) }
                     .buttonStyle(GemButtonStyle(style: .primary, size: .large))
             } else {
                 switch s.source {
                 case .gems(let p):
                     Button {
-                        if store.buySkin(s) { store.equip(s); Haptic.success() }
+                        if store.buySkin(s) { store.equip(s); GameEvents.shared.post(.purchase) }
                         else { router.show(.error(ErrorInfo(title: "Not enough gems", message: "You need \(p) gems for \(s.name).", retryTitle: "Close", actionTitle: "OK"))) }
                     } label: {
                         HStack(spacing: 14) { Text("GET \(name)"); GemAmount(value: p, size: 26) }.frame(maxWidth: .infinity)
@@ -360,7 +367,7 @@ struct WardrobeView: View {
                     Button {} label: { Text("DAILY REWARD, DAY \(d)").frame(maxWidth: .infinity) }
                         .buttonStyle(GemButtonStyle(style: .glass, size: .large)).disabled(true)
                 case .starterPack:
-                    Button { router.go(.shop) } label: { Text("IN THE STARTER PACK").frame(maxWidth: .infinity) }
+                    Button { MenuPost.button(); router.go(.shop) } label: { Text("IN THE STARTER PACK").frame(maxWidth: .infinity) }
                         .buttonStyle(GemButtonStyle(style: .blue, size: .large))
                 case .default:
                     EmptyView()
@@ -380,15 +387,13 @@ struct PaywallView: View {
     @ObservedObject private var net = NetworkMonitor.shared
     @State private var yearly = true
     @State private var trialEligible = true
+    @State private var busy = false
     @Environment(\.openURL) private var openURL
     var body: some View {
         GeometryReader { g in
             let compact = g.size.height < SSMetrics.compactHeight
             ZStack(alignment: .topTrailing) {
-                SceneBackground(name: "bg.aurora")
-                // night falls over the art's bright peaks so the perks stay readable
-                LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: SSColor.ink.opacity(0.75), location: 0.5)], startPoint: .top, endPoint: .bottom)
-                    .ignoresSafeArea().accessibilityHidden(true)
+                AuroraBackdrop(quietFrom: 0.22)
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 12) {
                         Image("rider.pip").resizable().scaledToFit()
@@ -404,9 +409,8 @@ struct PaywallView: View {
                         .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
                         VStack(alignment: .leading, spacing: compact ? 8 : 12) {
                             perk("icon.ad", "No ads between runs")
-                            perk("icon.rocket", "Bonus rewards without videos")
+                            perk("icon.freebox", "DOUBLE IT, extra free boxes and other bonuses without videos")
                             perk("icon.gem", "50 gems every week")
-                            perk("icon.sled", "An exclusive sled every season")
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Spacer(minLength: 4)
@@ -416,12 +420,13 @@ struct PaywallView: View {
                         Button { subscribe() } label: { Text(yearly && trial != nil ? "START FREE TRIAL" : "SUBSCRIBE").frame(maxWidth: .infinity) }
                             .buttonStyle(GemButtonStyle(style: .primary, size: .large))
                             .accessibilityIdentifier("paywall.subscribe")
+                            .disabled(busy)
                         Text(terms).font(SSFont.body(13, relativeTo: .footnote)).foregroundStyle(SSColor.textSecondary).multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 20) {
-                            Button("Restore") { Task { _ = await shop.restore(); store.save.clubActive = shop.clubActive } }
-                            Button("Terms of Use") { openURL(LegalLinks.terms) }
-                            Button("Privacy Policy") { openURL(LegalLinks.privacy) }
+                            Button("Restore") { MenuPost.button(); Task { _ = await shop.restore() } }
+                            Button("Terms of Use") { MenuPost.button(); openURL(LegalLinks.terms) }
+                            Button("Privacy Policy") { MenuPost.button(); openURL(LegalLinks.privacy) }
                         }
                         .font(SSFont.body(14, weight: .black)).underline().foregroundStyle(.white)
                         .frame(minHeight: 44)
@@ -429,11 +434,13 @@ struct PaywallView: View {
                     .padding(.horizontal, SSMetrics.screenMargin).padding(.bottom, 4)
                     .frame(minHeight: g.size.height)
                 }
-                GlassIconButton(asset: "icon.close", label: A11y.close) { router.dismiss() }
+                GlassIconButton(asset: "icon.close", label: A11y.close) { MenuPost.button(.back); router.dismiss() }
                     .padding(.trailing, SSMetrics.screenMargin).padding(.top, 6)
             }
         }
         .background(SSColor.ink.ignoresSafeArea())
+        .postsCard()
+        .task(id: net.online) { if net.online, shop.products.isEmpty { await shop.load() } }
         .task(id: shop.products[Products.clubYearly]?.id) {
             if let s = shop.products[Products.clubYearly]?.subscription { trialEligible = await s.isEligibleForIntroOffer }
         }
@@ -477,14 +484,14 @@ struct PaywallView: View {
     private func perk(_ icon: String, _ t: String) -> some View {
         HStack(spacing: 16) {
             Image(icon).resizable().scaledToFit().frame(width: 28, height: 28)
-            Text(t).font(SSFont.body(17, weight: .black)).foregroundStyle(.white)
+            Text(t).font(SSFont.body(17, weight: .black)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
         }
     }
 
     /// The billed price is the largest number on each plan; the monthly equivalent stays in the small line.
     private func plan(_ isYearly: Bool, _ title: String, detail: String, price: String?, per: String, badge: String?) -> some View {
         let sel = yearly == isYearly
-        return Button { yearly = isYearly } label: {
+        return Button { MenuPost.button(); yearly = isYearly } label: {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(SSFont.display(22))
@@ -510,15 +517,58 @@ struct PaywallView: View {
     }
 
     private func subscribe() {
+        MenuPost.button()
+        guard !busy else { return }
         guard net.online else { router.show(.offline("Summit Club")); return }
         let id = yearly ? Products.clubYearly : Products.clubMonthly
         guard shop.products[id] != nil else {
-            router.show(.error(ErrorInfo(title: "Not on sale yet", message: "Summit Club opens when Sling Summit is on the App Store. You were not charged.", retryTitle: "Close", actionTitle: "OK")))
+            router.show(.error(ErrorInfo(title: "Shop not ready", message: "The App Store hasn't answered yet. Try again in a moment. You were not charged.", retryTitle: "Close", actionTitle: "OK")))
             return
         }
+        busy = true
         Task {
-            if case .success = await shop.buy(id) { store.save.clubActive = true; router.show(.purchaseSuccess(id)) }
+            let r = await shop.buy(id)
+            busy = false
+            switch r {
+            case .success:
+                GameEvents.shared.post(.purchase)
+                router.show(.purchaseSuccess(id))
+            case .failed(let m): router.show(.error(.purchaseFailed(m)))
+            case .pending: router.show(.error(.purchasePending))
+            case .cancelled: break
+            }
         }
+    }
+}
+
+extension ErrorInfo {
+    static func purchaseFailed(_ message: String) -> ErrorInfo {
+        ErrorInfo(title: "Purchase didn't go through", message: message, retryTitle: "Close", actionTitle: "OK")
+    }
+    /// Ask to Buy, or the bank wants another step: the items arrive through `Transaction.updates`.
+    static let purchasePending = ErrorInfo(title: "Waiting for approval", message: "Your items arrive by themselves once the purchase is approved.", retryTitle: "Close", actionTitle: "OK")
+}
+
+/// The aurora art (1179 × 2556) ends in a hard edge at half its height. Its last 80 pt fade into the background colour, and
+/// from `quietFrom` (share of the screen height) down it drops to 35 % so the text in front stays readable.
+struct AuroraBackdrop: View {
+    var quietFrom: CGFloat? = nil
+    var body: some View {
+        GeometryReader { g in
+            let h = max(1, g.size.height)
+            let edge = min(1, max(g.size.width * 2556 / 1179, h) / 2 / h)
+            let fade = edge - 80 / h
+            let quiet: [Gradient.Stop] = quietFrom.map { from in
+                [.init(color: .black, location: from), .init(color: .black.opacity(0.35), location: min(fade, from + 0.08))]
+            } ?? []
+            let end: [Gradient.Stop] = [.init(color: .black.opacity(quietFrom == nil ? 1 : 0.35), location: fade),
+                                        .init(color: .black.opacity(0), location: edge)]
+            SceneBackground(name: "bg.aurora")
+                .mask(LinearGradient(stops: quiet + end, startPoint: .top, endPoint: .bottom))
+        }
+        .background(SSColor.ink)
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
     }
 }
 
@@ -537,7 +587,7 @@ struct PurchaseSuccessView: View {
         let club = productId.contains("club")
         GeometryReader { g in
             ZStack {
-                SceneBackground(name: "bg.aurora")
+                AuroraBackdrop()
                 Sunburst().frame(width: g.size.width * 1.6, height: g.size.width * 1.6).position(x: g.size.width / 2, y: g.size.height * 0.3)
                 Confetti().ignoresSafeArea()
                 VStack(spacing: 14) {
@@ -547,9 +597,9 @@ struct PurchaseSuccessView: View {
                         VStack(spacing: 0) {
                             if club {
                                 ResultRow(icon: "icon.crown", label: "Summit Club", text: "Active"); Hairline()
-                                ResultRow(icon: "icon.gem", label: "Weekly gems", text: "+50"); Hairline()
+                                ResultRow(icon: "icon.gem", label: "Gems every week", text: "50"); Hairline()
                                 ResultRow(icon: "icon.ad", label: "Ads between runs", text: "Off"); Hairline()
-                                ResultRow(icon: "icon.sled", label: "Season sled", text: "Unlocked")
+                                ResultRow(icon: "icon.freebox", label: "Bonuses", text: "No videos")
                             } else {
                                 ResultRow(icon: "icon.check.mint", label: productTitle, text: "Added")
                             }
@@ -557,18 +607,19 @@ struct PurchaseSuccessView: View {
                     }
                     if club { Text("You can cancel any time in your Apple Account settings.").font(SSFont.body(14, relativeTo: .footnote)).foregroundStyle(.white).multilineTextAlignment(.center) }
                     Spacer()
-                    Button { router.dismiss() } label: { Text("LET'S RIDE").frame(maxWidth: .infinity) }
+                    Button { MenuPost.button(); router.dismiss() } label: { Text("LET'S RIDE").frame(maxWidth: .infinity) }
                         .buttonStyle(GemButtonStyle(style: .primary, size: .large))
                 }
                 .padding(.horizontal, SSMetrics.screenMargin).padding(.bottom, 16)
             }
         }
         .background(SSColor.ink.ignoresSafeArea())
+        .postsCard()
     }
     private var productTitle: String {
         if productId == Products.starterPack { return "Starter Pack" }
         if productId == Products.noAds { return "No Ads" }
-        if let p = Products.gemPacks.first(where: { $0.id == productId }) { return "\(p.gems) gems" }
+        if let p = Products.gemPacks.first(where: { $0.id == productId }) { return "\(p.gems.formatted()) gems" }
         return "Purchase"
     }
 }

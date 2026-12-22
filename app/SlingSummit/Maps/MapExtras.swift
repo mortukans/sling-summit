@@ -19,6 +19,7 @@ protocol MapExtras: AnyObject {
 @MainActor
 func mapExtras(for mapID: String) -> MapExtras? {
     switch mapID {
+    case "clockwork": ClockworkExtras()
     default: nil
     }
 }

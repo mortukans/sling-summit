@@ -203,6 +203,7 @@ final class MapStreamer {
         if let u = Bundle.main.url(forResource: "\(dir)_start_apron", withExtension: "usdz", subdirectory: "Art3D/\(dir)"),
            let e = try? Entity.load(contentsOf: u) {
             textures.share(e, dir: dir)
+            SnowLook.apply(to: e, dir: dir)
             parent.addChild(e)
             apron = e
         }
@@ -275,6 +276,7 @@ final class MapStreamer {
     private func prepared(_ e: Entity) -> Live {
         let used = textures.keys(in: e, dir: dir)
         textures.share(e, dir: dir)
+        SnowLook.apply(to: e, dir: dir)
         // tunnels and buildings are authored double-sided: never see the sky through a wall from inside
         RideModels.forEach(e) { m in
             guard m.name.hasPrefix("structures") || (dir == "stormridge" && m.name == "props"), var model = m.model else { return }
@@ -285,8 +287,6 @@ final class MapStreamer {
             }
             m.model = model
         }
-        // >>> Agent 6: the snow rule for roofs, pillars and floes (#D3E2F7) goes here, one call. `e` = the loaded
-        // >>> chunk, `dir` = the map id. It runs once per loaded chunk, before the chunk is shown.
         return Live(entity: e, textures: used)
     }
 

@@ -123,6 +123,7 @@ final class Ride3DRenderer {
         setupBackdrop()
         setupEffects()
         setupMapV2()
+        guard map?.isEmpty == false else { return nil }        // no map files: RideView shows MapMissingCard
         extras = mapExtras(for: v2.artDir)
         extras?.load(in: self)
 
@@ -180,6 +181,9 @@ final class Ride3DRenderer {
 
 extension Ride3DRenderer {
     static let v2Ahead = 160.0, v2Behind = 30.0
+
+    /// Metres sideways of the sliding platforms now (levels 6–8).
+    var moved: [String: Double] { controller?.simV2?.moved ?? [:] }
 
     /// The map chunks (100 m of d each) sit at the world origin; only those near Pip are loaded (RideLook.swift).
     func setupMapV2() {

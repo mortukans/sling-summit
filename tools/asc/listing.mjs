@@ -30,7 +30,7 @@ Spend the coins from every run on a stronger sling, a faster sled and bigger coi
 RIDERS AND SLEDS
 Ride as Pip or one of his friends, from the husky to the mountain goat, on tubes, discs and toboggans up to the Golden Saucer.
 
-Every mountain can be finished without paying. The game is free with ads: a full-screen ad after every third run, and optional videos for bonus rewards. Optional purchases: gem packs, No Ads (removes the ads between runs), a one-time Starter Pack, and the Summit Club subscription (no ads between runs, bonus rewards without videos, 50 gems a week and a club sled each season). Summit Club renews automatically, yearly (with a 3-day free trial) or monthly, until you cancel in your Apple Account settings at least 24 hours before renewal.
+Every mountain can be finished without paying. The game is free with ads: a full-screen ad between some runs, and optional videos for bonus rewards. Optional purchases: gem packs, No Ads (removes the ads between runs), a one-time Starter Pack, and the Summit Club subscription (no ads between runs, bonus rewards without videos, 50 gems a week). Summit Club renews automatically, yearly (with a 3-day free trial) or monthly, until you cancel in your Apple Account settings at least 24 hours before renewal.
 
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: ${SITE}/privacy.html`;
@@ -39,7 +39,7 @@ const REVIEW_NOTES = `Sling Summit is a one-thumb slingshot sled game. No accoun
 
 Main flow: first launch plays a short tutorial ride (pull back the sling, let go in the green zone, then slide a thumb left/right to steer). On long jumps, drag up or down to flip; let go to land upright. After that, Home → PLAY opens the Levels screen → pick a level → pull and release the sling.
 
-Ads: Google AdMob. A full-screen ad shows when leaving the results of every 3rd run, and optional rewarded videos give bonus rewards (Triple it, Second Push, free Rocket, daily ×2). In the EEA/UK/CH Google's consent form appears after the tutorial; Settings → Ad privacy choices changes it. The app does not use the advertising identifier and shows no tracking prompt.
+Ads: Google AdMob. After level 1 is finished, a full-screen ad can show between some runs, and optional rewarded videos give bonus rewards (Double it, free Rocket, daily ×2). In the EEA/UK/CH Google's consent form appears after the tutorial; Settings → Ad privacy choices changes it. The app does not use the advertising identifier and shows no tracking prompt.
 
 Purchases: Home → Shop (gem packs, Starter Pack lv.slingsummit.starter, No Ads lv.slingsummit.noads). Summit Club subscription (lv.slingsummit.club.yearly with a 3-day free trial, lv.slingsummit.club.monthly): tap the crown on Home. Restore Purchases is in Settings and on the paywall.`;
 

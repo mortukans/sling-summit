@@ -8,6 +8,17 @@ import Combine
 import UIKit
 import Metal
 
+extension CourseV2 {
+    /// The height of the surface under a pad. The course file gives neighbouring pads one height for the whole row
+    /// (Timber: the pad at 1,004.5 m lies 0.7 m above the slope, right through Pip), so pads are laid on the ground here.
+    /// Only the picture: the ride's own rule still uses the file.
+    func padHeight(_ d: Double, _ x: Double, file y: Double) -> Double {
+        let g = ground(d, x, below: y + 0.6)
+        let top = g.y + (g.p == nil ? vis(d, x) : 0)
+        return abs(top - y) < 1.2 ? top : y
+    }
+}
+
 extension Ride3DRenderer {
     func setOpacity(_ e: Entity, _ o: Float) {
         if o >= 0.995 {
@@ -55,6 +66,7 @@ extension Ride3DRenderer {
             let wide = (o.width ?? 3) > 6.5
             guard let m = Art3D.shared.instance("summit/objects", wide ? "obj_kickerWide" : "obj_kicker") else { return nil }
             m.scale = [Float((o.width ?? 3) / (wide ? 12 : 3)), Float(o.lipHeight ?? 1), Float((o.rampLength ?? 4) / 4)]
+            SnowLook.applyRamp(to: m)
             holder.addChild(m)
             return holder
         }
@@ -98,7 +110,11 @@ extension Ride3DRenderer {
                 if !reduceMotion { rot = rot * simd_quatf(angle: Float(sin(t * 1.4 + o.d) * 0.5), axis: [0, 1, 0]) }
             case "boostPad", "crystalPad":
                 d = o.d + 1.5
-                rot = rot * simd_quatf(angle: Float(atan(slopeV2(v2, d, o.x, o.y))), axis: [1, 0, 0])
+                y = v2.padHeight(d, o.x, file: o.y)
+                rot = rot * simd_quatf(angle: Float(atan(slopeV2(v2, d, o.x, y))), axis: [1, 0, 0])
+                if v2.platformAt(d, o.x, below: y + 0.1) == nil {      // tilted with the snow in banked turns
+                    rot = rot * simd_quatf(angle: Float(v2.wallAngle(d, o.x) - v2.bank(d)), axis: [0, 0, 1])
+                }
             case "kicker":
                 if ownKicker(v2) {
                     rot = rot * simd_quatf(angle: Float(atan(slopeV2(v2, d, o.x, y))), axis: [1, 0, 0])
