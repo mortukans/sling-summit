@@ -6,7 +6,7 @@
 import SwiftUI
 
 struct RideMechanicsOverlay: View {
-    let c: RideController
+    @ObservedObject var c: RideController      // re-evaluated on phase changes; the timeline does the rest
 
     var body: some View {
         if c.phase == .riding, let v2 = c.courseV2, !v2.wheels.isEmpty || v2.trainMeets != nil {
