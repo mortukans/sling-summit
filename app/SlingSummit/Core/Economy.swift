@@ -79,7 +79,7 @@ struct Skin: Identifiable, Hashable {
         .init(id: "sled.crystal", slot: .sled, name: "Crystal Disc", rarity: .epic, source: .gems(400), asset: "sled.crystal", sledKey: "crystal"),
         .init(id: "sled.golden", slot: .sled, name: "Golden Saucer", rarity: .legendary, source: .gems(900), asset: "sled.golden", sledKey: "golden"),
         .init(id: "sled.oak", slot: .sled, name: "Oak Toboggan", rarity: .common, source: .gems(50), asset: "sled.oak", sledKey: "oak"),
-        .init(id: "rider.pip", slot: .rider, name: "Pip", rarity: .common, source: .default, asset: "pip.front"),
+        .init(id: "rider.pip", slot: .rider, name: "Pip", rarity: .common, source: .default, asset: "rider.pip"),
         .init(id: "rider.husky", slot: .rider, name: "Husky", rarity: .rare, source: .gems(150), asset: "rider.husky", riderKey: "husky"),
         .init(id: "rider.fox", slot: .rider, name: "Fox", rarity: .rare, source: .gems(200), asset: "rider.fox", riderKey: "fox"),
         .init(id: "rider.owl", slot: .rider, name: "Snowy Owl", rarity: .epic, source: .gems(350), asset: "rider.owl", riderKey: "owl"),
