@@ -21,6 +21,7 @@ enum GameSound {
         let e = SoundEngine(library: library, folder: folder)
         let d = SoundDirector(library: library, player: e, clock: { ProcessInfo.processInfo.systemUptime })
         d.currentMap = { [weak store] in store?.currentMap ?? "summit" }
+        d.hazardSpots = { map in CourseV2.maps.first { $0.dir == map }.flatMap { CourseV2.forLevel($0.levelId) }?.data.hazards ?? [] }
         e.onTick = { [weak d] dt in d?.tick(dt: dt) }
         e.onReset = { [weak d] in d?.restore() }
         e.onOtherAudio = { [weak d] on in d?.otherAudio(on) }
@@ -29,7 +30,7 @@ enum GameSound {
             d.onStart = { NSLog("SOUND %.2f s %@", ProcessInfo.processInfo.systemUptime - t0, $0) }
         }
         engine = e
-        ClockworkExtras.musicBeat = { [weak e] in e?.beat }
+        ClockworkExtras.musicBeat = { [weak e] in e?.beat(of: "clockwork") }
         director = d
         // the switches in Settings and Pause work at once
         settings = store.$save.map(\.settings).removeDuplicates().sink { [weak d] s in

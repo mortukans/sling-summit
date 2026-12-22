@@ -122,6 +122,7 @@ final class LoopReader: @unchecked Sendable {
     var target: Float = 0, level: Float = 0, fade = 1.0          // fade: seconds from 0 to 1
     var reader: LoopReader?, busy = false, token = 0
     var from = 0.0, position = 0.0, startedAt = 0.0              // seconds in the loop, host seconds
+    var waits = false                                            // ready, starts on a beat as soon as the music runs
     var scheduled = 0.0                                          // seconds handed to the players since the start
     init(files: Int) { players = (0..<files).map { _ in AVAudioPlayerNode() } }
 }
@@ -187,7 +188,7 @@ final class LoopReader: @unchecked Sendable {
     private var graph: AudioGraph
     private var buffers: [String: SoundBuffer] = [:], loading = Set<String>(), wanted = Set<String>()
     private var waiting: [String: (gain: Float, pan: Float, time: Double)] = [:]
-    private var holds = Set<SoundHold>(), sessionReady = false, sessionTask = 0, nextTry = 0.0, failed = false
+    private var holds = Set<SoundHold>(), sessionReady = false, sessionTask = 0, nextTry = 0.0, failed = false, latency = 0.0
     private var master: Float = 1, base: Float = 1, lift: Float = 0
     private var link: CADisplayLink?, lastTick = 0.0, offlineTime = 0.0
     private var watching = Set<AnyCancellable>()
@@ -251,6 +252,7 @@ final class LoopReader: @unchecked Sendable {
         }
         guard running else { return }
         failed = false
+        latency = offline ? 0 : AVAudioSession.sharedInstance().outputLatency
         // Players forget everything when the engine stops: start all of them again, music where it was.
         for v in graph.voices { v.player.stop(); v.endsAt = 0; v.player.play() }
         for l in graph.loops where !l.name.isEmpty { startLoop(l) }
@@ -335,6 +337,7 @@ final class LoopReader: @unchecked Sendable {
             let step = Float(dt / max(0.01, s.fade))
             s.level = s.target > s.level ? min(s.target, s.level + step) : max(s.target, s.level - step)
             if s.target == 0, s.level == 0 { end(s); continue }
+            if s.waits, !musicOpens { s.waits = false; run(s) }
             feed(s)
         }
         for b in graph.beds { for p in b.players { p.volume = b.level } }
@@ -482,6 +485,7 @@ final class LoopReader: @unchecked Sendable {
         s.players.forEach { $0.stop() }
         s.reader = nil
         s.busy = false
+        s.waits = false
         s.name = ""
         s.urls = []
     }
@@ -491,6 +495,8 @@ final class LoopReader: @unchecked Sendable {
         s.players.forEach { $0.stop() }
         s.reader = nil
         s.scheduled = 0
+        s.startedAt = 0
+        s.waits = false
         s.from = seconds
         guard running else { s.busy = false; return }
         s.busy = true
@@ -507,11 +513,18 @@ final class LoopReader: @unchecked Sendable {
         guard running, let reader, let first else { return }
         s.reader = reader
         schedule(s, first)
+        s.waits = SoundDirector.ticking.contains(s.name) && musicOpens        // tick() starts it then
+        if !s.waits { run(s) }
+    }
+    /// The music has been asked for and starts in a moment.
+    private var musicOpens: Bool { !offline && graph.decks.contains { $0.target > 0 && $0.busy && $0.startedAt == 0 } }
+    private func run(_ s: StreamChannel) {
+        guard running else { return }
         // both layers at exactly the same moment
         let onBeat = SoundDirector.ticking.contains(s.name) ? nextBeat() : nil
         let when = offline ? nil : onBeat ?? AVAudioTime(hostTime: AVAudioTime.hostTime(forSeconds: hostNow + 0.05))
         s.startedAt = when.map { AVAudioTime.seconds(forHostTime: $0.hostTime) } ?? 0
-        for (p, _) in zip(s.players, first) { p.play(at: when) }
+        for p in s.players.prefix(s.urls.count) { p.play(at: when) }
     }
     private func schedule(_ s: StreamChannel, _ part: [SoundBuffer]) {
         for (p, b) in zip(s.players, part) { p.scheduleBuffer(b.pcm, at: nil, options: []) }
@@ -541,10 +554,11 @@ final class LoopReader: @unchecked Sendable {
     }
 
     private var hostNow: Double { AVAudioTime.seconds(forHostTime: mach_absolute_time()) }
-    /// Beats of the running music so far, nil without music.
-    var beat: Double? {
-        guard !offline, let m = graph.decks.first(where: { $0.target > 0 && $0.startedAt > 0 }), let bpm = m.reader?.bpm, bpm > 0 else { return nil }
-        return (m.from + hostNow - m.startedAt) * bpm / 60
+    /// Beats of this track that the player has heard so far, nil while it doesn't play. Headphones without a cable are late: `latency`.
+    func beat(of track: String) -> Double? {
+        guard running, !offline, let m = graph.decks.first(where: { $0.name == track && $0.target > 0 && $0.startedAt > 0 }),
+              let bpm = m.reader?.bpm, bpm > 0 else { return nil }
+        return (m.from + hostNow - m.startedAt - latency) * bpm / 60
     }
     /// The next beat of the running music, nil without music.
     private func nextBeat() -> AVAudioTime? {
