@@ -42,9 +42,23 @@ extension GameStore: Saves {
     }
     private func giftCoins(_ rides: Double) -> Int { coins(forRides: rides, on: coinMap ?? currentMap) }
     /// The seven daily gifts, with the coin amounts for the current map.
-    var dailyLadder: [DailyRewards.Reward] { DailyRewards.ladder(coins: { giftCoins($0) }) }
+    var dailyLadder: [DailyRewards.Reward] {
+        DailyRewards.ladder(ownsBerry: save.ownedSkins.contains(DailyRewards.day7Skin), coins: { giftCoins($0) })
+    }
     /// What is in the chest of a level, with the coin amount for the current map.
     func chest(forLevel id: String) -> [DailyRewards.Reward] { ChestRewards.contents(forLevel: id, coins: { giftCoins($0) }) }
+
+    /// Puts the chest of a level into the save, once per level and in one write. false: it was opened before.
+    @discardableResult
+    func openChest(level id: String) -> Bool {
+        guard !save.chestsOpened.contains(id) else { return false }
+        let items = chest(forLevel: id), map = coinMap ?? currentMap
+        pay { s in
+            for r in items { s.grant(r, coinsTo: map) }
+            s.chestsOpened.insert(id)
+        }
+        return true
+    }
 
     // MARK: the "Tester" section in Settings (only in TESTER_MAX builds)
 

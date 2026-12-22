@@ -6,6 +6,7 @@
 
 import Foundation
 import SwiftUI
+import UIKit
 
 @MainActor
 final class GameStore: ObservableObject {
@@ -41,7 +42,9 @@ final class GameStore: ObservableObject {
         #endif
         var fresh = SaveData()
         fresh.migrate(catalog: LevelCatalog.shared)
-        save = s ?? fresh
+        var ready = s ?? fresh
+        ready.wallet.owner = Self.walletOwner(new: onDisk == nil)
+        save = ready
         if save != onDisk { persist() }
 
         NSUbiquitousKeyValueStore.default.synchronize()
@@ -56,6 +59,15 @@ final class GameStore: ObservableObject {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("save.json")
+    }
+    /// A random name for this phone's counters in the wallet. A new one after a reinstall, and when a backup moves to another
+    /// phone (UserDefaults moves with it, the vendor id doesn't).
+    private static func walletOwner(new: Bool) -> String {
+        let phone = UIDevice.current.identifierForVendor?.uuidString ?? "", d = UserDefaults.standard
+        if !new, d.string(forKey: "slingsummit.wallet.phone") == phone, let id = d.string(forKey: "slingsummit.wallet.owner") { return id }
+        let id = String(UUID().uuidString.prefix(8))
+        d.set(phone, forKey: "slingsummit.wallet.phone"); d.set(id, forKey: "slingsummit.wallet.owner")
+        return id
     }
     private static func readCloud() -> SaveData? {
         guard let d = NSUbiquitousKeyValueStore.default.data(forKey: kvKey), var s = SaveFile.decode(d) else { return nil }
@@ -102,30 +114,20 @@ final class GameStore: ObservableObject {
 
     // MARK: levels
 
-    /// The level the Play button starts: the last one played, or the first unfinished open one.
+    /// The level the player is on (Play button, Home, upgrades, Shop): the last one played or picked, also when it is finished.
     var currentLevel: Level { save.currentLevel(catalog: catalog) }
+    /// The player picked this level on the Levels screen. A locked level changes nothing.
+    func select(level id: String) { if unlocked(id) { save.lastLevelPlayed = id } }
     func progress(_ id: String) -> SaveData.LevelProgress { save.levels[id] ?? .init() }
     func unlocked(_ id: String) -> Bool { save.levelUnlocked(id, catalog: catalog) }
 
     // MARK: currencies and items
 
     func grant(_ r: DailyRewards.Reward) {
-        switch r {
-        case .coins(let n): change(coinMap ?? currentMap) { $0.coins += n }
-        case .gems(let n): save.gems += n
-        case .rocket(let n): save.boosters["rocket", default: 0] += n
-        case .magnet(let n): save.boosters["magnet", default: 0] += n
-        case .skin(let id): save.ownedSkins.insert(id)
-        }
+        let map = coinMap ?? currentMap
+        pay { $0.grant(r, coinsTo: map) }
     }
-    /// The only way to take gems away: `gemsSpent` lets two devices agree.
-    func spendGems(_ n: Int) -> Bool {
-        guard save.gems >= n else { return false }
-        var s = save
-        s.gems -= n; s.gemsSpent += n
-        save = s
-        return true
-    }
+    func spendGems(_ n: Int) -> Bool { save.spendGems(n) }
 
     var freeRocketsLeft: Int {
         let today = Self.dayKey(.now)
@@ -133,9 +135,11 @@ final class GameStore: ObservableObject {
     }
     func useFreeRocket() {
         let today = Self.dayKey(.now)
-        if save.freeRocketsDay != today { save.freeRocketsDay = today; save.freeRocketsUsed = 0 }
-        save.freeRocketsUsed += 1
-        save.boosters["rocket", default: 0] += 1
+        pay { s in
+            if s.freeRocketsDay != today { s.freeRocketsDay = today; s.freeRocketsUsed = 0 }
+            s.freeRocketsUsed += 1
+            s.boosters["rocket", default: 0] += 1
+        }
     }
 
     // MARK: daily rewards (7-day ladder)
@@ -152,11 +156,14 @@ final class GameStore: ObservableObject {
         return !Calendar.current.isDate(last, inSameDayAs: .now)
     }
     func claimDaily(doubled: Bool) -> DailyRewards.Reward {
-        let r = dailyLadder[dailyIndex]
-        grant(r)
-        if doubled, case .skin = r {} else if doubled { grant(r) }
-        save.daily.day += 1
-        save.daily.lastClaim = .now
+        let r = dailyLadder[dailyIndex], map = coinMap ?? currentMap
+        var times = doubled ? 2 : 1
+        if case .skin = r { times = 1 }
+        pay { s in
+            for _ in 0..<times { s.grant(r, coinsTo: map) }
+            s.daily.day += 1
+            s.daily.lastClaim = .now
+        }
         return r
     }
 
@@ -166,8 +173,8 @@ final class GameStore: ObservableObject {
     func equip(_ s: Skin) { guard owns(s) else { return }; save.equipped[s.slot.rawValue] = s.id }
     func isEquipped(_ s: Skin) -> Bool { save.equipped[s.slot.rawValue] == s.id || (save.equipped[s.slot.rawValue] == nil && s.source == .default) }
     func buySkin(_ s: Skin) -> Bool {
-        guard case .gems(let price) = s.source, !owns(s), spendGems(price) else { return false }
-        save.ownedSkins.insert(s.id)
+        guard case .gems(let price) = s.source, !owns(s), save.gems >= price else { return false }
+        pay { $0.gems -= price; $0.ownedSkins.insert(s.id) }
         return true
     }
 }

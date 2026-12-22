@@ -56,6 +56,10 @@ final class SaveTests: XCTestCase {
     }
 
     func testNormalOldSave() throws {
+        var finished = try decode(#"{"version":1,"levels":{"1-11":{"finished":true}},"lastLevelPlayed":"1-11"}"#)
+        finished.migrate { _ in nil }
+        XCTAssertNil(finished.lastLevelPlayed, "goes on with the first unfinished level")
+
         var s = try decode(#"{"version":1,"coins":820,"gems":15,"upgrades":{"sling":6,"sled":5,"income":2},"levels":{"1-11":{"bestDistance":900,"finished":false,"starFinish":false,"starFlakes":false,"starClean":false,"failedRunsInARow":1,"runs":6},"1-05":{"bestDistance":400,"finished":true,"starFinish":true,"starFlakes":true,"starClean":true,"failedRunsInARow":0,"runs":2}}}"#)
         XCTAssertTrue(s.migrate { _ in nil })
         XCTAssertEqual(s.maps["summit"], MapSave())
@@ -69,7 +73,7 @@ final class SaveTests: XCTestCase {
     func testLosingOneFieldLosesOnlyThatField() throws {
         var s = try decode(Self.build14)
         s.migrate { _ in nil }
-        s.maps["summit"]?.coins = 77; s.minutesPlayed = 12.5; s.gemsSpent = 3; s.resets = 1
+        s.maps["summit"]?.coins = 77; s.minutesPlayed = 12.5; s.wallet.owner = "phone"; s.gems -= 3; s.boosters["rocket"] = 5; s.resets = 1
         s.freeBox.taken = 2; s.freeBox.lastTaken = Date(timeIntervalSinceReferenceDate: 5)
         s.maps["express"]?.failsAtSpot = [3: 2]; s.maps["express"]?.minutes = 4.5; s.maps["express"]?.lastRewards = [300, 310]
         XCTAssertEqual(try again(s), s)
@@ -153,7 +157,8 @@ final class SaveTests: XCTestCase {
     func testMergeDoesNotRefundOrLoseGems() {
         var a = SaveData(); a.ridesEver = 1; a.gems = 400
         var b = a
-        a.gems -= 100; a.gemsSpent += 100; a.ownedSkins.insert("rider.husky")       // bought here
+        a.wallet.owner = "phone"; b.wallet.owner = "pad"
+        a.gems -= 100; a.ownedSkins.insert("rider.husky")       // bought here
         XCTAssertEqual(a.merged(with: b) { _ in eco }.gems, 300)
         b.gems += 20                                                                // earned there meanwhile
         let m = b.merged(with: a) { _ in eco }
