@@ -62,6 +62,8 @@ extension PartMotion {
 struct PartClock {
     let motion: PartMotion
     private(set) var cycles = 0.0
+    /// How many hops have started (a puff of steam comes out under the lid each time).
+    private(set) var hops = 0
     private var wait = 0.0, resting = true
     private var phase: Double { motion.phase ?? 0 }
 
@@ -84,10 +86,16 @@ struct PartClock {
         guard go > 0 else { return }
         let before = cycles + phase, after = before + go
         if !active && (after / every).rounded(.down) > (before / every).rounded(.down) { settle(); return }
+        if motion.type == .hop, resting || (after / every).rounded(.down) > (before / every).rounded(.down) { hops += 1 }
         resting = false
         cycles += go
     }
 
     /// metres: pull length (when = pull) or distance ridden (when = ride).
     func pose(metres: Double) -> (angle: Double, shift: SIMD3<Double>) { motion.pose(cycles: cycles, metres: metres) }
+}
+
+/// The orange light on Storm Ridge's sled 3: it swells and fades once a second, dark for the second half.
+enum WarningLight {
+    static func brightness(at time: Double) -> Double { max(0, sin(time * 2 * .pi)) }
 }

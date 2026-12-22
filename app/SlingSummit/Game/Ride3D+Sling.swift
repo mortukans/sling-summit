@@ -31,7 +31,7 @@ extension Ride3DRenderer {
         if let m = sling3D, let i = pouchIndex, let rest = pouchRest {
             Self.pull(m, pouch: i, rest: rest, back: Float(pulled) / Self.pipScale)
         }
-        GearMotion.update(holder.children.first, dt: frameDt, pulled: pulled, still: reduceMotion)
+        GearMotion.update(holder.children.first, dt: frameDt, pulled: pulled, launched: c.launched, still: reduceMotion)
     }
 
     /// The skinned part of a sling with its pouch joint.

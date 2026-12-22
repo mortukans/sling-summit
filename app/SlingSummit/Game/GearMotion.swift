@@ -25,8 +25,17 @@ struct GearMotion: Component {
 
     /// Once per frame. pulled: how far the sling is pulled back, in metres. ridden: distance ridden, in metres.
     /// still: Reduce Motion, all parts stay in their rest pose.
-    @MainActor static func update(_ model: Entity?, dt: Double, pulled: Double = 0, ridden: Double = 0, riding: Bool = false, still: Bool) {
-        guard let model, var motion = model.components[GearMotion.self] else { return }
+    /// launched: the sling has let go. boost: a boost pad, crystal or rocket is pushing. Both only matter to GearEffects.
+    @MainActor static func update(_ model: Entity?, dt: Double, pulled: Double = 0, ridden: Double = 0, riding: Bool = false,
+                                  launched: Bool = false, boost: Bool = false, still: Bool) {
+        guard let model else { return }
+        let hops = move(model, dt: dt, pulled: pulled, ridden: ridden, riding: riding, still: still)
+        GearEffects.update(model, dt: dt, launched: launched, boost: boost, hops: hops, still: still)
+    }
+
+    /// Returns how many hops its parts have started so far.
+    @MainActor private static func move(_ model: Entity, dt: Double, pulled: Double, ridden: Double, riding: Bool, still: Bool) -> Int {
+        guard var motion = model.components[GearMotion.self] else { return 0 }
         for i in motion.parts.indices {
             let rest = motion.parts[i].rest
             guard !still else { motion.parts[i].entity.transform = rest; continue }
@@ -41,6 +50,7 @@ struct GearMotion: Component {
             motion.parts[i].entity.transform = t
         }
         model.components.set(motion)
+        return motion.parts.reduce(0) { $0 + $1.clock.hops }
     }
 
     /// The outermost entity with this name: it carries the turning point, its mesh child often has the same name.

@@ -81,6 +81,7 @@ final class Art3D {
             for old in protos.keys.filter({ $0.hasPrefix("gear/\(dir)/") && $0 != key }) { protos[old] = nil }
             if let e = model(key, at: { Bundle.main.url(forResource: file, withExtension: "usdz", subdirectory: "gear/\(dir)") }) {
                 GearMotion.attach(to: e, parts: gearParts[file] ?? [:])
+                GearEffects.attach(to: e, file: file)
                 return e
             }
             NSLog("%@ is missing", key)

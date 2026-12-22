@@ -1,7 +1,8 @@
 // GearTestScene.swift
 // Sling Summit — two hidden pages for checking the gear by eye (UI tests: GearUITests; nothing in the game opens them).
 //   -screen 90   all 24 slings and 24 sleds, one row per map, look 1 2 3. -at 0…2: metres pulled back (default 2).
-//                -ride <map or level id>: only that map, larger.
+//                -ride <map or level id>: only that map, larger, the sleds also from behind.
+//                At 0 the launch and boost effects of levels 6–8 play again and again.
 //   -screen 91   the fox in every animation. -at 0…1: frozen at that part of each clip (without it they play).
 //                -ride <map or level id>: which map's sled (look 2).
 // Owner: agent 5 (docs/OWNERS.md)
@@ -97,6 +98,13 @@ final class GearTestScene: ObservableObject {
                     else { e.scale *= 2.8; e.position = SIMD3<Float>(6 * Float(i - 1), -4.6, 0) }
                     root.addChild(e)
                     sleds.append(e)
+                    if only != nil, let back = Art3D.shared.gear(.sled, map: map, level: level) {
+                        back.orientation = simd_quatf(angle: 0.35, axis: [0, 1, 0]) * back.orientation
+                        back.scale *= 2.8
+                        back.position = SIMD3<Float>(6 * Float(i - 1), -8.4, 0)
+                        root.addChild(back)
+                        sleds.append(back)
+                    }
                 }
             }
             if only == nil { label(map, at: [-15, y - 1.3, 0.5], size: 0.8) }
@@ -105,7 +113,7 @@ final class GearTestScene: ObservableObject {
             let rows = Float(maps.count)
             frame(width: 31, height: 5.4 * rows, centre: SIMD3<Float>(-0.4, 1.8 - 2.7 * (rows - 1), 0))
         } else {
-            frame(width: 19, height: 11, centre: .zero)
+            frame(width: 19, height: 15, centre: [0, -2, 0])
         }
     }
 
@@ -145,11 +153,12 @@ final class GearTestScene: ObservableObject {
     private func frame(_ dt: Double) {
         time += dt
         let still = UIAccessibility.isReduceMotionEnabled
+        let again = slider < 0.05 && time.truncatingRemainder(dividingBy: 2) > 0.6
         for s in slings {
             Ride3DRenderer.pull(s.model, pouch: s.index, rest: s.rest, back: Float(slider))
-            GearMotion.update(s.sling, dt: dt, pulled: slider, still: still)
+            GearMotion.update(s.sling, dt: dt, pulled: slider, launched: again, still: still)
         }
-        for s in sleds { GearMotion.update(s, dt: dt, ridden: time * 2, riding: true, still: still) }
+        for s in sleds { GearMotion.update(s, dt: dt, ridden: time * 2, riding: true, boost: again, still: still) }
         if sledRestInv == nil, time > 0.5, let f = foxes.first(where: { $0.clip == "ride_center" }) {
             sledRestInv = Ride3DRenderer.jointMatrix(f.skinned, "sled")?.inverse
         }

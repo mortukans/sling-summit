@@ -25,6 +25,22 @@ final class GearLooksTests: XCTestCase {
         XCTAssertEqual(lid.pose(metres: 0).shift.y, 0, accuracy: 1e-9)
     }
 
+    func testEveryHopIsCountedOnce() throws {
+        var lid = PartClock(try part(#"{"type":"hop","axis":"y","metres":0.05,"seconds":0.5,"when":"ride"}"#))
+        lid.step(dt: 1, pulled: false, riding: false)
+        XCTAssertEqual(lid.hops, 0)
+        for _ in 0..<117 { lid.step(dt: 1.0 / 60, pulled: false, riding: true) }    // 1.95 s, two hops a second
+        XCTAssertEqual(lid.hops, 4)
+        for _ in 0..<60 { lid.step(dt: 1.0 / 60, pulled: false, riding: false) }    // the last one ends, no new one
+        XCTAssertEqual(lid.hops, 4)
+    }
+
+    func testWarningLightBlinksOnceASecond() {
+        XCTAssertEqual(WarningLight.brightness(at: 0.25), 1, accuracy: 1e-9)
+        XCTAssertEqual(WarningLight.brightness(at: 0.75), 0)
+        XCTAssertEqual(WarningLight.brightness(at: 7.25), 1, accuracy: 1e-9)
+    }
+
     func testBellStopsUpright() throws {
         var bell = PartClock(try part(#"{"type":"swing","axis":"z","degrees":18,"seconds":0.8,"when":"ride"}"#))
         for _ in 0..<12 { bell.step(dt: 1.0 / 60, pulled: false, riding: true) }

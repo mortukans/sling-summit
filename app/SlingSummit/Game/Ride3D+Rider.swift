@@ -178,7 +178,8 @@ extension Ride3DRenderer {
                 s.transform = .identity
             }
         }
-        GearMotion.update(sled, dt: dt, ridden: st.d, riding: c.phase == .riding && st.v > 0.5, still: reduceMotion)
+        let moving = c.phase == .riding && st.v > 0.5
+        GearMotion.update(sled, dt: dt, ridden: st.d, riding: moving, boost: moving && (c.rocketActive || time < boostUntil), still: reduceMotion)
         updateGround(c, v2, st: st, pipD: pipD, pipY: pipY)
     }
 }
