@@ -110,9 +110,9 @@ final class Sound {
         case .horn:
             // a two-note train horn (minor third), reedy from a few odd harmonics, swelling in and out
             return buffer(1.2) { t, p in
-                func reed(_ hz: Double) -> Double { tone(hz, t) + tone(hz * 3, t) * 0.3 + tone(hz * 5, t) * 0.12 }
                 let swell = min(1, p / 0.08) * min(1, (1 - p) / 0.25)
-                return (reed(277) + reed(330)) * 0.09 * swell
+                let reed = tone(277, t) + tone(831, t) * 0.3 + tone(1385, t) * 0.12 + tone(330, t) + tone(990, t) * 0.3 + tone(1650, t) * 0.12
+                return reed * 0.09 * swell
             }
         }
     }
