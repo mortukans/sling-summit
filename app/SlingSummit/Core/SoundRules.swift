@@ -200,7 +200,9 @@ enum RideLoops {
     }
     /// 0...1: in over the first 12 m, out over the 8 m after the end.
     static func zone(_ z: SoundMap.Zone, d: Double) -> Float {
-        Float(min(1, max(0, (d - z.d0) / 12)) * min(1, max(0, (z.d1 - d) / 8 + 1))) * decibels(z.gain)
+        let fadeIn: Double = min(1, max(0, (d - z.d0) / 12))
+        let fadeOut: Double = min(1, max(0, (z.d1 - d) / 8 + 1))
+        return Float(fadeIn * fadeOut) * decibels(z.gain)
     }
     static func stretch(_ pull: Double) -> (volume: Float, rate: Float) {
         let p = min(1, max(0, pull))

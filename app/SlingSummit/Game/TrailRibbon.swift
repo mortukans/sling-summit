@@ -118,6 +118,8 @@ final class TrailRibbon {
     /// Night and tunnels: the same step below the snow's own brightness as by day (measured on Crystal Observatory).
     static func light(_ s: LookSample) -> SIMD3<Float> {
         let night = SIMD3<Float>(0.26, 0.38, 0.58)
-        return (SIMD3<Float>(repeating: 1) * (1 - s.night) + night * s.night) * (1 - 0.8 * s.indoor)
+        let day: Float = 1 - s.night, outside: Float = 1 - 0.8 * s.indoor
+        let mix: SIMD3<Float> = SIMD3<Float>(repeating: day) + night * s.night
+        return mix * outside
     }
 }
