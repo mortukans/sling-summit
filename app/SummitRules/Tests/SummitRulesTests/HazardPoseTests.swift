@@ -108,8 +108,8 @@ final class HazardPoseTests: XCTestCase {
         XCTAssertEqual(HazardPoses.doorShut(at(-1), time: 0), 1)
         XCTAssertFalse(HazardPoses.rock(at(1, locked: false), fall: 1.5, fromRoof: true).visible)
         XCTAssertEqual(HazardPoses.rock(at(0.3), fall: 1.5, fromRoof: true).left, 0)       // on the ground 0.3 s before Pip
-        XCTAssertEqual(HazardPoses.rock(at(0.55), fall: 1.5, fromRoof: false).shadow, 1)
-        XCTAssertEqual(HazardPoses.rock(at(2.05), fall: 1.5, fromRoof: false).shadow, 0)
+        XCTAssertEqual(HazardPoses.rock(at(0.55), fall: 1.5, fromRoof: false).shadow, 1, accuracy: 1e-9)
+        XCTAssertEqual(HazardPoses.rock(at(2.05), fall: 1.5, fromRoof: false).shadow, 0, accuracy: 1e-9)
     }
 
     func testOneAfterAnother() throws {
