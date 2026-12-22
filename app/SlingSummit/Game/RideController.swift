@@ -66,9 +66,15 @@ final class RideController: ObservableObject {
     @Published var secondPushSeconds = 4
 
     struct Banner: Equatable { var id = UUID(); var title: String; var subtitle: String?; var style: Style
+        var coins: Int? = nil; var speedKmh: Int? = nil       // a landed flip's reward chips (10c)
         enum Style { case trick, perfect, checkpoint, milestone, warn } }
     /// Show the flip hint while airborne (first few flips ever).
     @Published var flipHint = false
+    /// Pip's body centre in screen points, set by the 3D renderer every frame (nil in the 2D fallback).
+    var pipScreen: CGPoint? = nil
+    /// The landing ring around Pip while he flips (10b).
+    let ring = FlipRing()
+    private var ringSinceLanding: Double? = nil
 
     private(set) var sim: RideEngine
     /// Set for formatVersion 2 courses (Frostfield Summit).
@@ -251,7 +257,7 @@ final class RideController: ObservableObject {
             return
         }
         guard phase == .riding else { return }
-        if let f = freezeAt, sim.state.d >= f { renderAlpha = 1; publishHUD(); return }
+        if let f = freezeAt, sim.state.d >= f { renderAlpha = 1; publishHUD(); updateRing(dt); return }
         // stick smoothing (first-order, 0.12 s)
         let k = 1 - exp(-dt / Steering.smoothing)
         stickSmoothed += (stickTarget - stickSmoothed) * k
@@ -268,6 +274,7 @@ final class RideController: ObservableObject {
             if sim.state.ended { break }
         }
         renderAlpha = acc / Physics.fixedStep
+        updateRing(dt)
         Sound.shared.setWind(speed: sim.state.v, airborne: sim.state.air > 0, active: phase == .riding)
         if rocketActive && sim.state.rocketLeft <= 0 { rocketActive = false }
         hudTimer += dt
@@ -284,8 +291,29 @@ final class RideController: ObservableObject {
         hudProgress = sim.progress
     }
 
+    /// Appears when a flip starts, follows Pip, fades 0.2 s after touchdown; a light tick when the dot enters the green.
+    private func updateRing(_ dt: Double) {
+        let p = prevState, s = sim.state
+        if s.air > 0 && s.flipArmed {
+            let flip = p.air > 0 ? p.flip + (s.flip - p.flip) * renderAlpha : s.flip     // the angle Pip is drawn at
+            guard ring.shown || abs(flip) > 0.09 else { return }
+            let wasSafe = !ring.shown || ring.safe
+            if !ring.shown { withAnimation(.easeOut(duration: 0.15)) { ring.shown = true } }
+            ring.degrees = remainder(flip, 2 * .pi) * 180 / .pi
+            if !wasSafe && ring.safe { Haptic.tap() }
+            ringSinceLanding = nil
+        } else if ring.shown {
+            // keep the angle he landed at on the dial while it fades
+            let t = (ringSinceLanding ?? 0) + dt
+            ringSinceLanding = t
+            if t >= 0.2 { withAnimation(.easeOut(duration: 0.2)) { ring.shown = false }; ringSinceLanding = nil }
+        }
+        if ring.shown && ring.centre != pipScreen { ring.centre = pipScreen }
+    }
+
+    private var incomeMult: Double { 1 + 0.10 * Double(sim.income - 1) }
+
     private var coinsSoFar: Int {
-        let incomeMult = 1 + 0.10 * Double(sim.income - 1)
         var c = (Double(sim.state.coins * Rewards.coinValue) + sim.distance * Rewards.coinsPerMetre) * incomeMult
         return Int(c.rounded())
     }
@@ -317,19 +345,20 @@ final class RideController: ObservableObject {
         case .flipLanded(let n):
             Haptic.success(); Sound.shared.play(.target)
             UserDefaults.standard.set(UserDefaults.standard.integer(forKey: Self.flipsLandedKey) + abs(n), forKey: Self.flipsLandedKey)
-            let word = n > 0 ? "FRONTFLIP" : "BACKFLIP"
-            let title = abs(n) == 1 ? "\(word)!" : abs(n) == 2 ? "DOUBLE \(word)!" : "\(abs(n))× \(word)!"
-            show(.init(title: title, subtitle: "+\(abs(n) * TrackV2.flipCoins * Rewards.coinValue) coins · faster", style: .trick))
+            let turns = abs(n), word = n > 0 ? "FRONTFLIP!" : "BACKFLIP!"
+            let title = turns == 1 ? word : turns == 2 ? "DOUBLE\n\(word)" : turns == 3 ? "TRIPLE\n\(word)" : "\(turns)×\n\(word)"
+            let coins = Int((Double(turns * TrackV2.flipCoins * Rewards.coinValue) * incomeMult).rounded())
+            show(.init(title: title, subtitle: nil, style: .trick, coins: coins, speedKmh: Int((Double(turns) * Ramps.trickBonus * 3.6).rounded())), for: 0.9)
         case .crash:
             Haptic.hit(); Sound.shared.play(.hardLand)
         default: break
         }
     }
 
-    private func show(_ b: Banner) {
+    private func show(_ b: Banner, for seconds: Double = 1.4) {
         withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { banner = b }
         let id = b.id
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
             if self?.banner?.id == id { withAnimation(.easeOut(duration: 0.25)) { self?.banner = nil } }
         }
     }
@@ -475,4 +504,15 @@ final class RideController: ObservableObject {
         if sling >= UpgradeKind.maxLevel && sled >= UpgradeKind.maxLevel { return nil }
         return sling <= sled ? .sling : .sled
     }
+}
+
+/// The landing ring's state. Its own object: it changes every frame while Pip flips, and only the ring should redraw.
+@MainActor
+final class FlipRing: ObservableObject {
+    @Published var shown = false
+    /// Pip's flip, −180…180°: 0 = upright, + = front flip = clockwise on the dial (rider seen from his right, riding left to right).
+    @Published var degrees = 0.0
+    /// Pip's body centre in screen points; nil = not known (2D fallback).
+    @Published var centre: CGPoint? = nil
+    var safe: Bool { abs(degrees) <= TrackV2.flipLandDeg }
 }

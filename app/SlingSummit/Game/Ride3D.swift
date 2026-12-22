@@ -558,6 +558,8 @@ final class Ride3DRenderer {
         guard let c = controller else { return }
         c.tick(dt: dt)
         render(dt: dt)
+        // Pip's body centre (the flip pivot) on screen, for the landing ring in RideView
+        c.pipScreen = view.project(pipRig.convert(position: [0, 0.62 * Self.pipScale, 0], to: nil))
     }
 
     private func pipState(_ c: RideController) -> RideState {
