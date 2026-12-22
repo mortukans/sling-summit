@@ -59,13 +59,14 @@ enum EconomyFiles {
     private static var cache: [String: MapEconomy] = [:]
     static func economy(_ map: String) -> MapEconomy {
         if let e = cache[map] { return e }
-        let found = MapEconomy.find(map) { id in
-            Bundle.main.url(forResource: id, withExtension: "json", subdirectory: "economy").flatMap { try? Data(contentsOf: $0) }
-        }
+        let found = MapEconomy.find(map, read: file)
         if found?.from != map { NSLog("ERROR: economy/\(map).json is missing or broken, using \(found?.from ?? "nothing")") }
         // No file at all can only be a broken build: Frostfield's coins, nothing to buy.
-        let e = found?.economy ?? MapEconomy(level: 1, targetMinutes: 15, plannedRides: 13.3, coinUnit: 4.855, prices: [:])
+        let e = file(map).flatMap { EconomyDownloads.newer(map, than: $0) } ?? found?.economy ?? MapEconomy(level: 1, targetMinutes: 15, plannedRides: 13.3, coinUnit: 4.855, prices: [:])
         cache[map] = e
         return e
+    }
+    private static func file(_ map: String) -> Data? {
+        Bundle.main.url(forResource: map, withExtension: "json", subdirectory: "economy").flatMap { try? Data(contentsOf: $0) }
     }
 }
