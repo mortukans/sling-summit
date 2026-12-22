@@ -1,9 +1,10 @@
 // MiscScreens.swift
 // Sling Summit — 23 Daily rewards, 24 Chest open, 25 Settings, 28 Offline,
-// 29 Error, and the test break that stands in for rewarded video ads.
+// 29 Error.
+// Owner: agent 7 (docs/OWNERS.md)
 
 import SwiftUI
-import StoreKit
+import UserNotifications
 
 // MARK: - 23 Daily rewards
 
@@ -11,45 +12,77 @@ struct DailyRewardsView: View {
     @EnvironmentObject var store: GameStore
     @EnvironmentObject var router: Router
     @State private var claimed: DailyRewards.Reward? = nil
+    @State private var doubled = false
+    @State private var watching = false
     var body: some View {
-        let idx = store.dailyIndex
+        // after claiming, the store already points at tomorrow's reward; the card keeps showing today's
+        let idx = claimed == nil ? store.dailyIndex : (store.dailyIndex + 6) % 7
         let available = store.dailyAvailable
         GlassPanel(radius: 26) {
             VStack(spacing: 10) {
                 Ribbon(text: "DAILY REWARDS", style: .gold, size: 24).padding(.top, -30)
                 Text(available ? "COME BACK EVERY DAY" : "NEXT REWARD TOMORROW").font(SSFont.caption).tracking(1).foregroundStyle(SSColor.textSecondary)
+                if case .coins(let n) = DailyRewards.ladder[idx], available || claimed != nil {
+                    Text("Today's coins are \(RideWorth.text(store.rides(for: n, on: store.currentMap), on: store.currentMap))")
+                        .font(SSFont.body(14, relativeTo: .footnote)).multilineTextAlignment(.center)
+                }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                     ForEach(0..<6, id: \.self) { i in day(i, idx: idx, available: available) }
                 }
                 day7(idx: idx)
                 if let claimed {
-                    Text("Claimed: \(claimed.title)").font(SSFont.body(15, weight: .black)).foregroundStyle(SSColor.mint)
-                    Button { router.dismiss() } label: { Text("NICE!").frame(maxWidth: .infinity) }
+                    Text("Claimed: \(claimed.title)\(doubled ? " ×2" : "")").font(SSFont.body(15, weight: .black)).foregroundStyle(SSColor.mint)
+                    Button { MenuPost.button(); router.dismiss() } label: { Text("NICE!").frame(maxWidth: .infinity) }
                         .buttonStyle(GemButtonStyle(style: .primary, size: .medium))
                 } else if available {
-                    Button { claim(doubled: false) } label: {
+                    Button { MenuPost.button(); claim(doubled: false) } label: {
                         HStack(spacing: 8) { Text("CLAIM"); rewardLabel(DailyRewards.ladder[idx]) }.frame(maxWidth: .infinity)
                     }
                     .buttonStyle(GemButtonStyle(style: .gold, size: .large))
                     .accessibilityIdentifier("daily.claim")
-                    if DailyRewards.ladder[idx] != .skin("sled.berry") {
-                        Button {
-                            AdService.shared.showRewarded(.dailyDouble, club: store.save.clubActive) { ok in if ok { claim(doubled: true) } }
-                        } label: { HStack(spacing: 8) { Image("icon.ad").resizable().frame(width: 20, height: 20); Text("CLAIM ×2") }.frame(maxWidth: .infinity) }
-                        .buttonStyle(GemButtonStyle(style: .glass, size: .medium))
+                    .disabled(watching)
+                    if case .skin = DailyRewards.ladder[idx] {} else {
+                        // a video can finish loading while the card is open
+                        TimelineView(.periodic(from: .now, by: 1)) { _ in
+                            if watching || AppParts.videos.isReady(.dailyDouble) { doubleButton }
+                        }
                     }
                 } else {
-                    Button { router.dismiss() } label: { Text("OK").frame(maxWidth: .infinity) }.buttonStyle(GemButtonStyle(style: .primary, size: .medium))
+                    Button { MenuPost.button(); router.dismiss() } label: { Text("OK").frame(maxWidth: .infinity) }.buttonStyle(GemButtonStyle(style: .primary, size: .medium))
                 }
             }
             .padding(16)
         }
         .padding(.horizontal, SSMetrics.screenMargin)
+        .postsCard()
+    }
+
+    /// Summit Club gets the double without a video.
+    private var doubleButton: some View {
+        Button {
+            MenuPost.button()
+            watching = true
+            Task {
+                let ok = await AppParts.videos.play(.dailyDouble)
+                watching = false
+                if ok { claim(doubled: true) }
+            }
+        } label: {
+            HStack(spacing: 8) {
+                if !store.save.clubActive { Image("icon.ad").resizable().frame(width: 20, height: 20) }
+                Text("CLAIM ×2")
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(GemButtonStyle(style: .glass, size: .medium))
+        .disabled(watching)
     }
 
     private func claim(doubled: Bool) {
+        guard claimed == nil, store.dailyAvailable else { return }
+        self.doubled = doubled
         claimed = store.claimDaily(doubled: doubled)
-        Haptic.success()
+        GameEvents.shared.post(.chestOpened)
     }
 
     @ViewBuilder private func rewardLabel(_ r: DailyRewards.Reward) -> some View {
@@ -115,7 +148,7 @@ struct ChestOpenView: View {
             ZStack {
                 Sunburst().frame(width: g.size.width * 1.5, height: g.size.width * 1.5).position(x: g.size.width / 2, y: g.size.height * 0.4)
                 VStack(spacing: 14) {
-                    Ribbon(text: "LEVEL \(level?.index ?? 1) CHEST", style: .gold, size: 30).padding(.top, 40)
+                    Ribbon(text: "LEVEL \(MapMenu().number(of: level?.mapID ?? "")) CHEST", style: .gold, size: 30).padding(.top, 40)
                     Text("First finish of \(level?.name ?? "the level")").font(SSFont.body(17, weight: .black)).foregroundStyle(.white).titleShadow()
                         .multilineTextAlignment(.center)
                     HStack(spacing: 10) {
@@ -145,11 +178,17 @@ struct ChestOpenView: View {
                             .opacity(open ? 1 : 0).scaleEffect(open ? 1 : 0.6)
                         }
                     }
+                    ForEach(Array(items.enumerated()), id: \.offset) { _, r in
+                        if case .coins(let n) = r {
+                            Text("Coins \(RideWorth.text(store.rides(for: n, on: store.currentMap), on: store.currentMap))")
+                                .font(SSFont.body(15, weight: .black)).foregroundStyle(.white).titleShadow().multilineTextAlignment(.center)
+                                .opacity(open ? 1 : 0)
+                        }
+                    }
                     Spacer(minLength: 0)
                     Button {
+                        MenuPost.button()
                         if !open { fillThenOpen(quick: true); return }
-                        if !store.save.chestsOpened.contains(levelId) { for r in items { store.grant(r) }; store.save.chestsOpened.insert(levelId) }
-                        Haptic.success()
                         router.dismiss()
                     } label: { Text(open ? "COLLECT" : "OPEN").frame(maxWidth: .infinity) }
                     .buttonStyle(GemButtonStyle(style: .primary, size: .large))
@@ -159,9 +198,21 @@ struct ChestOpenView: View {
             }
         }
         .onAppear {
-            if LaunchConfig.shared.uiTest || UIAccessibility.isReduceMotionEnabled { flakes = Level.flakesPerLevel; open = true }
+            // in the save before the animation starts: nothing is lost if the app closes now
+            if !store.save.chestsOpened.contains(levelId) {
+                store.save.chestsOpened.insert(levelId)
+                for r in items { store.grant(r) }
+            }
+            if LaunchConfig.shared.uiTest || UIAccessibility.isReduceMotionEnabled { openNow() }
             else { fillThenOpen(quick: false) }
         }
+        .postsCard()
+    }
+
+    private func openNow() {
+        guard !open else { return }
+        flakes = Level.flakesPerLevel; open = true
+        GameEvents.shared.post(.chestOpened)
     }
 
     /// The four golden flakes fill one by one, then the lid opens on the reward.
@@ -171,11 +222,10 @@ struct ChestOpenView: View {
         for i in flakes..<Level.flakesPerLevel {
             DispatchQueue.main.asyncAfter(deadline: .now() + step * Double(i + 1)) {
                 withAnimation(.spring(response: 0.25, dampingFraction: 0.5)) { flakes = max(flakes, i + 1) }
-                if !quick { Haptic.tap() }
             }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + step * Double(Level.flakesPerLevel + 1)) {
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.5)) { flakes = Level.flakesPerLevel; open = true }
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.5)) { openNow() }
         }
     }
     private func amount(_ r: DailyRewards.Reward) -> String { switch r { case .coins(let n), .gems(let n): n.formatted(); case .rocket(let n), .magnet(let n): "×\(n)"; case .skin: "1" } }
@@ -189,19 +239,35 @@ struct SettingsView: View {
     @EnvironmentObject var router: Router
     @Environment(\.openURL) private var openURL
     @State private var restoring = false
+    /// iOS doesn't let the game send messages (the player said no to Apple's question).
+    @State private var messagesBlocked = false
+    #if TESTER_MAX
+    @AppStorage("tester.fastBox") private var fastBox = false
+    @State private var askReset = false
+    #endif
     var body: some View {
         ZStack {
             SceneBackground(name: "bg.home", dim: 0.3, blur: 3)
             VStack(spacing: 8) {
-                ScreenHeader(title: "Settings", back: { router.go(.home) })
+                ScreenHeader(title: "Settings", back: { MenuPost.button(.back); router.go(.home) })
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 10) {
                         SectionLabel(text: "Game")
                         GlassPanel(radius: 20) {
                             VStack(spacing: 0) {
-                                ToggleRow(icon: "icon.sound", title: "Sound effects", isOn: $store.save.settings.sound); Hairline()
-                                ToggleRow(icon: "icon.haptic", title: "Haptics", isOn: $store.save.settings.haptics); Hairline()
-                                ToggleRow(icon: "icon.sled", title: "Steer assist", subtitle: "Faster steering, coins pulled closer", isOn: $store.save.settings.steerAssist); Hairline()
+                                ToggleRow(icon: "icon.sound", title: "Sound", isOn: $store.save.settings.sound)
+                                    .postsToggle(store.save.settings.sound); Hairline()
+                                ToggleRow(icon: "icon.music", title: "Music", isOn: $store.save.settings.music)
+                                    .postsToggle(store.save.settings.music); Hairline()
+                                ToggleRow(icon: "icon.haptic", title: "Haptics", isOn: $store.save.settings.haptics)
+                                    .postsToggle(store.save.settings.haptics); Hairline()
+                                ToggleRow(icon: "icon.sled", title: "Steer assist", subtitle: "Faster steering, coins pulled closer", isOn: $store.save.settings.steerAssist)
+                                    .postsToggle(store.save.settings.steerAssist); Hairline()
+                                ToggleRow(icon: "icon.freebox", title: "Free box messages",
+                                          subtitle: messagesBlocked ? "Allow notifications in iOS Settings to get them" : "One message when your box is ready, never at night",
+                                          isOn: $store.freeBox.messagesOn)
+                                    .postsToggle(store.freeBox.messagesOn)
+                                    .onChange(of: store.freeBox.messagesOn) { _, on in messages(on) }; Hairline()
                                 LinkRow(icon: "icon.globe", title: "Language", value: "English") {}
                             }.padding(.horizontal, 14).padding(.vertical, 4)
                         }
@@ -209,11 +275,14 @@ struct SettingsView: View {
                         GlassPanel(radius: 20) {
                             VStack(spacing: 0) {
                                 LinkRow(icon: "icon.restore", title: restoring ? "Restoring…" : "Restore purchases") {
+                                    MenuPost.button()
+                                    guard !restoring else { return }
                                     restoring = true
-                                    Task { _ = await PurchaseService.shared.restore(); store.save.clubActive = PurchaseService.shared.clubActive; restoring = false }
+                                    Task { _ = await PurchaseService.shared.restore(); restoring = false }
                                 }
                                 Hairline()
                                 LinkRow(icon: "icon.crown", title: "Manage Summit Club") {
+                                    MenuPost.button()
                                     if let url = URL(string: "https://apps.apple.com/account/subscriptions") { openURL(url) }
                                 }
                                 AdPrivacyChoicesRow()
@@ -222,15 +291,19 @@ struct SettingsView: View {
                         SectionLabel(text: "Help")
                         GlassPanel(radius: 20) {
                             VStack(spacing: 0) {
-                                LinkRow(icon: "icon.mail", title: "Contact support") { openURL(LegalLinks.support) }; Hairline()
-                                LinkRow(icon: "icon.doc", title: "Privacy Policy") { openURL(LegalLinks.privacy) }; Hairline()
-                                LinkRow(icon: "icon.doc", title: "Terms of Use") { openURL(LegalLinks.terms) }; Hairline()
+                                LinkRow(icon: "icon.mail", title: "Contact support") { MenuPost.button(); openURL(LegalLinks.support) }; Hairline()
+                                LinkRow(icon: "icon.doc", title: "Privacy Policy") { MenuPost.button(); openURL(LegalLinks.privacy) }; Hairline()
+                                LinkRow(icon: "icon.doc", title: "Terms of Use") { MenuPost.button(); openURL(LegalLinks.terms) }; Hairline()
                                 LinkRow(icon: "icon.restart", title: "Replay the tutorial") {
+                                    MenuPost.button(.play)
                                     store.save.tutorialDone = false
                                     if let l = store.catalog.levels.first { router.play(.level(l)) }
                                 }
                             }.padding(.horizontal, 14).padding(.vertical, 4)
                         }
+                        #if TESTER_MAX
+                        testerSection
+                        #endif
                         Text("VERSION \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""))")
                             .font(SSFont.caption).tracking(0.8).foregroundStyle(.white.opacity(0.75)).padding(.top, 14)
                     }
@@ -239,7 +312,49 @@ struct SettingsView: View {
             }
             .padding(.top, 6)
         }
+        .postsScreen("settings")
+        .task { messagesBlocked = await Self.blocked() }
+        #if TESTER_MAX
+        .confirmationDialog("Reset progress?", isPresented: $askReset, titleVisibility: .visible) {
+            Button("Reset everything", role: .destructive) { MenuPost.button(); store.testerReset() }
+        } message: {
+            Text("Levels, stars, coins, gems and upgrades start from zero. This can't be undone.")
+        }
+        #endif
     }
+
+    private static func blocked() async -> Bool {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
+    }
+
+    /// iOS asks its own question only once: after a "no" there, only the Settings app can allow the messages.
+    private func messages(_ on: Bool) {
+        GameEvents.shared.post(.notifications(on: on))
+        guard on else { return }
+        Task {
+            messagesBlocked = await Self.blocked()
+            if messagesBlocked, let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+        }
+    }
+
+    #if TESTER_MAX
+    /// Tester builds only.
+    @ViewBuilder private var testerSection: some View {
+        SectionLabel(text: "Tester")
+        GlassPanel(radius: 20) {
+            VStack(spacing: 0) {
+                LinkRow(icon: "icon.lock", title: "Open all levels") { MenuPost.button(); store.testerOpenAll() }; Hairline()
+                LinkRow(icon: "icon.sling", title: "Max gear on this map", value: MapMenu.name(of: store.currentMap)) {
+                    MenuPost.button()
+                    store.testerMaxGear(map: store.currentMap)
+                }
+                Hairline()
+                ToggleRow(icon: "icon.freebox", title: "Free box ready in 20 s", isOn: $fastBox).postsToggle(fastBox); Hairline()
+                LinkRow(icon: "icon.restart", title: "Reset progress") { MenuPost.button(); askReset = true }
+            }.padding(.horizontal, 14).padding(.vertical, 4)
+        }
+    }
+    #endif
 }
 
 // MARK: - 28 Offline
@@ -255,19 +370,20 @@ struct OfflineView: View {
                 Text("You're offline").font(SSFont.title)
                 Text("Levels still work, and your progress is saved on this phone.").font(SSFont.body(15, relativeTo: .body)).multilineTextAlignment(.center).foregroundStyle(SSColor.textSecondary)
                 VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 10) { Image("icon.check.mint").resizable().frame(width: 20, height: 20); Text("Levels, upgrades, Wardrobe").font(SSFont.body(15, weight: .black)) }
+                    HStack(spacing: 10) { Image("icon.check.mint").resizable().frame(width: 20, height: 20); Text("Levels, upgrades, free box, Wardrobe").font(SSFont.body(15, weight: .black)) }
                     HStack(spacing: 10) { Image("icon.x.red").resizable().frame(width: 20, height: 20); Text("Shop and bonus videos").font(SSFont.body(15, weight: .black)) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(14)
                 .background(RoundedRectangle(cornerRadius: 16).fill(SSColor.ink.opacity(0.6)))
-                Button { router.dismiss() } label: { Text("KEEP PLAYING").frame(maxWidth: .infinity) }.buttonStyle(GemButtonStyle(style: .primary, size: .large))
-                Button { if net.online { router.dismiss() } } label: { Label { Text("TRY AGAIN") } icon: { Image("icon.restart").resizable().frame(width: 18, height: 18) }.frame(maxWidth: .infinity) }
+                Button { MenuPost.button(); router.dismiss() } label: { Text("KEEP PLAYING").frame(maxWidth: .infinity) }.buttonStyle(GemButtonStyle(style: .primary, size: .large))
+                Button { MenuPost.button(); if net.online { router.dismiss() } } label: { Label { Text("TRY AGAIN") } icon: { Image("icon.restart").resizable().frame(width: 18, height: 18) }.frame(maxWidth: .infinity) }
                     .buttonStyle(GemButtonStyle(style: .glass, size: .medium))
             }
             .padding(18)
         }
         .padding(.horizontal, SSMetrics.screenMargin)
         .accessibilityIdentifier("offline.card")
+        .postsCard()
     }
 }
 
@@ -277,6 +393,8 @@ struct ErrorCardView: View {
     let info: ErrorInfo
     @EnvironmentObject var router: Router
     var body: some View {
-        ErrorCard(info: info, retry: { router.dismiss() }, other: { router.dismiss() })
+        ErrorCard(info: info, retry: close, other: close)
+            .postsCard()
     }
+    private func close() { MenuPost.button(); router.dismiss() }
 }
