@@ -1,0 +1,212 @@
+{
+ "sling_summit_3": {
+  "vane_L": {
+   "type": "swing",
+   "axis": "y",
+   "degrees": 25,
+   "seconds": 3,
+   "when": "always"
+  },
+  "vane_R": {
+   "type": "swing",
+   "axis": "y",
+   "degrees": 25,
+   "seconds": 3.4,
+   "when": "always"
+  }
+ },
+ "sled_summit_3": {
+  "bell": {
+   "type": "swing",
+   "axis": "z",
+   "degrees": 18,
+   "seconds": 0.8,
+   "when": "ride"
+  }
+ },
+ "sling_harbor_3": {
+  "winch_L": {
+   "type": "spin",
+   "axis": "x",
+   "degreesPerMetre": 180,
+   "when": "pull"
+  },
+  "winch_R": {
+   "type": "spin",
+   "axis": "x",
+   "degreesPerMetre": 180,
+   "when": "pull"
+  }
+ },
+ "sled_harbor_3": {
+  "propeller": {
+   "type": "spin",
+   "axis": "z",
+   "degreesPerMetre": 120,
+   "when": "ride"
+  }
+ },
+ "sling_timber_3": {
+  "millWheel_L": {
+   "type": "spin",
+   "axis": "z",
+   "seconds": 9,
+   "when": "always"
+  },
+  "millWheel_R": {
+   "type": "spin",
+   "axis": "z",
+   "seconds": 9,
+   "when": "always"
+  }
+ },
+ "sled_timber_3": {
+  "beaverTail": {
+   "type": "swing",
+   "axis": "z",
+   "degrees": 20,
+   "seconds": 0.6,
+   "when": "ride"
+  }
+ },
+ "sling_aurora_3": {
+  "starRing_L": {
+   "type": "spin",
+   "axis": "y",
+   "seconds": 12,
+   "when": "always"
+  },
+  "starRing_R": {
+   "type": "spin",
+   "axis": "y",
+   "seconds": 12,
+   "when": "always"
+  }
+ },
+ "sled_aurora_3": {
+  "orbitRing": {
+   "type": "spin",
+   "axis": "z",
+   "seconds": 5,
+   "when": "always"
+  }
+ },
+ "sling_express_3": {
+  "piston_L": {
+   "type": "slide",
+   "axis": "y",
+   "metres": 0.16,
+   "seconds": 1.2,
+   "when": "always"
+  },
+  "piston_R": {
+   "type": "slide",
+   "axis": "y",
+   "metres": 0.16,
+   "seconds": 1.2,
+   "phase": 0.5,
+   "when": "always"
+  }
+ },
+ "sled_express_3": {
+  "wheelRods_L": {
+   "type": "crank",
+   "axis": "x",
+   "radius": 0.038,
+   "degreesPerMetre": 450,
+   "when": "ride"
+  },
+  "wheelRods_R": {
+   "type": "crank",
+   "axis": "x",
+   "radius": 0.038,
+   "degreesPerMetre": 450,
+   "phase": 0.25,
+   "when": "ride"
+  }
+ },
+ "sling_clockwork_3": {
+  "cogBig_L": {
+   "type": "spin",
+   "axis": "z",
+   "degreesPerMetre": 120,
+   "when": "pull"
+  },
+  "cogSmall_L": {
+   "type": "spin",
+   "axis": "z",
+   "degreesPerMetre": -210,
+   "when": "pull"
+  },
+  "cogBig_R": {
+   "type": "spin",
+   "axis": "z",
+   "degreesPerMetre": -120,
+   "when": "pull"
+  },
+  "cogSmall_R": {
+   "type": "spin",
+   "axis": "z",
+   "degreesPerMetre": 210,
+   "when": "pull"
+  }
+ },
+ "sled_clockwork_3": {
+  "windKey": {
+   "type": "spin",
+   "axis": "z",
+   "seconds": 4,
+   "when": "always"
+  }
+ },
+ "sling_boiling_3": {
+  "lid_L": {
+   "type": "hop",
+   "axis": "y",
+   "metres": 0.08,
+   "seconds": 0.4,
+   "when": "pull"
+  },
+  "lid_R": {
+   "type": "hop",
+   "axis": "y",
+   "metres": 0.08,
+   "seconds": 0.4,
+   "phase": 0.5,
+   "when": "pull"
+  }
+ },
+ "sled_boiling_3": {
+  "ventLid": {
+   "type": "hop",
+   "axis": "y",
+   "metres": 0.05,
+   "seconds": 0.5,
+   "when": "ride"
+  }
+ },
+ "sling_stormridge_3": {
+  "turbine_L": {
+   "type": "spin",
+   "axis": "z",
+   "seconds": 3.0,
+   "when": "always",
+   "secondsPulled": 0.6
+  },
+  "turbine_R": {
+   "type": "spin",
+   "axis": "z",
+   "seconds": 3.4,
+   "when": "always",
+   "secondsPulled": 0.6
+  }
+ },
+ "sled_stormridge_3": {
+  "cupWheel": {
+   "type": "spin",
+   "axis": "y",
+   "degreesPerMetre": 60,
+   "when": "ride"
+  }
+ }
+}

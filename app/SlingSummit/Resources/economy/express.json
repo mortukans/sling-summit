@@ -1,0 +1,98 @@
+{
+ "level": 5,
+ "targetMinutes": 35,
+ "plannedRides": 26.4,
+ "coinUnit": 2.77,
+ "priceBase": 696.9,
+ "prices": {
+  "sled": [
+   695,
+   850,
+   1035,
+   1265,
+   1545,
+   1885,
+   2300,
+   2805,
+   3420
+  ],
+  "sling": [
+   555,
+   680,
+   830,
+   1010,
+   1235,
+   1505,
+   1840,
+   2245,
+   2735
+  ],
+  "income": [
+   625,
+   765,
+   935,
+   1140,
+   1390,
+   1695,
+   2070,
+   2525,
+   3080
+  ]
+ },
+ "simulated": {
+  "skilled": {
+   "minutes": 28.2,
+   "slowest5": 29.7,
+   "rides": 22,
+   "dry": 1,
+   "dry_med": 1.0,
+   "first": 33,
+   "boxes": 4
+  },
+  "typical": {
+   "minutes": 34.9,
+   "slowest5": 36.4,
+   "rides": 27,
+   "dry": 2,
+   "dry_med": 1.0,
+   "first": 33,
+   "boxes": 5
+  },
+  "casual": {
+   "minutes": 39.4,
+   "slowest5": 44.3,
+   "rides": 31,
+   "dry": 2,
+   "dry_med": 1.0,
+   "first": 33,
+   "boxes": 5
+  },
+  "typical, watches every video": {
+   "minutes": 23.6,
+   "slowest5": 25.4,
+   "rides": 18,
+   "dry": 1,
+   "dry_med": 1.0,
+   "first": 33,
+   "boxes": 3
+  },
+  "typical, ignores the box": {
+   "minutes": 46.3,
+   "slowest5": 46.6,
+   "rides": 37,
+   "dry": 2,
+   "dry_med": 1.0,
+   "first": 33,
+   "boxes": 0
+  },
+  "typical, opens the app often (3 min)": {
+   "minutes": 25.4,
+   "slowest5": 27.3,
+   "rides": 20,
+   "dry": 2,
+   "dry_med": 1.0,
+   "first": 33,
+   "boxes": 8
+  }
+ }
+}
