@@ -38,4 +38,6 @@ enum RideEvent: Equatable {
     case kicker, landed(LandingKind, airTime: Double), target(coins: Int, bull: Bool), bonk, ring
     /// Flips landed on this touchdown (+ front, − back) / landed off-balance: the run ends.
     case flipLanded(Int), crash
+    /// The glide meter (player rides): got some back, under 20 %, empty and on the ground (Pip is stopping).
+    case glideRefilled, glideLow, glideEmpty
 }
