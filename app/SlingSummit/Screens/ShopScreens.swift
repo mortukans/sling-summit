@@ -492,7 +492,7 @@ struct PaywallView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         Spacer(minLength: 8)
-                        plan(true, "Yearly", detail: [trial.map { "\($0) free" }, perMonth.map { "works out at \($0) a month" }].compactMap { $0 }.joined(separator: " · "),
+                        plan(true, "Yearly", detail: yearlyDetail,
                              price: price(Products.clubYearly), per: "a year", badge: saving.map { "SAVE \($0)%" })
                         plan(false, "Monthly", detail: "No trial", price: price(Products.clubMonthly), per: "a month", badge: nil)
                         Button { subscribe() } label: { Text(yearly && trial != nil ? "START FREE TRIAL" : "SUBSCRIBE").frame(maxWidth: .infinity) }
@@ -528,6 +528,11 @@ struct PaywallView: View {
     private var perMonth: String? {
         guard let p = shop.products[Products.clubYearly] else { return nil }
         return (p.price / 12).formatted(p.priceFormatStyle)
+    }
+
+    /// "3 days free · works out at $1.92 a month"
+    private var yearlyDetail: String {
+        [trial.map { "\($0) free" }, perMonth.map { "works out at \($0) a month" }].compactMap { $0 }.joined(separator: " · ")
     }
 
     /// Yearly against 12 monthly payments, from the StoreKit prices (one storefront, one currency).
