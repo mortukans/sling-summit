@@ -16,5 +16,6 @@ enum AppParts {
         GameSound.start(store: store)       // agent 8: music, sounds, haptics
         Ads.start(store: store)             // agent 9: sets `videos`, forced ads
         Tracking.start(store: store)        // agent 9
+        FreeBoxNotifications.start(store: store)   // agent 4
     }
 }

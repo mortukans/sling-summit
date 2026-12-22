@@ -103,6 +103,7 @@ enum Tracking {
         let minutes = clock.take()
         guard minutes > 0 else { return }
         store?.minutesPlayed += minutes
+        store?.change(map) { $0.minutes += minutes }
         numbers.played(minutes: minutes, map: map, day: PlayNumbers.day(.now))
     }
     private static func pause() {

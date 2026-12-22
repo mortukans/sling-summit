@@ -176,12 +176,6 @@ extension HomeDiorama {
         placeFriends()
     }
 
-    /// Only until Home (agent 4) calls showGear itself; delete it with that change.
-    func setSlingLevel(_ level: Int) {
-        let g = homeGear
-        showGear(map: g.map, slingLevel: level, sledLevel: g.sledLevel)
-    }
-
     func placeRider() {
         rig.children.removeAll()
         guard let p = Art3D.shared.rider(riderKey) else { pip = nil; return }

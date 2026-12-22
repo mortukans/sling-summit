@@ -22,7 +22,6 @@ final class HomeDiorama: ObservableObject {
     var friendSpots: [Transform] = []
     var sledKey: String
     var riderKey: String?
-    var slingTier = 0
     var baseCamp = false
     var clip = ""
     var busyUntil: Double = 0
@@ -238,6 +237,7 @@ final class HomeDiorama: ObservableObject {
             }
         }
         moveBox()
+        updateGear(dt)
         // a slow breath of the camera so the scene feels alive
         if !UIAccessibility.isReduceMotionEnabled { aimCamera(sway: Float(sin(time * 0.25)) * 0.1) }
     }

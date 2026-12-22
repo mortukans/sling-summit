@@ -99,6 +99,8 @@ struct RootView: View {
             Sound.shared.start()
             PurchaseService.shared.start()
             AppParts.start(store: store)
+            // a tap on the free box message; a paused ride is paid by RideView when it closes
+            FreeBoxNotifications.onOpen = { if router.route != .splash { router.go(.home) } }
             store.startSession()
             ScreenJump.apply(store: store, router: router)
         }
@@ -176,6 +178,7 @@ enum ScreenJump {
         case "25": router.route = .settings
         case "27": router.route = .loading(.level(lvl))
         case "28": router.overlay = .offline("Shop")
+        case "90", "91": router.route = .settings; GearTestScene.open(code)
         case "29": router.overlay = .error(ErrorInfo(title: "Video not ready", message: "We couldn't load a bonus video. Your coins are safe.", retryTitle: "Retry", actionTitle: "Collect"))
         default: break
         }
