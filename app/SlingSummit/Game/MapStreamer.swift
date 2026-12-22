@@ -105,6 +105,7 @@ final class MapStreamer {
         if let u = Bundle.main.url(forResource: "\(dir)_start_apron", withExtension: "usdz", subdirectory: "Art3D/\(dir)"),
            let e = try? Entity.load(contentsOf: u) {
             textures.share(e, dir: dir)
+            SnowLook.apply(to: e, dir: dir)
             parent.addChild(e)
             apron = e
         }
@@ -142,6 +143,7 @@ final class MapStreamer {
 
     private func add(_ i: Int, _ e: Entity) {
         textures.share(e, dir: dir)
+        SnowLook.apply(to: e, dir: dir)
         // tunnels and buildings are authored double-sided: never see the sky through a wall from inside
         RideModels.forEach(e) { m in
             guard m.name.hasPrefix("structures"), var model = m.model else { return }
