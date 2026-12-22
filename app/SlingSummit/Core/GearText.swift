@@ -42,7 +42,9 @@ extension Gear: Identifiable {
             return ("Coins per ride", pay(level), more ? pay(level + 1) : nil)
         }
         func far(_ add: Int) -> String {
-            Self.whole(Self.reach(sling: (gear[.sling] ?? 1) + (self == .sling ? add : 0), sled: (gear[.sled] ?? 1) + (self == .sled ? add : 0)))
+            let sling: Int = (gear[.sling] ?? 1) + (self == .sling ? add : 0)
+            let sled: Int = (gear[.sled] ?? 1) + (self == .sled ? add : 0)
+            return Self.whole(Self.reach(sling: sling, sled: sled))
         }
         return ("Reach", far(0), more ? far(1) : nil)
     }

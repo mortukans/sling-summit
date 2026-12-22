@@ -119,13 +119,16 @@ final class FreeBoxStage: ObservableObject {
         var tall = 1.0
         if t > 0 {
             let after = max(0, t - Self.squashTime)
-            tall = 1 - 0.16 * min(1, t / Self.squashTime) * exp(-9 * after) * cos(after * 16)
+            let press: Double = 0.16 * min(1, t / Self.squashTime)
+            let fade: Double = exp(-9 * after), swing: Double = cos(after * 16)
+            tall = 1 - press * fade * swing
         }
         let wide = 1 / tall.squareRoot()
         holder.scale = [Float(wide), Float(tall), Float(wide)]
         // the lid goes a little too far and comes back: a small bounce
         let k = min(1, max(0, (t - Self.squashTime) / Self.lidTime)), q = k - 1
-        let bounce = 1 + 2.1 * q * q * q + 1.1 * q * q
+        let q2: Double = q * q
+        let bounce: Double = 1 + 2.1 * q2 * q + 1.1 * q2
         let soft = 1 + q * q * q
         model?.pose(degrees: k == 0 ? 0 : FreeBoxModel.openDegrees * bounce, coins: 0.6 + 0.4 * soft)
         lamp.light.intensity = Float(5000 * soft)
