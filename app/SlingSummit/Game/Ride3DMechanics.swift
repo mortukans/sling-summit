@@ -1,6 +1,7 @@
 // Ride3DMechanics.swift
 // Sling Summit — the 3D side of the build 12 map mechanics, owned by Ride3DRenderer (formatVersion 2 maps):
 // Timber's Great Wheel turning (and carrying Pip on a paddle) and Express's two oncoming trains with headlights.
+// On levels 6–8 also everything that turns, swings or slides (`things`, MovingThings.swift) and the rescue rope.
 // RideSimV2 owns the rules; this file only draws them. Aurora's rings are ordinary course objects (Ride3D).
 
 import RealityKit
@@ -24,14 +25,21 @@ final class RideMechanics3D {
     private var trains: [TrainCars] = []
     private let tunnelEnd: Double?            // trains only show inside the tunnel (before the viaduct gap)
 
+    /// Levels 6–8: the moving things. Map extras change them here (see the top of MovingThings.swift).
+    let things: MovingThings?
+    private var rope: ModelEntity?
+    private let camera: Entity?
+
     private static let paddleStep = Double.pi / 6
     private static let locoFront = 6.9, firstCarriage = 21.6, carriageStep = 16.0
 
     /// nil when the map has none of these mechanics.
     init?(course: CourseV2, root: Entity) {
-        guard !course.wheels.isEmpty || course.trainMeets != nil else { return nil }
+        guard !course.wheels.isEmpty || course.trainMeets != nil || course.data.hard != nil else { return nil }
         self.course = course
         self.root = root
+        things = MovingThings(course: course, root: root)
+        camera = root.children.first { $0 is PerspectiveCamera }
         tunnelEnd = course.data.marks["gapLip"].map { $0 - 6 }
         let a = Art3D.shared
         for w in course.wheels {
@@ -91,7 +99,27 @@ final class RideMechanics3D {
         guard let sim = c.simV2 else { return }
         updateWheels(sim, st: st, pipD: pipD, dt: dt)
         updateTrains(sim, c: c, pipD: pipD)
+        guard sim.hardRide != nil else { return }
+        c.updateHardMap(dt: dt, reduceMotion: UIAccessibility.isReduceMotionEnabled)
+        things?.update(c, sim: sim, st: st, pipD: pipD, dt: dt, camera: camera?.position ?? .zero)
+        updateRope(sim, st: st, pipD: pipD)
     }
+
+    /// The rope that pulls Pip out of a snow trap: from his back straight up out of the picture.
+    private func updateRope(_ sim: RideSimV2, st: RideState, pipD: Double) {
+        guard sim.rescue.pull != nil else { rope?.isEnabled = false; return }
+        if rope == nil {
+            let color = UIColor(red: 0.79, green: 0.62, blue: 0.38, alpha: 1)
+            let e = ModelEntity(mesh: .generateCylinder(height: Self.ropeLength, radius: 0.045),
+                                materials: [SimpleMaterial(color: color, roughness: 1, isMetallic: false)])
+            RideModels.noShadow(e)
+            root.addChild(e)
+            rope = e
+        }
+        rope?.isEnabled = true
+        rope?.position = course.world(pipD, st.x, st.y + 1) + SIMD3<Float>(0, Self.ropeLength / 2, 0)
+    }
+    private static let ropeLength: Float = 30
 
     /// Idles at 0.32 rad/s; on the catch it lines a paddle up with Pip and turns with him (his drawn position,
     /// so they never drift apart); after the release it winds down to idle again.

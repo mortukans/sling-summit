@@ -94,6 +94,14 @@ final class RideSimV2 {
     var trains: [OncomingTrain]
     /// Rules of levels 6–8 (SummitRules/HardRide.swift): moving hazards, geysers, sliding platforms, wind, traps. nil on 1–5.
     var hardRide: HardRide? = nil
+    /// Metres sideways of the sliding platforms, for this ride only.
+    var moved: [String: Double] { hardRide?.offsets ?? [:] }
+    /// The last obstacle or hazard Pip hit (for `GameEvent.hit(id:)`).
+    var lastHit: String? = nil
+    /// Pip lies in this snow trap: the ride has ended unless he is rescued (RideSimV2+Hard.swift).
+    var trappedIn: SnowTrap? = nil
+    /// What happened with rescues in this ride (RideController+Rescue.swift).
+    var rescue = RescueState()
     var speedAvg: Double
 
     init(course: CourseV2, sling: Int, sled: Int, income: Int = 1, power: Double, finish: Double? = nil) {
@@ -105,6 +113,7 @@ final class RideSimV2 {
         s.y = course.baseY(0)
         trains = course.trainMeets.map { OncomingTrain.pair(meetA: $0.a, meetB: $0.b) } ?? []
         speedAvg = s.v
+        startHardRide(launchSpeed: s.v)
     }
 
     /// The train to warn about (index into `trains`): its front meets Pip within `trainWarnSeconds`.
@@ -143,7 +152,7 @@ final class RideSimV2 {
         let dt = Physics.fixedStep
         var rate = rate0
         if followLine {
-            let tx = c.racingLine(s.d)
+            let tx = c.racingLine(s.d) + lineShift
             s.x += max(-rate * dt, min(rate * dt, tx - s.x))
         } else {
             if steerAssist { rate *= Boosters.assistSteerFactor }
@@ -153,8 +162,9 @@ final class RideSimV2 {
         s.x = max(-lim, min(lim, s.x))
         passing.removeAll { s.d > $0.p.d1 }
         for (_, p) in passing {
-            if p.d0 - 0.5 <= s.d && p.x0 - Physics.sledHalfWidth < s.x && s.x < p.x1 + Physics.sledHalfWidth && s.y < min(p.y0, p.y1) {
-                s.x = (p.pushX ?? 1) > 0 ? p.x1 + Physics.sledHalfWidth + 0.05 : p.x0 - Physics.sledHalfWidth - 0.05
+            let x0 = p.x0 + shift(p), x1 = p.x1 + shift(p)
+            if p.d0 - 0.5 <= s.d && x0 - Physics.sledHalfWidth < s.x && s.x < x1 + Physics.sledHalfWidth && s.y < min(p.y0, p.y1) {
+                s.x = (p.pushX ?? 1) > 0 ? x1 + Physics.sledHalfWidth + 0.05 : x0 - Physics.sledHalfWidth - 0.05
             }
         }
     }
@@ -175,6 +185,7 @@ final class RideSimV2 {
         let dt = Physics.fixedStep, g = Physics.gravity
         let d0 = s.d
         hardBefore(dt)
+        let moved = self.moved
         if s.air {
             s.airT += dt
             steer(Steering.rate * TrackV2.airSteer)
@@ -187,8 +198,8 @@ final class RideSimV2 {
             s.y += s.vy * dt
             s.v = hypot(s.vd, s.vy)
             spin(dt)
-            if let wall = c.wallPlatform(s.d, s.x, s.y), !isPassing(wall.id) { bonk(wall) }
-            let gr = c.ground(s.d, s.x, below: s.y + TrackV2.stepUp)
+            if let wall = c.wallPlatform(s.d, s.x, s.y, moved: moved), !isPassing(wall.id) { bonk(wall) }
+            let gr = c.ground(s.d, s.x, below: s.y + TrackV2.stepUp, moved: moved)
             if s.y <= gr.y { land(gr.y, gr.p) }
         } else {
             let surf = c.surface(s.d, s.x)
@@ -206,11 +217,11 @@ final class RideSimV2 {
             let nd = s.d + s.v * cos(th) * dt
             let vy = -s.v * sin(th)
             let yb = s.y + vy * dt - 0.5 * g * dt * dt
-            if let wall = c.wallPlatform(nd, s.x, s.y), !isPassing(wall.id) {
+            if let wall = c.wallPlatform(nd, s.x, s.y, moved: moved), !isPassing(wall.id) {
                 s.d = nd
                 bonk(wall)
             } else {
-                let gr = c.ground(nd, s.x, below: s.y + TrackV2.stepUp)
+                let gr = c.ground(nd, s.x, below: s.y + TrackV2.stepUp, moved: moved)
                 var crest = false
                 if gr.p == nil && plat == nil {
                     let e = 1.0
@@ -264,6 +275,7 @@ final class RideSimV2 {
                 s.x = x
                 guard hit else { continue }
                 s.v *= Obstacles.speedKeptOnHit; s.hits += 1; s.wobble = Obstacles.wobble
+                lastHit = "train\(i + 1)"
                 ev("hit", id: "train\(i + 1)")
                 pending.append(.hit(.rock))
             }
@@ -318,7 +330,7 @@ final class RideSimV2 {
 
     func takeoff(vd: Double, vy: Double, d: Double, y: Double, kicker: String?) {
         s.air = true; s.vd = vd; s.vy = vy; s.d = d; s.y = y; s.airT = 0; s.on = nil
-        let T = Self.predictAir(c, d: d, x: s.x, y: y, vd: vd, vy: vy)
+        let T = Self.predictAir(c, d: d, x: s.x, y: y, vd: vd, vy: vy, moved: moved)
         s.airPredicted = T
         s.trickArmed = T >= TrackV2.trickMinAir
         s.trickDone = botTricks && s.trickArmed && followLine && T >= TrackV2.botTrickAir
@@ -378,7 +390,7 @@ final class RideSimV2 {
 
     func bonk(_ p: CourseV2Data.Platform) {
         passing.append((p.id, p))
-        s.x = (p.pushX ?? 1) > 0 ? p.x1 + Physics.sledHalfWidth + 0.1 : p.x0 - Physics.sledHalfWidth - 0.1
+        s.x = (p.pushX ?? 1) > 0 ? p.x1 + shift(p) + Physics.sledHalfWidth + 0.1 : p.x0 + shift(p) - Physics.sledHalfWidth - 0.1
         let lim = c.halfWidth(s.d) - Physics.sledHalfWidth
         s.x = max(-lim, min(lim, s.x))
         s.v *= TrackV2.bonkKeep; s.vd *= TrackV2.bonkKeep; s.vy = min(s.vy, 0)
@@ -424,13 +436,13 @@ final class RideSimV2 {
             } else if let r = TrackV2.radius[t] {
                 if d0 <= o.d && o.d <= s.d && abs(s.x - o.x) < r + Physics.sledHalfWidth {
                     s.v *= Obstacles.speedKeptOnHit; s.hits += 1; s.wobble = Obstacles.wobble
-                    taken.insert(o.id); ev("hit", id: o.id)
+                    taken.insert(o.id); lastHit = o.id; ev("hit", id: o.id)
                     pending.append(.hit(TrackObject.Kind(rawValue: t) ?? .rock))
                 }
             } else if t == "log", let x0 = o.x0, let x1 = o.x1 {
                 if d0 <= o.d && o.d <= s.d && x0 - Physics.sledHalfWidth < s.x && s.x < x1 + Physics.sledHalfWidth {
                     s.v *= Obstacles.speedKeptOnHit; s.hits += 1; s.wobble = Obstacles.wobble
-                    taken.insert(o.id); ev("hit", id: o.id)
+                    taken.insert(o.id); lastHit = o.id; ev("hit", id: o.id)
                     pending.append(.hit(.log))
                 }
             }
@@ -456,7 +468,8 @@ final class RideSimV2 {
     }
 
     /// Seconds until a ballistic path from (d, y) meets the ground (no steering).
-    static func predictAir(_ c: CourseV2, d d0: Double, x: Double, y y0: Double, vd vd0: Double, vy vy0: Double) -> Double {
+    static func predictAir(_ c: CourseV2, d d0: Double, x: Double, y y0: Double, vd vd0: Double, vy vy0: Double,
+                           moved: [String: Double] = [:]) -> Double {
         var d = d0, y = y0, vd = vd0, vy = vy0, T = 0.0
         let dt = Physics.fixedStep
         while T < 6 {
@@ -464,7 +477,7 @@ final class RideSimV2 {
             let k = max(0.0, 1 - Physics.drag * sp * dt)
             vd *= k; vy *= k; vy -= Physics.gravity * dt
             d += vd * dt; y += vy * dt; T += dt
-            if y <= c.ground(d, x, below: y + TrackV2.stepUp).y { return T }
+            if y <= c.ground(d, x, below: y + TrackV2.stepUp, moved: moved).y { return T }
         }
         return T
     }

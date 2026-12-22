@@ -36,6 +36,13 @@ struct CourseV2Data: Decodable {
         // wheel: hub (course distance, height), radius, start angle, spin w0 → w1 over `ramp` s, release angles
         let cd: Double?, cy: Double?, R: Double?, a0: Double?, w0: Double?, w1: Double?, ramp: Double?
         let aMin: Double?, aBot: Double?, aMax: Double?
+        /// Kickers: the platform they stand on. (Geysers have a number in `on`; HazardSpot reads that.)
+        let on: Name?
+        /// A field that holds a text in some kinds of objects and a number in others.
+        struct Name: Decodable {
+            let text: String?
+            init(from decoder: Decoder) throws { text = try? decoder.singleValueContainer().decode(String.self) }
+        }
     }
     struct Zone: Decodable { let id: String, name: String, teaches: String?, d0: Double, d1: Double }
     struct LevelStretch: Decodable { let id: String, name: String, finish: Double, targetTier: Int }
@@ -53,6 +60,35 @@ struct CourseV2Data: Decodable {
     let levels: [LevelStretch]
     /// Loose props. Missing on maps whose props are all baked into the chunks (boiling, stormridge).
     let scenery: [Scenery]?
+    /// Levels 6–8: moving hazards, geysers, sliding platforms, wind and traps for HardRide. nil when the course has none.
+    let hard: HardCourse?
+    /// The same hazards and geysers, with the fields for drawing and warnings.
+    let hazards: [HazardSpot]
+
+    private enum Key: String, CodingKey {
+        case formatVersion, id, name, theme, length, courseEnd, marks, zones, centreline, platforms, surfaces, objects, levels, scenery
+    }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Key.self)
+        formatVersion = try c.decode(Int.self, forKey: .formatVersion)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        theme = try c.decode(String.self, forKey: .theme)
+        length = try c.decode(Double.self, forKey: .length)
+        courseEnd = try c.decode(Double.self, forKey: .courseEnd)
+        marks = try c.decode([String: Double].self, forKey: .marks)
+        zones = try c.decode([Zone].self, forKey: .zones)
+        centreline = try c.decode(Centreline.self, forKey: .centreline)
+        platforms = try c.decode([Platform].self, forKey: .platforms)
+        surfaces = try c.decode([Surf].self, forKey: .surfaces)
+        objects = try c.decode([Object].self, forKey: .objects)
+        levels = try c.decode([LevelStretch].self, forKey: .levels)
+        scenery = try c.decodeIfPresent([Scenery].self, forKey: .scenery)
+        let h = try HardCourse(from: decoder)
+        let empty = h.timed.isEmpty && h.geysers.isEmpty && h.movers.isEmpty && h.gusts.isEmpty && h.traps.isEmpty
+        hard = empty ? nil : h
+        hazards = empty ? [] : try HazardList(from: decoder).spots
+    }
 }
 
 final class CourseV2 {
@@ -101,9 +137,13 @@ final class CourseV2 {
     func section(_ d: Double) -> String { c.section[min(c.section.count - 1, max(0, Int(d / res)))] }
 
     /// Highest platform covering (d, x) whose top is not above `below` (nil = any).
-    func platformAt(_ d: Double, _ x: Double, below: Double? = nil) -> (top: Double, p: CourseV2Data.Platform)? {
+    /// `moved`: how far the sliding platforms are sideways now (HardRide.offsets). It belongs to the ride, never to the
+    /// course: this object is shared by all rides. The platform that comes back has its x0 and x1 from the course file.
+    func platformAt(_ d: Double, _ x: Double, below: Double? = nil, moved: [String: Double] = [:]) -> (top: Double, p: CourseV2Data.Platform)? {
         var best: (Double, CourseV2Data.Platform)? = nil
-        for p in data.platforms where p.d0 <= d && d <= p.d1 && p.x0 <= x && x <= p.x1 {
+        for p in data.platforms where p.d0 <= d && d <= p.d1 {
+            let o = moved.isEmpty ? 0 : moved[p.id] ?? 0
+            guard p.x0 + o <= x && x <= p.x1 + o else { continue }
             let top = p.top(d)
             if let below, top > below { continue }
             if best == nil || top > best!.0 { best = (top, p) }
@@ -111,14 +151,14 @@ final class CourseV2 {
         return best.map { (top: $0.0, p: $0.1) }
     }
 
-    func ground(_ d: Double, _ x: Double, below: Double? = nil) -> (y: Double, p: CourseV2Data.Platform?) {
+    func ground(_ d: Double, _ x: Double, below: Double? = nil, moved: [String: Double] = [:]) -> (y: Double, p: CourseV2Data.Platform?) {
         let b = baseY(d)
-        if let p = platformAt(d, x, below: below), p.top >= b { return (p.top, p.p) }
+        if let p = platformAt(d, x, below: below, moved: moved), p.top >= b { return (p.top, p.p) }
         return (b, nil)
     }
 
-    func wallPlatform(_ d: Double, _ x: Double, _ h: Double) -> CourseV2Data.Platform? {
-        if let p = platformAt(d, x), p.top > h + TrackV2.stepUp { return p.p }
+    func wallPlatform(_ d: Double, _ x: Double, _ h: Double, moved: [String: Double] = [:]) -> CourseV2Data.Platform? {
+        if let p = platformAt(d, x, moved: moved), p.top > h + TrackV2.stepUp { return p.p }
         return nil
     }
 
