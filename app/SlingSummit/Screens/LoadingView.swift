@@ -41,6 +41,7 @@ struct LoadingView: View {
             }
         }
         .postsScreen("loading")
+        .onAppear { GameSound.prepare(map: level.mapID) }
         .onAppear {
             withAnimation(.easeInOut(duration: 0.9)) { progress = 1 }
             guard LaunchConfig.shared.screen != "27" else { return }
