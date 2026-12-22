@@ -23,6 +23,12 @@ extension CourseV2 {
               teaches: "A crystal cave, spire hops, an ice bridge, the observatory and the telescope launch. Fly through the aurora rings!", sky: "tex_aurora_sky", par: 70),
         .init(levelId: "4-11", dir: "express", json: "express", chunkPrefix: "express_chunk_", world: 4, index: 11,
               teaches: "Dodge the oncoming trains in the tunnel, then the falling viaduct, the ice flume, the snow shed and the station leap.", sky: nil, par: 90),
+        .init(levelId: "5-11", dir: "clockwork", json: "clockwork", chunkPrefix: "clockwork_chunk_", world: 5, index: 11,
+              teaches: "Swinging pendulums, sliding cogs and closing doors, then the leap through the clock face.", sky: nil, par: 124),
+        .init(levelId: "6-11", dir: "boiling", json: "boiling", chunkPrefix: "boiling_chunk_", world: 6, index: 11,
+              teaches: "Let the geysers throw you, pick one of three routes and fly over the crater.", sky: nil, par: 139),
+        .init(levelId: "7-11", dir: "stormridge", json: "stormridge", chunkPrefix: "stormridge_chunk_", world: 7, index: 11,
+              teaches: "Narrow ridges and side wind, then up through the storm into the sun.", sky: nil, par: 145),
     ]
 
     static var cache: [String: CourseV2] = [:]

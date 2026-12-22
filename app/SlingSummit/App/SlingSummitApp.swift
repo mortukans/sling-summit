@@ -59,8 +59,6 @@ struct ErrorInfo: Equatable {
 final class Router: ObservableObject {
     @Published var route: Route = .splash
     @Published var overlay: Overlay? = nil
-    /// Chests waiting to open after a level-complete card closes.
-    @Published var pendingChest: String? = nil
     var hideStatusBar: Bool { if case .ride = route { true } else { false } }
 
     func go(_ r: Route) {
@@ -94,24 +92,23 @@ struct RootView: View {
             }
         }
         .onAppear {
-            Haptic.enabled = store.save.settings.haptics
-            Sound.shared.enabled = store.save.settings.sound
-            Sound.shared.start()
-            PurchaseService.shared.start()
             AppParts.start(store: store)
+            PurchaseService.shared.start()          // after AppParts: purchases go into its store
+            // a tap on the free box message; a paused ride is paid by RideView when it closes
+            FreeBoxNotifications.onOpen = { if router.route != .splash { router.go(.home) } }
             store.startSession()
+            RideController.payLeftover(into: store)        // a ride the app was closed in
             ScreenJump.apply(store: store, router: router)
         }
+        .onChange(of: scenePhase) { _, p in if p != .active { RideController.running?.appWentAway() } }
         .task { if store.save.tutorialDone { await AdService.shared.prepare() } }
         .onChange(of: store.save.tutorialDone) { _, done in if done { Task { await AdService.shared.prepare() } } }
-        .onChange(of: store.save.settings.haptics) { _, v in Haptic.enabled = v }
-        .onChange(of: store.save.settings.sound) { _, v in Sound.shared.enabled = v }
     }
 
     @ViewBuilder private var content: some View {
         switch router.route {
         case .splash: SplashView()
-        case .home: HomeView()
+        case .home: HomeView().opensWaitingChest()
         case .levels: LevelsView()
         case .loading(let m): LoadingView(mode: m)
         case .ride(let m): RideView(mode: m).id(rideKey(m))
@@ -176,6 +173,7 @@ enum ScreenJump {
         case "25": router.route = .settings
         case "27": router.route = .loading(.level(lvl))
         case "28": router.overlay = .offline("Shop")
+        case "90", "91": router.route = .settings; GearTestScene.open(code)
         case "29": router.overlay = .error(ErrorInfo(title: "Video not ready", message: "We couldn't load a bonus video. Your coins are safe.", retryTitle: "Retry", actionTitle: "Collect"))
         default: break
         }

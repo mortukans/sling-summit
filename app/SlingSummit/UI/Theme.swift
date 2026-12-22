@@ -51,7 +51,7 @@ enum SSColor {
     }
 }
 
-/// Gem-button styles. Gold is only for reward actions (Claim, Triple it, Upgrade).
+/// Gem-button styles. Gold is only for reward actions (Claim, Double it, Upgrade).
 enum GemStyle {
     case primary, blue, gold, mint, violet, glass, disabled
 

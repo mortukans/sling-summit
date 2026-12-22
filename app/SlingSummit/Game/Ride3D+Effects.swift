@@ -51,7 +51,7 @@ extension Ride3DRenderer {
         s.emissionDirection = [0, -1, 0]
         s.speed = 0.8
         s.speedVariation = 0.4
-        s.mainEmitter.birthRate = world == 2 ? 40 : 90
+        s.mainEmitter.birthRate = v2.artDir == "stormridge" ? 0 : world == 2 ? 40 : 90      // Storm Ridge has its own snow (RideWeather)
         s.mainEmitter.lifeSpan = 5
         s.mainEmitter.size = 0.06
         s.mainEmitter.sizeVariation = 0.03
@@ -62,9 +62,7 @@ extension Ride3DRenderer {
         snowfall.components.set(s)
         root.addChild(snowfall)
 
-        // the groove the tube carves in the snow
-        if let t = a.texture("effects", world == 3 ? "fx_ice_scratch" : "fx_snow_groove") { trail.useMaterial(Art3D.unlit(t, tiled: true, transparent: true, twoSided: true)) }
-        RideModels.noShadow(trail.root)
+        // the soft track the tube leaves in the snow
         root.addChild(trail.root)
 
         // wind streaks in front of the camera at speed
@@ -90,7 +88,8 @@ extension Ride3DRenderer {
 
     /// Phase 1 juice, every frame: trail behind the tube, speed lines, the 3D sling at the start.
     func updateJuice(_ c: RideController, st: RideState, ground: SIMD3<Float>, right: SIMD3<Float>, forward: SIMD3<Float>) {
-        trail.update(pos: ground, right: right, onGround: c.launched && st.air <= 0 && c.phase == .riding, time: time)
+        updateTrail(c, st: st, ground: ground, right: right)
+        checkRiders()
         lastGround = ground; lastForward = forward; lastRight = right
         updateEndProp(c, st: st)
         if var w = speedLines.components[ParticleEmitterComponent.self] {
@@ -100,6 +99,40 @@ extension Ride3DRenderer {
         }
         updateSling(c, forward: forward)
     }
+
+    /// The trail lies in the snow surface, tilted with the walls and banked turns like Pip.
+    func updateTrail(_ c: RideController, st: RideState, ground: SIMD3<Float>, right: SIMD3<Float>) {
+        let kind = st.onPlatform ? v2.platformAt(st.d, st.x, below: st.y + 0.3, moved: moved)?.p.kind : nil
+        let leaves = c.launched && st.air <= 0 && c.phase == .riding && TrailRibbon.isSnow(v2, d: st.d, x: st.x, platform: kind)
+        let roll = Float(pipRoll(v2, st: st, d: st.d))
+        let across = right * cos(roll) + SIMD3<Float>(0, 1, 0) * sin(roll)
+        let light = atmosphere.map { TrailRibbon.light($0.look.at(st.d)) } ?? SIMD3<Float>(repeating: 1)
+        trail.update(pos: ground, right: across, leaves: leaves, light: light)
+    }
+
+    /// Exactly one rider is in the scene, always (review of build 14, fault 2). Test builds count once a second.
+    func checkRiders() {
+        #if DEBUG || TESTER_MAX
+        guard Int(time) != Self.ridersCheckedAt else { return }
+        Self.ridersCheckedAt = Int(time)
+        let n = countRiders(root)
+        guard n > 1 || (n == 0 && controller?.phase == .riding) else { return }
+        NSLog("%@", "SlingSummit: \(n) riders in the ride on \(v2.artDir) at \(Int(controller?.state.d ?? 0)) m, expected 1")
+        assertionFailure("\(n) riders in the ride, expected 1")
+        #endif
+    }
+
+    #if DEBUG || TESTER_MAX
+    static var ridersCheckedAt = -1
+
+    /// Visible riders: Pip himself, any other model on the rider skeleton, and statues of Pip.
+    func countRiders(_ e: Entity) -> Int {
+        guard e.isEnabled else { return 0 }
+        let skeleton = (e as? ModelEntity)?.jointNames.contains { $0 == "sled" || $0.hasSuffix("/sled") } ?? false
+        if e === pip || skeleton || e.name.hasPrefix("rider_") || e.name.contains("pip_sculpture") { return 1 }
+        return e.children.reduce(0) { $0 + countRiders($1) }
+    }
+    #endif
 
     /// At the end of a run, one of the world's big funny props pops up a little way down the slope.
     func updateEndProp(_ c: RideController, st: RideState) {
@@ -114,12 +147,12 @@ extension Ride3DRenderer {
         case "harbor": names = ["harbor_buoys", "harbor_iceberg"]
         case "timber": names = ["pinewood_logpile", "pinewood_pinecone"]
         case "aurora": names = ["aurora_geode", "aurora_telescope"]
-        case "summit": names = ["frostfield_snowball", "frostfield_pip_sculpture"]
+        case "summit": names = ["frostfield_snowball"]      // never the Pip sculpture: it looks like a second rider
         default:
             switch world {
             case 2: names = ["pinewood_logpile", "pinewood_pinecone"]
             case 3: names = ["aurora_geode", "aurora_telescope"]
-            default: names = ["frostfield_snowball", "frostfield_pip_sculpture"]
+            default: names = ["frostfield_snowball"]
             }
         }
         guard let e = Art3D.shared.instance("endprops", "endprop_\(names.randomElement()!)") else { return }
@@ -127,7 +160,7 @@ extension Ride3DRenderer {
         // sit it on the ground where it lands
         let dAhead = st.d + Double(ahead)
         let x = st.x + Double(side)
-        let at = v2.world(dAhead, x, v2.ground(dAhead, x).y)
+        let at = v2.world(dAhead, x, v2.ground(dAhead, x, moved: moved).y)
         e.position = at
         // the display side faces +Z: turn it toward the chase camera (behind the rider)
         e.orientation = simd_quatf(angle: atan2(-lastForward.x, -lastForward.z), axis: [0, 1, 0])
@@ -146,12 +179,12 @@ extension Ride3DRenderer {
         let inAir = st.air > 0
         let h = v2.heading(pipD)
         do {
-            let g0 = v2.ground(pipD, st.x, below: pipY + 0.2)
+            let g0 = v2.ground(pipD, st.x, below: pipY + 0.2, moved: moved)
             let gy0 = g0.y + (g0.p == nil ? v2.vis(pipD, st.x) : 0)
             updateJuice(c, st: st, ground: v2.world(pipD, st.x, gy0 + 0.04), right: [Float(cos(h)), 0, Float(sin(h))], forward: [Float(sin(h)), 0, Float(-cos(h))])
         }
         if let b = shadow {
-            let g = v2.ground(pipD, st.x, below: pipY + 0.2)
+            let g = v2.ground(pipD, st.x, below: pipY + 0.2, moved: moved)
             let gy = g.y + (g.p == nil ? v2.vis(pipD, st.x) : 0)
             let above = max(0, pipY - gy)
             b.position = v2.world(pipD, st.x, gy + 0.03)
