@@ -118,7 +118,7 @@ final class MapMechanicsTests: XCTestCase {
         while sim.s.d < 175 { sim.step() }
         // the player rides the left track, where the first train comes up
         sim.followLine = false
-        var warnedAt: Double? = nil, hitAt: Double? = nil, events: [RideEvent] = []
+        var warnedAt: Double? = nil, hitAt: Double? = nil
         var xBefore = 0.0, vBefore = 0.0
         while sim.s.d < 250 && !sim.s.ended {
             sim.stick = sim.s.x > -2.2 ? -1 : 0
@@ -131,8 +131,6 @@ final class MapMechanicsTests: XCTestCase {
                 XCTAssertEqual(sim.s.x, -2.2 + OncomingTrain.halfWidth + Physics.sledHalfWidth + 0.25, accuracy: 1e-9, "pushed clear to the right")
                 XCTAssertLessThan(sim.s.v, vBefore * 0.6)
             }
-            events += e
-            sim.stick = 0
         }
         XCTAssertEqual(sim.s.hits, 1)
         XCTAssertEqual(sim.events.filter { $0.name == "hit" }.map(\.id), ["train1"])

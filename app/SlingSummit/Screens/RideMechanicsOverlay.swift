@@ -44,7 +44,7 @@ private struct WheelLetGoHint: View {
                     .stroke(SSColor.mint, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                 QuarterArc(from: Self.turn(perfect) - 0.002, to: Self.turn(perfect) + 0.002).stroke(.white, lineWidth: 14)
                 GeometryReader { g in
-                    let r = min(g.size.width, g.size.height) - 4, a = min(max(angle, 0), .pi / 2)
+                    let r = min(g.size.width, g.size.height) - 4, a = CGFloat(min(max(angle, 0), .pi / 2))
                     Circle().fill(green ? SSColor.mint : .white).overlay(Circle().strokeBorder(SSColor.ink, lineWidth: 2))
                         .frame(width: 18, height: 18)
                         .position(x: g.size.width - r * cos(a), y: g.size.height - r * sin(a))
