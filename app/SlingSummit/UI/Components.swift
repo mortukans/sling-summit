@@ -110,17 +110,24 @@ struct UpgradeCard: View {
     var action: () -> Void
 
     var body: some View {
+        // "Launch 10.4" reads as two lines beside the icon
+        let words = stat.split(separator: " ", maxSplits: 1).map(String.init)
         GlassPanel(radius: 20) {
             VStack(spacing: 4) {
                 HStack {
-                    Text(title).font(SSFont.display(15))
-                    Spacer()
+                    Text(title).font(SSFont.display(17)).lineLimit(1).minimumScaleFactor(0.8)
+                    Spacer(minLength: 2)
                     Text("\(level)").font(SSFont.display(13)).foregroundStyle(SSColor.ink)
                         .padding(.horizontal, 6).frame(minWidth: 24, minHeight: 22).background(Capsule().fill(.white))
                 }
-                Image(iconName).resizable().scaledToFit().frame(height: 44)
-                Text(stat).font(SSFont.body(13, weight: .black)).lineLimit(1).minimumScaleFactor(0.85)
-                LevelPips(filled: (level - 1) % 10 + 1)
+                HStack(spacing: 6) {
+                    Image(iconName).resizable().scaledToFit().frame(width: 32, height: 32)
+                    VStack(alignment: .leading, spacing: -2) {
+                        ForEach(words, id: \.self) { Text($0) }
+                    }
+                    .font(SSFont.body(13, weight: .black)).lineLimit(1).minimumScaleFactor(0.7)
+                    Spacer(minLength: 0)
+                }
                 Button(action: action) {
                     switch state {
                     case .max: Text("MAX")
@@ -135,17 +142,6 @@ struct UpgradeCard: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(title.capitalized) level \(level), \(stat)")
         .accessibilityHint(state == .canBuy ? "Upgrade for \(cost) coins" : state == .max ? "Maximum level" : "Not enough coins")
-    }
-}
-
-struct LevelPips: View {
-    let filled: Int
-    var body: some View {
-        HStack(spacing: 2) {
-            ForEach(0..<10, id: \.self) { i in
-                Capsule().fill(i < filled ? SSColor.ice : .white.opacity(0.18)).frame(height: 5)
-            }
-        }
     }
 }
 

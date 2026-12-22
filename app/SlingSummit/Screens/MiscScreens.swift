@@ -107,34 +107,47 @@ struct ChestOpenView: View {
     @EnvironmentObject var store: GameStore
     @EnvironmentObject var router: Router
     @State private var open = false
+    @State private var flakes = 0      // golden flakes filled so far; the chest opens after the last one
     var body: some View {
-        let number = store.catalog.level(levelId)?.index ?? 1
+        let level = store.catalog.level(levelId)
         let items = ChestRewards.contents(forLevel: levelId)
         GeometryReader { g in
             ZStack {
-                Sunburst().frame(width: g.size.width * 1.5, height: g.size.width * 1.5).position(x: g.size.width / 2, y: g.size.height * 0.38)
+                Sunburst().frame(width: g.size.width * 1.5, height: g.size.width * 1.5).position(x: g.size.width / 2, y: g.size.height * 0.4)
                 VStack(spacing: 14) {
-                    Ribbon(text: "LEVEL \(number) CHEST", style: .gold, size: 26).padding(.top, 50)
-                    Text("For finishing \(store.catalog.level(levelId)?.name ?? "the level")").font(SSFont.body(15, weight: .heavy)).foregroundStyle(.white).titleShadow()
-                    Image(open ? "icon.chest.open" : "icon.chest").resizable().scaledToFit().frame(height: g.size.height * 0.22)
-                        .scaleEffect(open ? 1.06 : 1)
-                        .onTapGesture { withAnimation(.spring(response: 0.4, dampingFraction: 0.5)) { open = true } }
-                        .accessibilityLabel("Chest").accessibilityAddTraits(.isButton)
+                    Ribbon(text: "LEVEL \(level?.index ?? 1) CHEST", style: .gold, size: 30).padding(.top, 40)
+                    Text("First finish of \(level?.name ?? "the level")").font(SSFont.body(17, weight: .black)).foregroundStyle(.white).titleShadow()
+                        .multilineTextAlignment(.center)
+                    HStack(spacing: 10) {
+                        ForEach(0..<Level.flakesPerLevel, id: \.self) { i in
+                            Image("icon.flake").resizable().frame(width: 30, height: 30)
+                                .saturation(i < flakes ? 1 : 0).opacity(i < flakes ? 1 : 0.4)
+                                .scaleEffect(i < flakes ? 1 : 0.8)
+                        }
+                    }
+                    .accessibilityHidden(true)
+                    // icon.chest.open is 616 × 560 with the lid in frame
+                    Image(open ? "icon.chest.open" : "icon.chest").resizable().scaledToFit()
+                        .frame(width: min(g.size.width * 0.62, 260), height: min(g.size.width * 0.62, 260) * 560 / 616)
+                        .scaleEffect(open ? 1.04 : 0.92)
+                        .onTapGesture { fillThenOpen(quick: true) }
+                        .accessibilityLabel(open ? "Open chest" : "Chest").accessibilityAddTraits(.isButton)
                     HStack(spacing: 10) {
                         ForEach(Array(items.enumerated()), id: \.offset) { _, r in
-                            VStack(spacing: 4) {
-                                Image(r.icon).resizable().scaledToFit().frame(width: 40, height: 40)
-                                Text(amount(r)).font(SSFont.display(24))
-                                Text(kind(r)).font(SSFont.caption).tracking(0.8).foregroundStyle(SSColor.textSecondary)
+                            VStack(spacing: 6) {
+                                Image(r.icon).resizable().scaledToFit().frame(width: 46, height: 46)
+                                Text(amount(r)).font(SSFont.display(30))
+                                Text(kind(r)).font(SSFont.body(13, weight: .black)).tracking(1).foregroundStyle(SSColor.textSecondary)
                             }
-                            .foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 14)
-                            .background(RoundedRectangle(cornerRadius: 18).fill(SSColor.ink.opacity(0.85)).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.white.opacity(0.25), lineWidth: 1.2)))
+                            .foregroundStyle(.white).frame(maxWidth: .infinity).padding(.vertical, 16)
+                            .background(RoundedRectangle(cornerRadius: 22).fill(LinearGradient(colors: [Color(hex: 0x1C3A78), SSColor.ink], startPoint: .top, endPoint: .bottom))
+                                .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(.white.opacity(0.25), lineWidth: 1.2)))
                             .opacity(open ? 1 : 0).scaleEffect(open ? 1 : 0.6)
                         }
                     }
-                    Spacer()
+                    Spacer(minLength: 0)
                     Button {
-                        if !open { withAnimation(.spring(response: 0.4, dampingFraction: 0.5)) { open = true }; return }
+                        if !open { fillThenOpen(quick: true); return }
                         if !store.save.chestsOpened.contains(levelId) { for r in items { store.grant(r) }; store.save.chestsOpened.insert(levelId) }
                         Haptic.success()
                         router.dismiss()
@@ -145,7 +158,25 @@ struct ChestOpenView: View {
                 .padding(.horizontal, SSMetrics.screenMargin).padding(.bottom, 20)
             }
         }
-        .onAppear { if LaunchConfig.shared.uiTest { open = true } else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { withAnimation(.spring(response: 0.4, dampingFraction: 0.5)) { open = true } } } }
+        .onAppear {
+            if LaunchConfig.shared.uiTest || UIAccessibility.isReduceMotionEnabled { flakes = Level.flakesPerLevel; open = true }
+            else { fillThenOpen(quick: false) }
+        }
+    }
+
+    /// The four golden flakes fill one by one, then the lid opens on the reward.
+    private func fillThenOpen(quick: Bool) {
+        guard !open else { return }
+        let step = quick ? 0.0 : 0.22
+        for i in flakes..<Level.flakesPerLevel {
+            DispatchQueue.main.asyncAfter(deadline: .now() + step * Double(i + 1)) {
+                withAnimation(.spring(response: 0.25, dampingFraction: 0.5)) { flakes = max(flakes, i + 1) }
+                if !quick { Haptic.tap() }
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + step * Double(Level.flakesPerLevel + 1)) {
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.5)) { flakes = Level.flakesPerLevel; open = true }
+        }
     }
     private func amount(_ r: DailyRewards.Reward) -> String { switch r { case .coins(let n), .gems(let n): n.formatted(); case .rocket(let n), .magnet(let n): "×\(n)"; case .skin: "1" } }
     private func kind(_ r: DailyRewards.Reward) -> String { switch r { case .coins: "COINS"; case .gems: "GEMS"; case .rocket: "ROCKET"; case .magnet: "MAGNET"; case .skin: "SLED" } }

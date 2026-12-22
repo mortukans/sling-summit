@@ -92,7 +92,15 @@ struct HomeView: View {
                         .allowsHitTesting(false)
                 }
 
-                VStack(spacing: compact ? 8 : 12) {
+                // the status bar stays readable over the lodge smoke
+                LinearGradient(colors: [SSColor.ink.opacity(0.42), SSColor.ink.opacity(0)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: g.safeAreaInsets.top + 24)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .ignoresSafeArea(edges: .top)
+                    .allowsHitTesting(false)
+
+                // Two clear bands (31–60 % of the height) show the Base Camp: only the side buttons reach into them.
+                VStack(spacing: 0) {
                     // currencies + settings
                     HStack(spacing: 8) {
                         CurrencyPill(kind: .coins, value: store.save.coins) { router.go(.shop) }
@@ -100,47 +108,13 @@ struct HomeView: View {
                         Spacer()
                         GlassIconButton(asset: "icon.gear", label: A11y.settings) { router.go(.settings) }
                     }
-                    HStack(alignment: .top, spacing: 8) {
-                        VStack(spacing: compact ? 8 : 14) {
-                            SideButton(asset: "icon.calendar", label: "Daily", badge: store.dailyAvailable ? "1" : nil, compact: compact) { router.show(.daily) }
-                            SideButton(asset: "icon.hanger", label: "Wardrobe", compact: compact) { router.go(.wardrobe) }
-                            SideButton(asset: "icon.shop", label: "Shop", compact: compact) { router.go(.shop) }
-                        }
-                        LevelChip(level: level, progress: store.progress(level.id)) { router.go(.levels) }
-                        VStack(spacing: compact ? 8 : 14) {
-                            SideButton(asset: "icon.crown", label: "Club", compact: compact) { router.show(.paywall) }
-                            SideButton(asset: "icon.rocket", label: "Free ×\(store.freeRocketsLeft)", badgeVideo: store.freeRocketsLeft > 0, compact: compact) { freeRocket() }
-                                .accessibilityLabel(A11y.freeRocket)
-                        }
-                    }
-                    Spacer()
-                    // boosters
-                    HStack(spacing: 10) {
-                        BoosterChip(asset: "icon.rocket", title: "Rocket ×\(store.save.boosters["rocket"] ?? 0)", on: store.save.armedRocket && (store.save.boosters["rocket"] ?? 0) > 0) {
-                            if (store.save.boosters["rocket"] ?? 0) > 0 { store.save.armedRocket.toggle() } else { router.go(.shop) }
-                        }
-                        BoosterChip(asset: "icon.magnet", title: "Magnet", on: store.save.armedMagnet, count: store.save.boosters["magnet"] ?? 0) {
-                            if (store.save.boosters["magnet"] ?? 0) > 0 { store.save.armedMagnet.toggle() } else { router.go(.shop) }
-                        }
-                    }
-                    Button { router.play(.level(level)) } label: {
-                        HStack(spacing: 14) { Image("icon.play").resizable().frame(width: 26, height: 26); Text("PLAY").font(SSFont.display(compact ? 30 : 36)) }
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(GemButtonStyle(style: .primary, size: compact ? .medium : .large))
-                    .accessibilityIdentifier("home.play")
-                    HStack(spacing: 10) {
-                        ForEach(UpgradeKind.allCases) { k in
-                            let lv = store.level(k)
-                            UpgradeCard(title: k.title.uppercased(), iconName: k.icon, level: lv, stat: k.statText(level: lv), cost: store.cost(k),
-                                        state: lv >= UpgradeKind.maxLevel ? .max : store.canBuy(k) ? .canBuy : .notEnough) { buy(k) }
-                                .onTapGesture { router.show(.upgrade(k)) }
-                                .accessibilityIdentifier("upgrade.\(k.rawValue)")
-                        }
-                    }
+                    sideButtons(compact: compact)
+                        .padding(.top, compact ? 8 : 12)
+                    Spacer(minLength: 8)
+                    bottomPanel(level: level, compact: compact)
                 }
                 .padding(.horizontal, SSMetrics.screenMargin)
-                .padding(.top, 6).padding(.bottom, compact ? 6 : 10)
+                .padding(.top, 6).padding(.bottom, 2)
             }
         }
         .onAppear {
@@ -161,6 +135,53 @@ struct HomeView: View {
             let lv = new[k.rawValue] ?? 1
             withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { toast = "\(k.title.uppercased()) LEVEL \(lv)!" }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { withAnimation(.easeOut(duration: 0.3)) { toast = nil } }
+        }
+    }
+
+    private func sideButtons(compact: Bool) -> some View {
+        HStack(alignment: .top) {
+            VStack(spacing: 10) {
+                SideButton(asset: "icon.calendar", label: "Daily", badge: store.dailyAvailable ? "1" : nil, compact: compact) { router.show(.daily) }
+                SideButton(asset: "icon.crown", label: "Club", compact: compact) { router.show(.paywall) }
+            }
+            Spacer()
+            VStack(spacing: 10) {
+                SideButton(asset: "icon.hanger", label: "Wardrobe", compact: compact) { router.go(.wardrobe) }
+                SideButton(asset: "icon.shop", label: "Shop", compact: compact) { router.go(.shop) }
+            }
+        }
+    }
+
+    /// Boosters, the level strip, PLAY and the upgrade cards, all below 60 % of the height.
+    private func bottomPanel(level: Level, compact: Bool) -> some View {
+        let rockets = store.save.boosters["rocket"] ?? 0
+        let magnets = store.save.boosters["magnet"] ?? 0
+        let free: (() -> Void)? = store.freeRocketsLeft > 0 ? freeRocket : nil
+        return VStack(spacing: 8) {
+            HStack(spacing: 10) {
+                BoosterChip(asset: "icon.rocket", name: "Rocket", count: rockets, on: store.save.armedRocket && rockets > 0, free: free) {
+                    if rockets > 0 { store.save.armedRocket.toggle() } else { router.go(.shop) }
+                }
+                BoosterChip(asset: "icon.magnet", name: "Magnet", count: magnets, on: store.save.armedMagnet && magnets > 0) {
+                    if magnets > 0 { store.save.armedMagnet.toggle() } else { router.go(.shop) }
+                }
+            }
+            LevelStrip(level: level, progress: store.progress(level.id), total: store.catalog.levels.count) { router.go(.levels) }
+            Button { router.play(.level(level)) } label: {
+                HStack(spacing: 14) { Image("icon.play").resizable().frame(width: 26, height: 26); Text("PLAY").font(SSFont.display(compact ? 30 : 36)) }
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(GemButtonStyle(style: .primary, size: compact ? .medium : .large))
+            .accessibilityIdentifier("home.play")
+            HStack(spacing: 10) {
+                ForEach(UpgradeKind.allCases) { k in
+                    let lv = store.level(k)
+                    UpgradeCard(title: k.title, iconName: k.icon, level: lv, stat: k.statText(level: lv), cost: store.cost(k),
+                                state: lv >= UpgradeKind.maxLevel ? .max : store.canBuy(k) ? .canBuy : .notEnough) { buy(k) }
+                        .onTapGesture { router.show(.upgrade(k)) }
+                        .accessibilityIdentifier("upgrade.\(k.rawValue)")
+                }
+            }
         }
     }
 
@@ -209,29 +230,28 @@ private struct HomeSling: View {
     }
 }
 
+/// Square side button with its label inside, readable over the 3D scene.
 private struct SideButton: View {
     let asset: String
     let label: String
     var badge: String? = nil
-    var badgeVideo = false
     var compact = false
     var action: () -> Void
     var body: some View {
+        let side: CGFloat = compact ? 56 : 64
         Button(action: action) {
-            VStack(spacing: 2) {
-                Image(asset).resizable().scaledToFit().frame(width: 28, height: 28)
-                    .frame(width: 52, height: 52)
-                    .background(RoundedRectangle(cornerRadius: 18).fill(SSColor.ink.opacity(0.86)).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.white.opacity(0.32), lineWidth: 1.5)))
-                    .overlay(alignment: .topTrailing) {
-                        if let badge {
-                            Text(badge).font(SSFont.body(11, weight: .black)).foregroundStyle(.white)
-                                .frame(minWidth: 20, minHeight: 20).background(Circle().fill(SSColor.alert).overlay(Circle().strokeBorder(.white, lineWidth: 2))).offset(x: 6, y: -6)
-                        } else if badgeVideo {
-                            Image(systemName: "play.fill").font(.system(size: 9, weight: .black)).foregroundStyle(.white)
-                                .frame(width: 22, height: 22).background(Circle().fill(SSColor.alert).overlay(Circle().strokeBorder(.white, lineWidth: 2))).offset(x: 6, y: -6)
-                        }
-                    }
-                if !compact { Text(label).font(SSFont.body(12, weight: .black)).foregroundStyle(.white).titleShadow().lineLimit(1).fixedSize() }
+            VStack(spacing: 3) {
+                Image(asset).resizable().scaledToFit().frame(width: compact ? 24 : 28, height: compact ? 24 : 28)
+                Text(label).font(SSFont.body(compact ? 11 : 12, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .padding(.horizontal, 3)
+            .frame(width: side, height: side)
+            .background(RoundedRectangle(cornerRadius: 18).fill(SSColor.ink.opacity(0.86)).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.white.opacity(0.32), lineWidth: 1.5)))
+            .overlay(alignment: .topTrailing) {
+                if let badge {
+                    Text(badge).font(SSFont.body(11, weight: .black)).foregroundStyle(.white)
+                        .frame(minWidth: 20, minHeight: 20).background(Circle().fill(SSColor.alert).overlay(Circle().strokeBorder(.white, lineWidth: 2))).offset(x: 6, y: -6)
+                }
             }
         }
         .buttonStyle(PressScale())
@@ -240,55 +260,85 @@ private struct SideButton: View {
     }
 }
 
-private struct LevelChip: View {
+/// The slim level strip above PLAY; a tap opens Levels.
+private struct LevelStrip: View {
     let level: Level
     let progress: SaveData.LevelProgress
+    let total: Int
     var action: () -> Void
     var body: some View {
+        let pct = Int(min(1, progress.bestDistance / level.length) * 100)
         Button(action: action) {
-            GlassPanel(radius: 22) {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text("LEVEL \(level.index) OF \(LevelCatalog.shared.levels.count)").font(SSFont.body(13, weight: .black)).tracking(0.8).foregroundStyle(SSColor.ice)
-                        Spacer()
-                        Image("icon.map").resizable().frame(width: 20, height: 20)
+            GlassPanel(radius: 20) {
+                HStack(spacing: 12) {
+                    Image("thumb.level.\(level.id)").resizable().scaledToFill().frame(width: 72, height: 42)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.white.opacity(0.35), lineWidth: 1))
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(level.name).font(SSFont.display(20)).lineLimit(1).minimumScaleFactor(0.7)
+                            Spacer(minLength: 0)
+                            Text("LEVEL \(level.index) OF \(total)").font(SSFont.body(12, weight: .black)).tracking(0.8).foregroundStyle(SSColor.ice).lineLimit(1).fixedSize()
+                        }
+                        HStack(spacing: 8) {
+                            ProgressBarView(value: Double(pct) / 100, height: 9)
+                            Text("\(pct)%").font(SSFont.display(15)).monospacedDigit()
+                        }
                     }
-                    Text(level.name).font(SSFont.display(24)).lineLimit(1).minimumScaleFactor(0.7)
-                    HStack(spacing: 8) {
-                        ProgressBarView(value: progress.bestDistance / level.length, height: 9)
-                        Text("\(Int(min(1, progress.bestDistance / level.length) * 100))%").font(SSFont.display(15)).monospacedDigit()
-                    }
+                    Image(systemName: "chevron.right").font(.system(size: 15, weight: .black)).foregroundStyle(.white.opacity(0.85))
                 }
-                .padding(.horizontal, 14).padding(.vertical, 12)
+                .padding(.leading, 6).padding(.trailing, 12).padding(.vertical, 6)
             }
         }
         .buttonStyle(PressScale())
-        .accessibilityLabel("World \(level.world), level \(level.index), \(level.name), best \(Int(min(1, progress.bestDistance / level.length) * 100)) percent. Opens the world map.")
+        .accessibilityLabel("Level \(level.index) of \(total), \(level.name), best \(pct) percent. Opens Levels.")
         .accessibilityIdentifier("home.levelchip")
     }
 }
 
+/// Booster toggle; the Rocket chip also carries the free rocket video.
 private struct BoosterChip: View {
     let asset: String
-    let title: String
+    let name: String
+    let count: Int
     let on: Bool
-    var count: Int? = nil
+    var free: (() -> Void)? = nil
     var action: () -> Void
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                Image(asset).resizable().scaledToFit().frame(width: 22, height: 22)
-                Text(title).font(SSFont.display(16)).lineLimit(1).minimumScaleFactor(0.7)
-                if on { Text("ON").font(SSFont.display(16)).foregroundStyle(SSColor.mint) }
-                else if let count, count > 0 { Text("×\(count)").font(SSFont.display(16)).foregroundStyle(SSColor.textSecondary) }
-                else if count != nil || title.hasSuffix("×0") { Image(systemName: "plus").font(.system(size: 13, weight: .black)) }
+        HStack(spacing: 6) {
+            Button(action: action) {
+                HStack(spacing: 8) {
+                    Image(asset).resizable().scaledToFit().frame(width: 22, height: 22)
+                    Text("\(name) ×\(count)").font(SSFont.display(16)).lineLimit(1).minimumScaleFactor(0.7)
+                    if on { Text("ON").font(SSFont.display(16)).foregroundStyle(SSColor.mint) }
+                    else if count == 0 && free == nil { Image(systemName: "plus").font(.system(size: 13, weight: .black)) }
+                    Spacer(minLength: 0)
+                }
+                .frame(maxHeight: .infinity).contentShape(Rectangle())
             }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 14).frame(height: 40)
-            .background(Capsule().fill(SSColor.ink.opacity(0.86)).overlay(Capsule().strokeBorder(on ? SSColor.mint.opacity(0.8) : .white.opacity(0.3), lineWidth: 1.5)))
+            .buttonStyle(PressScale())
+            .accessibilityLabel("\(name), \(count) left")
+            .accessibilityValue(on ? "On for the next run" : "Off")
+            if let free {
+                Button(action: free) {
+                    HStack(spacing: 4) {
+                        Image("icon.ad").resizable().scaledToFit().frame(width: 18, height: 18)
+                        Text("FREE").font(SSFont.display(15))
+                    }
+                    .foregroundStyle(SSColor.ink)
+                    .padding(.horizontal, 10).frame(height: 30)
+                    .background(Capsule().fill(GemStyle.mint.gradient))
+                    .frame(minHeight: SSMetrics.touchMin).contentShape(Rectangle())
+                }
+                .buttonStyle(PressScale())
+                .accessibilityLabel(A11y.freeRocket)
+                .accessibilityIdentifier("home.freeRocket")
+            }
         }
-        .buttonStyle(PressScale())
-        .accessibilityValue(on ? "On for the next run" : "Off")
+        .foregroundStyle(.white)
+        .padding(.leading, 14).padding(.trailing, free == nil ? 14 : 4)
+        .frame(height: 40).frame(maxWidth: .infinity)
+        .background(Capsule().fill(SSColor.ink.opacity(0.86)).overlay(Capsule().strokeBorder(on ? SSColor.mint.opacity(0.8) : .white.opacity(0.3), lineWidth: 1.5)))
     }
 }
 
@@ -410,18 +460,31 @@ struct LoadingView: View {
     var body: some View {
         GeometryReader { g in
             ZStack {
-                SceneBackground(name: background, dim: 0.1)
-                VStack(spacing: 10) {
-                    Image("logo").resizable().scaledToFit().frame(width: g.size.width * 0.55).padding(.top, g.size.height * 0.12)
+                SceneBackground(name: keyArt)
+                // a dark fade behind the text so it reads over bright snow
+                LinearGradient(stops: [.init(color: SSColor.ink.opacity(0), location: 0.5),
+                                       .init(color: SSColor.ink.opacity(0.78), location: 0.7),
+                                       .init(color: SSColor.ink.opacity(0.96), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea()
+                VStack(spacing: 8) {
+                    Image("logo").resizable().scaledToFit().frame(width: g.size.width * 0.36).padding(.top, g.size.height * 0.03)
                     Spacer()
-                    Text(kicker).font(SSFont.body(14, weight: .black)).tracking(1).foregroundStyle(SSColor.ice).titleShadow()
+                    Text(kicker).font(SSFont.body(15, weight: .black)).tracking(1.2).foregroundStyle(SSColor.ice)
                     Text(title).font(SSFont.hero).foregroundStyle(.white).titleShadow().multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
-                    Text(subtitle).font(SSFont.body(16, weight: .heavy)).foregroundStyle(.white).titleShadow().multilineTextAlignment(.center)
-                    TipBox(icon: "icon.info.blue", text: tip).padding(.top, 8)
-                    ProgressBarView(value: progress, color: SSColor.glacier, height: 12).padding(.horizontal, 40).padding(.top, 10)
-                    Text("LOADING…").font(SSFont.caption).tracking(1.2).foregroundStyle(.white)
+                    Text(subtitle).font(SSFont.body(17, weight: .heavy)).foregroundStyle(.white).multilineTextAlignment(.center)
+                    HStack(spacing: 14) {
+                        Image(tip.icon).resizable().scaledToFit().frame(width: 30, height: 30)
+                        Text(tip.text).font(SSFont.body(15, weight: .heavy, relativeTo: .footnote)).foregroundStyle(.white)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 16).padding(.vertical, 12)
+                    .background(RoundedRectangle(cornerRadius: 18).fill(SSColor.ink.opacity(0.85)).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.white.opacity(0.12), lineWidth: 1)))
+                    .padding(.top, 12)
+                    ProgressBarView(value: progress, color: SSColor.glacier, height: 12).padding(.top, 14)
+                        .accessibilityLabel("Loading")
                 }
-                .padding(.horizontal, 24).padding(.bottom, 40)
+                .padding(.horizontal, 24).padding(.bottom, 30)
             }
         }
         .onAppear {
@@ -430,20 +493,18 @@ struct LoadingView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + (LaunchConfig.shared.uiTest ? 0.3 : 1.0)) { router.go(.ride(mode)) }
         }
     }
-    private var background: String {
-        switch mode { case .level(let l): l.world == 1 ? "bg.home" : l.world == 2 ? "bg.pinewood" : "bg.aurora" }
-    }
-    private var kicker: String {
-        switch mode { case .level(let l): "LEVEL \(l.index) OF \(LevelCatalog.shared.levels.count)" }
-    }
-    private var title: String { switch mode { case .level(let l): l.name } }
-    private var subtitle: String { switch mode { case .level(let l): l.teaches } }
-    private var tip: String {
-        let tips = ["Release in the green zone for a Perfect launch: +8 % speed.",
-                    "On long jumps, drag up to front flip and down to backflip. Land upright or you wipe out!",
-                    "Each landed flip pays coins and adds speed.",
-                    "Blue pads add speed. Hitting a tree keeps only 55 % of it.",
-                    "Steer onto the blue kickers: they always land you safely."]
-        switch mode { case .level(let l): return tips[(l.index + LevelCatalog.shared.levels.count) % tips.count] }
+    private var level: Level { switch mode { case .level(let l): l } }
+    /// Key art of the level's map folder (summit, harbor, timber, aurora, express).
+    private var keyArt: String { "key.port.\(CourseV2.maps.first { $0.levelId == level.id }?.dir ?? "summit")" }
+    private var kicker: String { "LEVEL \(level.index) OF \(LevelCatalog.shared.levels.count)" }
+    private var title: String { level.name }
+    private var subtitle: String { level.teaches }
+    private var tip: (icon: String, text: String) {
+        let tips = [("icon.info.blue", "Release in the green zone for a Perfect launch: +8 % speed."),
+                    ("icon.flip", "On long jumps, drag up or down to flip. Let go in the green to land."),
+                    ("icon.flip", "Each landed flip pays coins and adds speed."),
+                    ("icon.info.blue", "Blue pads add speed. Hitting a tree keeps only 55 % of it."),
+                    ("icon.info.blue", "Steer onto the blue kickers: they always land you safely.")]
+        return tips[(level.index - 1) % tips.count]
     }
 }
