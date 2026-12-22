@@ -1,6 +1,8 @@
 // Creates the one-time purchases (No Ads, Starter Pack, 4 gem packs) in App Store Connect.
 // Idempotent: re-running skips whatever already exists.   node tools/asc/iaps.mjs
 // Prices from design doc § 9.2, base territory Latvia, Apple's equalised price elsewhere.
+// Gem amounts 70/450/1,200/2,900 (2026-12-22): with Apple's rounding every bigger pack is the better deal in all 175 territories.
+// Product ids keep their original numbers (ids can't change).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
@@ -19,10 +21,10 @@ const ITEMS = [
     title: 'No Ads', desc: 'Removes ads between runs. Bonus videos stay optional.' },
   { productId: 'lv.slingsummit.starter', name: 'Starter Pack', type: 'NON_CONSUMABLE', price: '2.99',
     title: 'Starter Pack', desc: '300 gems, the Mint Racer sled and 3 Rockets.' },
-  { productId: 'lv.slingsummit.gems80', name: 'Gems 80', type: 'CONSUMABLE', price: '0.99', title: '80 Gems', desc: 'A handful of gems for boosters and outfits.' },
+  { productId: 'lv.slingsummit.gems80', name: 'Gems 70', type: 'CONSUMABLE', price: '0.99', title: '70 Gems', desc: 'A handful of gems for boosters and outfits.' },
   { productId: 'lv.slingsummit.gems450', name: 'Gems 450', type: 'CONSUMABLE', price: '4.99', title: '450 Gems', desc: 'A pouch of gems for boosters and outfits.' },
-  { productId: 'lv.slingsummit.gems1000', name: 'Gems 1000', type: 'CONSUMABLE', price: '9.99', title: '1,000 Gems', desc: 'A chest of gems for boosters and outfits.' },
-  { productId: 'lv.slingsummit.gems2200', name: 'Gems 2200', type: 'CONSUMABLE', price: '19.99', title: '2,200 Gems', desc: 'A mountain of gems for boosters and outfits.' },
+  { productId: 'lv.slingsummit.gems1000', name: 'Gems 1200', type: 'CONSUMABLE', price: '9.99', title: '1,200 Gems', desc: 'A chest of gems for boosters and outfits.' },
+  { productId: 'lv.slingsummit.gems2200', name: 'Gems 2900', type: 'CONSUMABLE', price: '19.99', title: '2,900 Gems', desc: 'A mountain of gems for boosters and outfits.' },
 ];
 
 async function all(p) {
