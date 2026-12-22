@@ -13,6 +13,8 @@ final class GameStore: ObservableObject {
     let catalog = LevelCatalog.shared
     private let inMemory: Bool
     private let file: SaveFile
+    /// The last write reached the disk.
+    private var written = true
     private static let kvKey = "slingsummit.save.v1"
 
     init(inMemory: Bool = false, seed: SaveData? = nil) {
@@ -60,9 +62,26 @@ final class GameStore: ObservableObject {
         s.migrate(catalog: LevelCatalog.shared)
         return s
     }
+    /// true: save.json on the disk is exactly `save`. Every change is written at once; if that failed, this tries again.
+    /// Finish an App Store transaction only after this said true.
+    func saveNow() -> Bool {
+        if !written { persist() }
+        return written
+    }
+    /// One payment = one write: everything the closure changes lands on the disk together, or not at all.
+    /// Change only the `save` you get, don't call the store inside. Returns saveNow().
+    @discardableResult
+    func pay(_ edit: (inout SaveData) -> Void) -> Bool {
+        var s = save
+        edit(&s)
+        save = s
+        return saveNow()
+    }
     private func persist() {
-        guard !inMemory, !file.locked, let d = SaveFile.encode(save) else { return }
-        file.write(d)
+        if inMemory { return }
+        written = false
+        guard !file.locked, let d = SaveFile.encode(save) else { return }
+        written = file.write(d)
         #if !TESTER_MAX
         // tester builds never push their save to iCloud, so opened levels and full gear can't follow the account into the App Store build
         NSUbiquitousKeyValueStore.default.set(d, forKey: Self.kvKey)
