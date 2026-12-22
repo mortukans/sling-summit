@@ -60,23 +60,4 @@ struct RunSummary: Equatable {
         oldBest = previous
         newBest = previous > 0 && Int(distance) > Int(previous)
     }
-
-    // MARK: old reward — goes away as soon as RideController.finishRide calls setReward
-
-    var distanceBonus = 0
-    var finishBonus = 0
-    var tripled = false
-
-    mutating func setCoins(collected: Int, distance: Double, finishBonus: Int, incomeLevel: Int) {
-        coinsCollected = collected
-        coinValue = collected * Rewards.coinValue
-        distanceBonus = Int((distance * Rewards.coinsPerMetre).rounded())
-        self.finishBonus = finishBonus
-        self.incomeLevel = incomeLevel
-        progress = length > 0 ? min(1, distance / length) : 0
-        progressValue = distanceBonus + finishBonus
-        let base = coinValue + progressValue
-        incomeBonus = Int((Double(base) * 0.10 * Double(incomeLevel - 1)).rounded())
-        earned = base + incomeBonus
-    }
 }

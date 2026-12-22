@@ -11,13 +11,13 @@ extension RideController {
         let s = sim.state
         hudDistance = sim.distance
         hudSpeedKmh = max(0, s.v) * 3.6
-        hudCoins = coinsSoFar
+        hudCoins = rewardSoFar
         hudFlakes = s.flakes
         hudProgress = sim.progress
         GlideHUD.shared.show(lastFrame?.glide ?? 1)
     }
 
-    /// Appears when a flip starts, follows Pip, fades 0.2 s after touchdown; posts `flipReady` when the dot enters the green.
+    /// Appears when a flip starts, follows Pip, fades 0.2 s after touchdown.
     func updateRing(_ dt: Double) {
         if let a = ringPinned {
             ring.shown = true
@@ -29,10 +29,8 @@ extension RideController {
         if s.air > 0 && s.flipArmed {
             let flip = p.air > 0 ? p.flip + (s.flip - p.flip) * renderAlpha : s.flip     // the angle Pip is drawn at
             guard ring.shown || abs(flip) > 0.09 else { return }
-            let wasSafe = !ring.shown || ring.safe
             if !ring.shown { withAnimation(.easeOut(duration: 0.15)) { ring.shown = true } }
             ring.degrees = remainder(flip, 2 * .pi) * 180 / .pi
-            if !wasSafe && ring.safe { GameEvents.shared.post(.flipReady) }
             ringSinceLanding = nil
         } else if ring.shown {
             // keep the angle he landed at on the dial while it fades
@@ -48,12 +46,6 @@ extension RideController {
     /// What `points` pay on this map at this ride's Income level. Banners use it, so they show what is really paid.
     func payout(points: Double) -> Int {
         rideReward(points: points, incomeLevel: sim.income, eco: store.economy(mapID))
-    }
-
-    /// The ride's reward if it ended here (the same rule as the result card).
-    var coinsSoFar: Int {
-        guard let s = simV2?.s else { return 0 }
-        return payout(points: Double(s.coins + s.targetCoins) + 100 * sim.progress)
     }
 
     /// 10c: FRONTFLIP / BACKFLIP / DOUBLE … with the speed the landing earned. Flips pay no coins.

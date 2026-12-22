@@ -1,6 +1,6 @@
 // RunSummaryTests.swift
 // Sling Summit — the end-of-run card maths: NEW BEST against the best saved before the run
-// (fix 17) and coin rows that add up to the total (fix 18).
+// (fix 17).
 
 import XCTest
 @testable import SlingSummit
@@ -22,23 +22,6 @@ final class RunSummaryTests: XCTestCase {
 
         s.setBest(distance: 300, previous: 0)              // first run
         XCTAssertFalse(s.newBest)
-    }
-
-    func testCoinRowsAddUpToTheTotal() {
-        var s = RunSummary()
-        // Rounding the whole sum gave 3,781 here; the rows say 600 + 1,200 + 1,980.
-        s.setCoins(collected: 300, distance: 1000.4, finishBonus: 600, incomeLevel: 12)
-        XCTAssertEqual(s.coinValue, 600)
-        XCTAssertEqual(s.distanceBonus, 600)
-        XCTAssertEqual(s.incomeBonus, 1980)
-        XCTAssertEqual(s.earned, 3780)
-
-        for income in 1...30 {
-            for d in stride(from: 0.0, through: 1500, by: 37.3) {
-                s.setCoins(collected: Int(d) % 97, distance: d, finishBonus: d > 1200 ? 600 : 0, incomeLevel: income)
-                XCTAssertEqual(s.earned, s.coinValue + s.distanceBonus + s.finishBonus + s.incomeBonus)
-            }
-        }
     }
 
     /// The card's old best is the save before this run, and the save gets the new best.

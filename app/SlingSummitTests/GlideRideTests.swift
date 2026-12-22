@@ -166,7 +166,7 @@ final class GlideRideTests: XCTestCase {
         let points = Double(r.coins) + 100 * r.progress
         XCTAssertEqual(r.reward, rideReward(points: points, incomeLevel: 1, eco: store.economy("summit")))
         XCTAssertEqual(c.summary.earned, r.reward)
-        XCTAssertEqual(c.summary.coinValue + c.summary.distanceBonus + c.summary.finishBonus + c.summary.incomeBonus, r.reward)
+        XCTAssertEqual(c.summary.coinValue + c.summary.targetValue + c.summary.progressValue + c.summary.incomeBonus, r.reward)
         XCTAssertEqual(store.map("summit").coins, r.reward)
         XCTAssertEqual(store.map("summit").lastRewards, [r.reward])
         XCTAssertEqual(store.map("summit").ridesBeforeFirstFinish, 1)

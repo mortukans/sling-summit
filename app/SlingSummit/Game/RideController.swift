@@ -312,7 +312,7 @@ final class RideController: ObservableObject {
         onEvent?(e)
         switch e {
         case .trickLanded: show(.init(title: "TRICK!", subtitle: "+7 km/h on landing", style: .trick))
-        case .wobbleLanding: show(.init(title: "Wobble!", subtitle: "Tap earlier for a trick", style: .warn))
+        case .wobbleLanding: show(.init(title: "Wobble!", subtitle: nil, style: .warn))
         case .checkpoint(let i): show(.init(title: "\([25, 50, 75][min(i, 2)]) %", subtitle: "Checkpoint", style: .checkpoint))
         case .milestone(let m): show(.init(title: "\(m * 500) m", subtitle: "+\(m * Rewards.milestoneBonusStep) coins", style: .milestone))
         case .target(let points, let bull):
@@ -429,15 +429,15 @@ final class RideController: ObservableObject {
     }
 
     func acceptSecondPush() {
-        AdService.shared.showRewarded(.secondPush, club: club) { [weak self] ok in
-            guard let self, self.phase == .secondPushOffer else { return }
-            if ok {
-                self.usedSecondPush = true
-                self.sim.secondPush(power: 1.0)
-                self.acc = 0
-                self.phase = .riding
-                self.post(.launched(power: 1, perfect: false))
-            } else { self.declineSecondPush() }
+        Task {
+            let ok = await AppParts.videos.play(.secondPush)
+            guard phase == .secondPushOffer else { return }
+            guard ok else { declineSecondPush(); return }
+            usedSecondPush = true
+            sim.secondPush(power: 1.0)
+            acc = 0
+            phase = .riding
+            post(.launched(power: 1, perfect: false))
         }
     }
     func declineSecondPush() { guard phase == .secondPushOffer else { return }; usedSecondPush = true; finishRide() }
@@ -469,7 +469,7 @@ final class RideController: ObservableObject {
         sum.finished = s.finished
         sum.distance = sim.distance
         sum.length = course.endless ? 0 : course.length
-        sum.setReward(reward, coins: coinPoints, progress: sim.progress, coinUnit: store.economy(mapID).coinUnit)
+        if let v = simV2 { sum.setReward(coins: v.s.coins, targetCoins: v.s.targetCoins, progress: sim.progress, incomeLevel: sim.income, eco: store.economy(mapID)) }
         sum.flakes = s.flakes
         sum.hits = s.hits
         sum.gems = s.gems
@@ -494,20 +494,6 @@ final class RideController: ObservableObject {
                                    finished: s.finished, firstFinish: firstFinish, newBest: sum.newBest, stars: sum.starsAfter, flakes: flakes,
                                    fellAt: s.crashed ? sim.progress : nil, minutesOnMap: store.map(mapID).minutes, rideNumberOnMap: rideNumber)))
         if showCard { phase = s.finished ? .levelComplete : .results }
-    }
-
-    /// Goes away with agent 3's DOUBLE IT.
-    func tripleIt(completion: @escaping (Bool) -> Void) {
-        guard !summary.tripled else { return }
-        AdService.shared.showRewarded(.tripleIt, club: club) { [weak self] ok in
-            guard let self else { return }
-            if ok {
-                let extra = self.summary.earned * 2
-                self.store.change(self.mapID) { $0.coins += extra }
-                self.summary.tripled = true
-            }
-            completion(ok)
-        }
     }
 
     /// UI tests: play a whole run instantly with the bot and open its result screen.
@@ -555,17 +541,4 @@ final class RideController: ObservableObject {
     /// UI tests: the banner of a landed flip (n turns, + = front).
     func previewFlipBanner(_ n: Int) { banner = flipBanner(n) }
 
-}
-
-extension RunSummary {
-    /// The coin rows for the per-map reward. They add up to `earned`, which is exactly what was paid.
-    mutating func setReward(_ paid: Int, coins: Int, progress: Double, coinUnit: Double) {
-        let base = Int(((Double(coins) + 100 * progress) * coinUnit).rounded())
-        coinsCollected = coins
-        coinValue = min(base, Int((Double(coins) * coinUnit).rounded()))
-        distanceBonus = base - coinValue
-        finishBonus = 0
-        incomeBonus = paid - base
-        earned = paid
-    }
 }

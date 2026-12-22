@@ -235,23 +235,6 @@ extension AdService: FullScreenContentDelegate {
     }
 }
 
-// MARK: - Old calls. Delete this block after the merges of agents 2, 3, 4 and 7: they use AppParts.videos.
-
-extension AdService {
-    enum Placement {
-        case tripleIt, secondPush, freeRocket, dailyDouble
-        var place: VideoPlace {
-            switch self { case .tripleIt: .doubleIt; case .secondPush: .secondPush; case .freeRocket: .freeRocket; case .dailyDouble: .dailyDouble }
-        }
-    }
-    func showRewarded(_ p: Placement, club: Bool, completion: @escaping (Bool) -> Void) {
-        if club { completion(true); return }
-        Task { completion(await AppParts.videos.play(p.place)) }
-    }
-    /// Rides are counted from `rideEnded` (AdsParts.swift).
-    func countRun(_ store: GameStore) { }
-}
-
 /// Settings row, shown only where consent rules require a way to change choices.
 struct AdPrivacyChoicesRow: View {
     @ObservedObject private var ads = AdService.shared

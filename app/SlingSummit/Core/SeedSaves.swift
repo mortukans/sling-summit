@@ -35,7 +35,7 @@ enum SeedSaves {
         }
         func map(_ sling: Int, _ sled: Int, _ income: Int, _ coins: Int, _ rewards: [Int]) -> MapSave {
             var m = MapSave()
-            m.gear = [.sling: sling, .sled: sled, .income: income]; m.coins = coins; m.lastRewards = rewards; m.ridesSinceVideo = 1
+            m.gear = [.sling: sling, .sled: sled, .income: income]; m.coins = coins; m.lastRewards = rewards; m.ridesSinceVideo = 2
             return m
         }
 
