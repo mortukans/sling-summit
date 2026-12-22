@@ -1,0 +1,1418 @@
+{
+ "ride_snow": {
+  "group": "ride",
+  "kind": "loop",
+  "set": null,
+  "what": "sled tube sliding on groomed snow at medium speed: soft hiss, fine crunch. The app changes pitch and volume with speed"
+ },
+ "ride_ice": {
+  "group": "ride",
+  "kind": "loop",
+  "set": null,
+  "what": "tube on ice: thinner, glassy, faint singing"
+ },
+ "ride_deep": {
+  "group": "ride",
+  "kind": "loop",
+  "set": null,
+  "what": "tube ploughing through deep powder: heavy, soft, slow"
+ },
+ "ride_wood": {
+  "group": "ride",
+  "kind": "loop",
+  "set": null,
+  "what": "tube on planks and roofs: low rumble, fast regular boards"
+ },
+ "ride_stone": {
+  "group": "ride",
+  "kind": "loop",
+  "set": null,
+  "what": "tube on snow-dusted stone and basalt: dry, a little rough"
+ },
+ "wind_speed": {
+  "group": "ride",
+  "kind": "loop",
+  "set": null,
+  "what": "wind in the ears at high speed. No whistle, no static tone"
+ },
+ "wind_air": {
+  "group": "ride",
+  "kind": "loop",
+  "set": null,
+  "what": "open rushing air during a jump, wide and light"
+ },
+ "sling_stretch": {
+  "group": "ride",
+  "kind": "loop",
+  "set": null,
+  "what": "rope and rubber under growing tension: creaks. The app raises the pitch with the pull"
+ },
+ "magnet_loop": {
+  "group": "ride",
+  "kind": "loop",
+  "set": null,
+  "what": "soft friendly magnetic hum with a slow pulse, pitch C"
+ },
+ "rocket_loop": {
+  "group": "ride",
+  "kind": "loop",
+  "set": null,
+  "what": "toy rocket burning: warm roar, not harsh"
+ },
+ "sling_tick_1": {
+  "group": "ride",
+  "kind": "one",
+  "set": "sling_tick",
+  "what": "wooden ratchet detent while pulling, each step a little higher"
+ },
+ "sling_tick_2": {
+  "group": "ride",
+  "kind": "one",
+  "set": "sling_tick",
+  "what": "wooden ratchet detent while pulling, each step a little higher"
+ },
+ "sling_tick_3": {
+  "group": "ride",
+  "kind": "one",
+  "set": "sling_tick",
+  "what": "wooden ratchet detent while pulling, each step a little higher"
+ },
+ "sling_tick_4": {
+  "group": "ride",
+  "kind": "one",
+  "set": "sling_tick",
+  "what": "wooden ratchet detent while pulling, each step a little higher"
+ },
+ "sling_release_1": {
+  "group": "ride",
+  "kind": "one",
+  "set": "sling_release",
+  "what": "the launch: rubber snap, deep whoomp, air rushing away. Must feel powerful and happy"
+ },
+ "sling_release_2": {
+  "group": "ride",
+  "kind": "one",
+  "set": "sling_release",
+  "what": "the launch: rubber snap, deep whoomp, air rushing away. Must feel powerful and happy"
+ },
+ "carve_1": {
+  "group": "ride",
+  "kind": "one",
+  "set": "carve",
+  "what": "snow spray when steering hard"
+ },
+ "carve_2": {
+  "group": "ride",
+  "kind": "one",
+  "set": "carve",
+  "what": "snow spray when steering hard"
+ },
+ "carve_3": {
+  "group": "ride",
+  "kind": "one",
+  "set": "carve",
+  "what": "snow spray when steering hard"
+ },
+ "kicker_1": {
+  "group": "ride",
+  "kind": "one",
+  "set": "kicker",
+  "what": "riding up a snow ramp and leaving the lip: short rising swish, light wooden knock"
+ },
+ "kicker_2": {
+  "group": "ride",
+  "kind": "one",
+  "set": "kicker",
+  "what": "riding up a snow ramp and leaving the lip: short rising swish, light wooden knock"
+ },
+ "takeoff_1": {
+  "group": "ride",
+  "kind": "one",
+  "set": "takeoff",
+  "what": "leaving the ground without a ramp"
+ },
+ "takeoff_2": {
+  "group": "ride",
+  "kind": "one",
+  "set": "takeoff",
+  "what": "leaving the ground without a ramp"
+ },
+ "land_soft_1": {
+  "group": "ride",
+  "kind": "one",
+  "set": "land_soft",
+  "what": "small landing: soft snow thump"
+ },
+ "land_soft_2": {
+  "group": "ride",
+  "kind": "one",
+  "set": "land_soft",
+  "what": "small landing: soft snow thump"
+ },
+ "land_soft_3": {
+  "group": "ride",
+  "kind": "one",
+  "set": "land_soft",
+  "what": "small landing: soft snow thump"
+ },
+ "land_hard_1": {
+  "group": "ride",
+  "kind": "one",
+  "set": "land_hard",
+  "what": "big landing: deep body, snow burst"
+ },
+ "land_hard_2": {
+  "group": "ride",
+  "kind": "one",
+  "set": "land_hard",
+  "what": "big landing: deep body, snow burst"
+ },
+ "land_hard_3": {
+  "group": "ride",
+  "kind": "one",
+  "set": "land_hard",
+  "what": "big landing: deep body, snow burst"
+ },
+ "land_target_1": {
+  "group": "ride",
+  "kind": "one",
+  "set": "land_target",
+  "what": "clean landing on a target ring: thump plus a bright chord C-G-E"
+ },
+ "land_target_2": {
+  "group": "ride",
+  "kind": "one",
+  "set": "land_target",
+  "what": "clean landing on a target ring: thump plus a bright chord C-G-E"
+ },
+ "hit_1": {
+  "group": "ride",
+  "kind": "one",
+  "set": "hit",
+  "what": "bumping into something: rubbery bonk, a little snow, funny, never painful"
+ },
+ "hit_2": {
+  "group": "ride",
+  "kind": "one",
+  "set": "hit",
+  "what": "bumping into something: rubbery bonk, a little snow, funny, never painful"
+ },
+ "hit_3": {
+  "group": "ride",
+  "kind": "one",
+  "set": "hit",
+  "what": "bumping into something: rubbery bonk, a little snow, funny, never painful"
+ },
+ "flip_whoosh_1": {
+  "group": "ride",
+  "kind": "one",
+  "set": "flip_whoosh",
+  "what": "one turn in the air"
+ },
+ "flip_whoosh_2": {
+  "group": "ride",
+  "kind": "one",
+  "set": "flip_whoosh",
+  "what": "one turn in the air"
+ },
+ "flip_whoosh_3": {
+  "group": "ride",
+  "kind": "one",
+  "set": "flip_whoosh",
+  "what": "one turn in the air"
+ },
+ "flip_landed": {
+  "group": "ride",
+  "kind": "one",
+  "set": null,
+  "what": "trick landed: quick happy upward run, white keys"
+ },
+ "boost_1": {
+  "group": "ride",
+  "kind": "one",
+  "set": "boost",
+  "what": "blue speed boost: rising icy rush"
+ },
+ "boost_2": {
+  "group": "ride",
+  "kind": "one",
+  "set": "boost",
+  "what": "blue speed boost: rising icy rush"
+ },
+ "bounce_1": {
+  "group": "ride",
+  "kind": "one",
+  "set": "bounce",
+  "what": "bouncing off a crystal or tyre: springy"
+ },
+ "bounce_2": {
+  "group": "ride",
+  "kind": "one",
+  "set": "bounce",
+  "what": "bouncing off a crystal or tyre: springy"
+ },
+ "tumble": {
+  "group": "ride",
+  "kind": "one",
+  "set": null,
+  "what": "Pip falls over: soft thumps in snow, comic"
+ },
+ "snow_burst_1": {
+  "group": "ride",
+  "kind": "one",
+  "set": "snow_burst",
+  "what": "cloud of powder"
+ },
+ "snow_burst_2": {
+  "group": "ride",
+  "kind": "one",
+  "set": "snow_burst",
+  "what": "cloud of powder"
+ },
+ "out_of_steam": {
+  "group": "ride",
+  "kind": "one",
+  "set": null,
+  "what": "the sled slows and stops: slide runs out, small falling sigh of a flute"
+ },
+ "trap_fall": {
+  "group": "ride",
+  "kind": "one",
+  "set": null,
+  "what": "falling off a bridge into deep snow: falling whistle, soft puff"
+ },
+ "rescue": {
+  "group": "ride",
+  "kind": "one",
+  "set": null,
+  "what": "rope pulls Pip up again: ratchet, rope creak, hopeful two notes up"
+ },
+ "refill_1": {
+  "group": "ride",
+  "kind": "one",
+  "set": "refill",
+  "what": "the glide meter gets a little back: tiny icy sparkle"
+ },
+ "refill_2": {
+  "group": "ride",
+  "kind": "one",
+  "set": "refill",
+  "what": "the glide meter gets a little back: tiny icy sparkle"
+ },
+ "refill_3": {
+  "group": "ride",
+  "kind": "one",
+  "set": "refill",
+  "what": "the glide meter gets a little back: tiny icy sparkle"
+ },
+ "glide_low": {
+  "group": "ride",
+  "kind": "one",
+  "set": null,
+  "what": "meter almost empty: soft double low woodblock, a warning without stress"
+ },
+ "coin_1": {
+  "group": "ride",
+  "kind": "one",
+  "set": "coin",
+  "what": "coin pick-up. 1 to 12 climb C major pentatonic from C5: C D E G A C D E G A C D. Bright, short, round, never piercing: it plays 300 times per ride"
+ },
+ "coin_2": {
+  "group": "ride",
+  "kind": "one",
+  "set": "coin",
+  "what": "coin pick-up. 1 to 12 climb C major pentatonic from C5: C D E G A C D E G A C D. Bright, short, round, never piercing: it plays 300 times per ride"
+ },
+ "coin_3": {
+  "group": "ride",
+  "kind": "one",
+  "set": "coin",
+  "what": "coin pick-up. 1 to 12 climb C major pentatonic from C5: C D E G A C D E G A C D. Bright, short, round, never piercing: it plays 300 times per ride"
+ },
+ "coin_4": {
+  "group": "ride",
+  "kind": "one",
+  "set": "coin",
+  "what": "coin pick-up. 1 to 12 climb C major pentatonic from C5: C D E G A C D E G A C D. Bright, short, round, never piercing: it plays 300 times per ride"
+ },
+ "coin_5": {
+  "group": "ride",
+  "kind": "one",
+  "set": "coin",
+  "what": "coin pick-up. 1 to 12 climb C major pentatonic from C5: C D E G A C D E G A C D. Bright, short, round, never piercing: it plays 300 times per ride"
+ },
+ "coin_6": {
+  "group": "ride",
+  "kind": "one",
+  "set": "coin",
+  "what": "coin pick-up. 1 to 12 climb C major pentatonic from C5: C D E G A C D E G A C D. Bright, short, round, never piercing: it plays 300 times per ride"
+ },
+ "coin_7": {
+  "group": "ride",
+  "kind": "one",
+  "set": "coin",
+  "what": "coin pick-up. 1 to 12 climb C major pentatonic from C5: C D E G A C D E G A C D. Bright, short, round, never piercing: it plays 300 times per ride"
+ },
+ "coin_8": {
+  "group": "ride",
+  "kind": "one",
+  "set": "coin",
+  "what": "coin pick-up. 1 to 12 climb C major pentatonic from C5: C D E G A C D E G A C D. Bright, short, round, never piercing: it plays 300 times per ride"
+ },
+ "coin_9": {
+  "group": "ride",
+  "kind": "one",
+  "set": "coin",
+  "what": "coin pick-up. 1 to 12 climb C major pentatonic from C5: C D E G A C D E G A C D. Bright, short, round, never piercing: it plays 300 times per ride"
+ },
+ "coin_10": {
+  "group": "ride",
+  "kind": "one",
+  "set": "coin",
+  "what": "coin pick-up. 1 to 12 climb C major pentatonic from C5: C D E G A C D E G A C D. Bright, short, round, never piercing: it plays 300 times per ride"
+ },
+ "coin_11": {
+  "group": "ride",
+  "kind": "one",
+  "set": "coin",
+  "what": "coin pick-up. 1 to 12 climb C major pentatonic from C5: C D E G A C D E G A C D. Bright, short, round, never piercing: it plays 300 times per ride"
+ },
+ "coin_12": {
+  "group": "ride",
+  "kind": "one",
+  "set": "coin",
+  "what": "coin pick-up. 1 to 12 climb C major pentatonic from C5: C D E G A C D E G A C D. Bright, short, round, never piercing: it plays 300 times per ride"
+ },
+ "coin_run_1": {
+  "group": "ride",
+  "kind": "one",
+  "set": "coin_run",
+  "what": "long coin chains after coin 12: soft, woody, low (C5-A5), a gentle repeating figure played in order 1-6. Must stay pleasant for 100 coins in a row"
+ },
+ "coin_run_2": {
+  "group": "ride",
+  "kind": "one",
+  "set": "coin_run",
+  "what": "long coin chains after coin 12: soft, woody, low (C5-A5), a gentle repeating figure played in order 1-6. Must stay pleasant for 100 coins in a row"
+ },
+ "coin_run_3": {
+  "group": "ride",
+  "kind": "one",
+  "set": "coin_run",
+  "what": "long coin chains after coin 12: soft, woody, low (C5-A5), a gentle repeating figure played in order 1-6. Must stay pleasant for 100 coins in a row"
+ },
+ "coin_run_4": {
+  "group": "ride",
+  "kind": "one",
+  "set": "coin_run",
+  "what": "long coin chains after coin 12: soft, woody, low (C5-A5), a gentle repeating figure played in order 1-6. Must stay pleasant for 100 coins in a row"
+ },
+ "coin_run_5": {
+  "group": "ride",
+  "kind": "one",
+  "set": "coin_run",
+  "what": "long coin chains after coin 12: soft, woody, low (C5-A5), a gentle repeating figure played in order 1-6. Must stay pleasant for 100 coins in a row"
+ },
+ "coin_run_6": {
+  "group": "ride",
+  "kind": "one",
+  "set": "coin_run",
+  "what": "long coin chains after coin 12: soft, woody, low (C5-A5), a gentle repeating figure played in order 1-6. Must stay pleasant for 100 coins in a row"
+ },
+ "flake_1": {
+  "group": "ride",
+  "kind": "one",
+  "set": "flake",
+  "what": "golden snowflake 1-4: C, E, G, then the full chord with sparkle for number 4"
+ },
+ "flake_2": {
+  "group": "ride",
+  "kind": "one",
+  "set": "flake",
+  "what": "golden snowflake 1-4: C, E, G, then the full chord with sparkle for number 4"
+ },
+ "flake_3": {
+  "group": "ride",
+  "kind": "one",
+  "set": "flake",
+  "what": "golden snowflake 1-4: C, E, G, then the full chord with sparkle for number 4"
+ },
+ "flake_4": {
+  "group": "ride",
+  "kind": "one",
+  "set": "flake",
+  "what": "golden snowflake 1-4: C, E, G, then the full chord with sparkle for number 4"
+ },
+ "gem": {
+  "group": "ride",
+  "kind": "one",
+  "set": null,
+  "what": "purple gem"
+ },
+ "ring": {
+  "group": "ride",
+  "kind": "one",
+  "set": null,
+  "what": "flying through a ring of light: glassy swoosh"
+ },
+ "pip_hup": {
+  "group": "pip",
+  "kind": "one",
+  "set": null,
+  "what": "Pip, a small bear cub, wordless: short \"hup!\" at launch"
+ },
+ "pip_whee_1": {
+  "group": "pip",
+  "kind": "one",
+  "set": "pip_whee",
+  "what": "joyful \"wheee\" in the air, rising then falling"
+ },
+ "pip_whee_2": {
+  "group": "pip",
+  "kind": "one",
+  "set": "pip_whee",
+  "what": "joyful \"wheee\" in the air, rising then falling"
+ },
+ "pip_whee_3": {
+  "group": "pip",
+  "kind": "one",
+  "set": "pip_whee",
+  "what": "joyful \"wheee\" in the air, rising then falling"
+ },
+ "pip_whee_4": {
+  "group": "pip",
+  "kind": "one",
+  "set": "pip_whee",
+  "what": "joyful \"wheee\" in the air, rising then falling"
+ },
+ "pip_oof_1": {
+  "group": "pip",
+  "kind": "one",
+  "set": "pip_oof",
+  "what": "soft \"oof\" on a bump"
+ },
+ "pip_oof_2": {
+  "group": "pip",
+  "kind": "one",
+  "set": "pip_oof",
+  "what": "soft \"oof\" on a bump"
+ },
+ "pip_sigh": {
+  "group": "pip",
+  "kind": "one",
+  "set": null,
+  "what": "small disappointed sigh"
+ },
+ "pip_cheer_1": {
+  "group": "pip",
+  "kind": "one",
+  "set": "pip_cheer",
+  "what": "\"yay!\""
+ },
+ "pip_cheer_2": {
+  "group": "pip",
+  "kind": "one",
+  "set": "pip_cheer",
+  "what": "\"yay!\""
+ },
+ "pip_giggle": {
+  "group": "pip",
+  "kind": "one",
+  "set": null,
+  "what": "giggle, 3-5 short notes"
+ },
+ "pip_gasp": {
+  "group": "pip",
+  "kind": "one",
+  "set": null,
+  "what": "surprised breath in"
+ },
+ "pip_hmm": {
+  "group": "pip",
+  "kind": "one",
+  "set": null,
+  "what": "thinking"
+ },
+ "tap_1": {
+  "group": "ui",
+  "kind": "one",
+  "set": "tap",
+  "what": "normal button: soft wooden tock"
+ },
+ "tap_2": {
+  "group": "ui",
+  "kind": "one",
+  "set": "tap",
+  "what": "normal button: soft wooden tock"
+ },
+ "tap_3": {
+  "group": "ui",
+  "kind": "one",
+  "set": "tap",
+  "what": "normal button: soft wooden tock"
+ },
+ "tap_play": {
+  "group": "ui",
+  "kind": "one",
+  "set": null,
+  "what": "the big PLAY button: fuller, two notes up"
+ },
+ "back": {
+  "group": "ui",
+  "kind": "one",
+  "set": null,
+  "what": "going back: lower, softer"
+ },
+ "toggle_on": {
+  "group": "ui",
+  "kind": "one",
+  "set": null,
+  "what": "switch on"
+ },
+ "toggle_off": {
+  "group": "ui",
+  "kind": "one",
+  "set": null,
+  "what": "switch off"
+ },
+ "open": {
+  "group": "ui",
+  "kind": "one",
+  "set": null,
+  "what": "card slides in"
+ },
+ "close": {
+  "group": "ui",
+  "kind": "one",
+  "set": null,
+  "what": "card slides away"
+ },
+ "no": {
+  "group": "ui",
+  "kind": "one",
+  "set": null,
+  "what": "not enough coins: friendly dull double knock, no buzzer"
+ },
+ "upgrade_1": {
+  "group": "ui",
+  "kind": "one",
+  "set": "upgrade",
+  "what": "buying an upgrade: hammer or craft sound plus rising notes. 1 Sling, 2 Sled, 3 Income"
+ },
+ "upgrade_2": {
+  "group": "ui",
+  "kind": "one",
+  "set": "upgrade",
+  "what": "buying an upgrade: hammer or craft sound plus rising notes. 1 Sling, 2 Sled, 3 Income"
+ },
+ "upgrade_3": {
+  "group": "ui",
+  "kind": "one",
+  "set": "upgrade",
+  "what": "buying an upgrade: hammer or craft sound plus rising notes. 1 Sling, 2 Sled, 3 Income"
+ },
+ "new_look": {
+  "group": "ui",
+  "kind": "one",
+  "set": null,
+  "what": "new sling or sled look appears: snow poof, then a proud short fanfare from the CALL"
+ },
+ "star_1": {
+  "group": "ui",
+  "kind": "one",
+  "set": "star",
+  "what": "result stars 1, 2, 3: each higher and richer"
+ },
+ "star_2": {
+  "group": "ui",
+  "kind": "one",
+  "set": "star",
+  "what": "result stars 1, 2, 3: each higher and richer"
+ },
+ "star_3": {
+  "group": "ui",
+  "kind": "one",
+  "set": "star",
+  "what": "result stars 1, 2, 3: each higher and richer"
+ },
+ "count_tick": {
+  "group": "ui",
+  "kind": "one",
+  "set": null,
+  "what": "one tick of the coin counter, plays 15 times per second"
+ },
+ "count_end": {
+  "group": "ui",
+  "kind": "one",
+  "set": null,
+  "what": "counter finished: coins settle"
+ },
+ "double": {
+  "group": "ui",
+  "kind": "one",
+  "set": null,
+  "what": "DOUBLE IT: coins multiply"
+ },
+ "box_ready": {
+  "group": "ui",
+  "kind": "one",
+  "set": null,
+  "what": "free box is ready on Home: small bell and a wooden hop"
+ },
+ "box_wiggle": {
+  "group": "ui",
+  "kind": "one",
+  "set": null,
+  "what": "tapping a box that is not ready: wood rattles"
+ },
+ "box_open": {
+  "group": "ui",
+  "kind": "one",
+  "set": null,
+  "what": "free box opens: ribbon, wooden lid, warm golden shine"
+ },
+ "coins_fly": {
+  "group": "ui",
+  "kind": "one",
+  "set": null,
+  "what": "many coins fly to the counter"
+ },
+ "box_second": {
+  "group": "ui",
+  "kind": "one",
+  "set": null,
+  "what": "a second box drops in: whoosh, wooden thump"
+ },
+ "chest_open": {
+  "group": "ui",
+  "kind": "one",
+  "set": null,
+  "what": "reward chest"
+ },
+ "unlock": {
+  "group": "ui",
+  "kind": "one",
+  "set": null,
+  "what": "next mountain opens: lock clicks, chord blooms"
+ },
+ "purchase": {
+  "group": "ui",
+  "kind": "one",
+  "set": null,
+  "what": "thank you for buying: warm, not greedy"
+ },
+ "wear": {
+  "group": "ui",
+  "kind": "one",
+  "set": null,
+  "what": "putting on a hat or scarf: cloth"
+ },
+ "pip_pop": {
+  "group": "ui",
+  "kind": "one",
+  "set": null,
+  "what": "model pops in"
+ },
+ "notify": {
+  "group": "ui",
+  "kind": "one",
+  "set": null,
+  "what": "the iPhone notification \"your free box is ready\": first 3 notes of the CALL on glockenspiel and marimba. Clear on a phone speaker"
+ },
+ "win": {
+  "group": "sting",
+  "kind": "one",
+  "set": null,
+  "what": "map finished: orchestra plays the end of Pip's theme, big and happy, ends on C"
+ },
+ "win_first": {
+  "group": "sting",
+  "kind": "one",
+  "set": null,
+  "what": "map finished for the first time: larger, with a drum roll in front"
+ },
+ "run_end": {
+  "group": "sting",
+  "kind": "one",
+  "set": null,
+  "what": "ride over without finishing: kind, a little funny, says \"again!\""
+ },
+ "new_best": {
+  "group": "sting",
+  "kind": "one",
+  "set": null,
+  "what": "new best distance"
+ },
+ "amb_home": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "Base Camp: camp fire crackling close, light wind, a far bell, sometimes snow falling off a roof"
+ },
+ "amb_summit": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "sunny alpine village: gentle wind in firs, far church bell, a few winter birds"
+ },
+ "amb_harbor": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "cold harbour: water lapping on ice, gulls far away, ropes creak, a buoy bell"
+ },
+ "amb_timber": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "forest at sunset: wind in tall trees, owl far away, wood creaks"
+ },
+ "amb_timber_mill": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "inside the sawmill: slow water wheel, belts, muffled saw"
+ },
+ "amb_timber_flume": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "fast water in a wooden channel around the sled"
+ },
+ "amb_aurora": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "clear polar night: very quiet, thin air, soft glassy shimmer on C and G"
+ },
+ "amb_aurora_cave": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "crystal cave: drops with long echo, deep hum"
+ },
+ "wheel_turn": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "the Great Wheel: heavy wooden creak, water pouring"
+ },
+ "harbor_horn": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "ship's horn, deep and friendly, white keys"
+ },
+ "harbor_boom_1": {
+  "group": "world",
+  "kind": "one",
+  "set": "harbor_boom",
+  "what": "sled hits a container or steel deck: hollow metal boom"
+ },
+ "harbor_boom_2": {
+  "group": "world",
+  "kind": "one",
+  "set": "harbor_boom",
+  "what": "sled hits a container or steel deck: hollow metal boom"
+ },
+ "harbor_ice_1": {
+  "group": "world",
+  "kind": "one",
+  "set": "harbor_ice",
+  "what": "ice floe cracks and tilts"
+ },
+ "harbor_ice_2": {
+  "group": "world",
+  "kind": "one",
+  "set": "harbor_ice",
+  "what": "ice floe cracks and tilts"
+ },
+ "wheel_catch": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "wheel catches Pip: wooden clunk, splash"
+ },
+ "wheel_release": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "wheel lets go: upward throw"
+ },
+ "timber_log_1": {
+  "group": "world",
+  "kind": "one",
+  "set": "timber_log",
+  "what": "rolling logs knock together"
+ },
+ "timber_log_2": {
+  "group": "world",
+  "kind": "one",
+  "set": "timber_log",
+  "what": "rolling logs knock together"
+ },
+ "aurora_crystal_1": {
+  "group": "world",
+  "kind": "one",
+  "set": "aurora_crystal",
+  "what": "crystals ring as Pip passes, white keys"
+ },
+ "aurora_crystal_2": {
+  "group": "world",
+  "kind": "one",
+  "set": "aurora_crystal",
+  "what": "crystals ring as Pip passes, white keys"
+ },
+ "aurora_crystal_3": {
+  "group": "world",
+  "kind": "one",
+  "set": "aurora_crystal",
+  "what": "crystals ring as Pip passes, white keys"
+ },
+ "aurora_telescope": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "telescope tube turns and launches: motor, glass, whoosh"
+ },
+ "sling_summit": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "extra layer on the launch at Frostfield: wooden creak, little bells"
+ },
+ "sling_harbor": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "winch chain rattles, ship's bell"
+ },
+ "sling_timber": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "big timber knock, saw blade ring"
+ },
+ "sling_aurora": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "glassy star shimmer upwards"
+ },
+ "amb_express": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "mountain railway by day: wind, rails singing faintly, far train"
+ },
+ "amb_express_tunnel": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "inside a railway tunnel: low air, drips"
+ },
+ "amb_express_night": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "midnight station: crickets-free winter quiet, steam breathing slowly, a clock"
+ },
+ "train_loop": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "steam train rolling close by: chuffs and wheels, about 27 m/s"
+ },
+ "amb_clockwork": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "castle above the clouds: high wind, one big slow clock tick exactly every second, flags"
+ },
+ "amb_clockwork_hall": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "inside the works: many wheels ticking in layers, warm wood and copper, exactly 120 ticks per minute"
+ },
+ "cog_roll": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "big iron cog rolling on stone"
+ },
+ "amb_boiling": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "hot springs: bubbling water near and far, soft steam, light wind"
+ },
+ "amb_boiling_tube": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "lava tube: deep rumble, crackle, hot air"
+ },
+ "amb_boiling_erupt": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "the volcano is erupting behind you: rolling rumble, falling ash hiss"
+ },
+ "geyser_warn": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "the ground bubbles before an eruption, tension rising inside the loop is not allowed (the app raises volume)"
+ },
+ "amb_storm": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "mountain storm: strong gusts, blown snow, no whistle tones"
+ },
+ "amb_storm_white": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "whiteout: everything muffled, close snow"
+ },
+ "amb_storm_above": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "above the clouds: sudden peace, thin warm air, very soft choir-like shimmer on C and G"
+ },
+ "turbine_loop": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "wind turbine near: slow heavy blade swishes"
+ },
+ "gust_loop": {
+  "group": "world",
+  "kind": "loop",
+  "set": null,
+  "what": "side wind pushing hard"
+ },
+ "express_horn": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "steam whistle, warns of the oncoming train. Chord of white keys, urgent but not painful"
+ },
+ "express_pass": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "train races past, close, in a tunnel"
+ },
+ "express_steam_1": {
+  "group": "world",
+  "kind": "one",
+  "set": "express_steam",
+  "what": "steam burst"
+ },
+ "express_steam_2": {
+  "group": "world",
+  "kind": "one",
+  "set": "express_steam",
+  "what": "steam burst"
+ },
+ "express_avalanche": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "avalanche starts above"
+ },
+ "pendulum_1": {
+  "group": "world",
+  "kind": "one",
+  "set": "pendulum",
+  "what": "huge pendulum swings past: deep air, faint metal"
+ },
+ "pendulum_2": {
+  "group": "world",
+  "kind": "one",
+  "set": "pendulum",
+  "what": "huge pendulum swings past: deep air, faint metal"
+ },
+ "pendulum_3": {
+  "group": "world",
+  "kind": "one",
+  "set": "pendulum",
+  "what": "huge pendulum swings past: deep air, faint metal"
+ },
+ "clock_hand": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "giant clock hand sweeps over the track and clunks into place"
+ },
+ "door_slam_1": {
+  "group": "world",
+  "kind": "one",
+  "set": "door_slam",
+  "what": "castle door falls shut"
+ },
+ "door_slam_2": {
+  "group": "world",
+  "kind": "one",
+  "set": "door_slam",
+  "what": "castle door falls shut"
+ },
+ "door_rattle": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "door trembles before it shuts: the warning"
+ },
+ "gear_step_1": {
+  "group": "world",
+  "kind": "one",
+  "set": "gear_step",
+  "what": "a cog platform moves one tooth"
+ },
+ "gear_step_2": {
+  "group": "world",
+  "kind": "one",
+  "set": "gear_step",
+  "what": "a cog platform moves one tooth"
+ },
+ "chain_creak_1": {
+  "group": "world",
+  "kind": "one",
+  "set": "chain_creak",
+  "what": "chain bridge sways"
+ },
+ "chain_creak_2": {
+  "group": "world",
+  "kind": "one",
+  "set": "chain_creak",
+  "what": "chain bridge sways"
+ },
+ "chain_creak_3": {
+  "group": "world",
+  "kind": "one",
+  "set": "chain_creak",
+  "what": "chain bridge sways"
+ },
+ "iris_open": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "the clock face opens like a shutter: ten metal blades slide, then a golden low bell"
+ },
+ "clock_strike": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "big tower bell, one strike, on C"
+ },
+ "geyser_1": {
+  "group": "world",
+  "kind": "one",
+  "set": "geyser",
+  "what": "geyser erupts: pressure, water column, spray. 3 is the strongest"
+ },
+ "geyser_2": {
+  "group": "world",
+  "kind": "one",
+  "set": "geyser",
+  "what": "geyser erupts: pressure, water column, spray. 3 is the strongest"
+ },
+ "geyser_3": {
+  "group": "world",
+  "kind": "one",
+  "set": "geyser",
+  "what": "geyser erupts: pressure, water column, spray. 3 is the strongest"
+ },
+ "geyser_big": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "Old Thunder"
+ },
+ "volcano": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "the volcano erupts far away: deep boom arrives, rolls through the valley"
+ },
+ "mud_bubble_1": {
+  "group": "world",
+  "kind": "one",
+  "set": "mud_bubble",
+  "what": "mud bubble plops, funny"
+ },
+ "mud_bubble_2": {
+  "group": "world",
+  "kind": "one",
+  "set": "mud_bubble",
+  "what": "mud bubble plops, funny"
+ },
+ "mud_bubble_3": {
+  "group": "world",
+  "kind": "one",
+  "set": "mud_bubble",
+  "what": "mud bubble plops, funny"
+ },
+ "mud_bubble_4": {
+  "group": "world",
+  "kind": "one",
+  "set": "mud_bubble",
+  "what": "mud bubble plops, funny"
+ },
+ "rock_fall_1": {
+  "group": "world",
+  "kind": "one",
+  "set": "rock_fall",
+  "what": "falling glowing rock: whistle down (first 60 %), then thud"
+ },
+ "rock_fall_2": {
+  "group": "world",
+  "kind": "one",
+  "set": "rock_fall",
+  "what": "falling glowing rock: whistle down (first 60 %), then thud"
+ },
+ "rock_fall_3": {
+  "group": "world",
+  "kind": "one",
+  "set": "rock_fall",
+  "what": "falling glowing rock: whistle down (first 60 %), then thud"
+ },
+ "rock_fall_4": {
+  "group": "world",
+  "kind": "one",
+  "set": "rock_fall",
+  "what": "falling glowing rock: whistle down (first 60 %), then thud"
+ },
+ "ice_crack_1": {
+  "group": "world",
+  "kind": "one",
+  "set": "ice_crack",
+  "what": "ice plate cracks under the sled, deep pew and crackle"
+ },
+ "ice_crack_2": {
+  "group": "world",
+  "kind": "one",
+  "set": "ice_crack",
+  "what": "ice plate cracks under the sled, deep pew and crackle"
+ },
+ "ice_crack_3": {
+  "group": "world",
+  "kind": "one",
+  "set": "ice_crack",
+  "what": "ice plate cracks under the sled, deep pew and crackle"
+ },
+ "gust_warn": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "the wind draws breath one second before it pushes"
+ },
+ "lightning_warn": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "metal pole starts to buzz and ring before the strike"
+ },
+ "thunder_short_1": {
+  "group": "world",
+  "kind": "one",
+  "set": "thunder_short",
+  "what": "a strike in a series: the crack of thunder_1 with a short tail, because six of them follow within 9 seconds"
+ },
+ "thunder_short_2": {
+  "group": "world",
+  "kind": "one",
+  "set": "thunder_short",
+  "what": "a strike in a series: the crack of thunder_1 with a short tail, because six of them follow within 9 seconds"
+ },
+ "thunder_short_3": {
+  "group": "world",
+  "kind": "one",
+  "set": "thunder_short",
+  "what": "a strike in a series: the crack of thunder_1 with a short tail, because six of them follow within 9 seconds"
+ },
+ "thunder_1": {
+  "group": "world",
+  "kind": "one",
+  "set": "thunder",
+  "what": "1 close strike, 2 middle, 3 far roll"
+ },
+ "thunder_2": {
+  "group": "world",
+  "kind": "one",
+  "set": "thunder",
+  "what": "1 close strike, 2 middle, 3 far roll"
+ },
+ "thunder_3": {
+  "group": "world",
+  "kind": "one",
+  "set": "thunder",
+  "what": "1 close strike, 2 middle, 3 far roll"
+ },
+ "bridge_creak_1": {
+  "group": "world",
+  "kind": "one",
+  "set": "bridge_creak",
+  "what": "rope bridge"
+ },
+ "bridge_creak_2": {
+  "group": "world",
+  "kind": "one",
+  "set": "bridge_creak",
+  "what": "rope bridge"
+ },
+ "bridge_creak_3": {
+  "group": "world",
+  "kind": "one",
+  "set": "bridge_creak",
+  "what": "rope bridge"
+ },
+ "gondola_1": {
+  "group": "world",
+  "kind": "one",
+  "set": "gondola",
+  "what": "landing on a swinging gondola roof: tin thump, cable squeak"
+ },
+ "gondola_2": {
+  "group": "world",
+  "kind": "one",
+  "set": "gondola",
+  "what": "landing on a swinging gondola roof: tin thump, cable squeak"
+ },
+ "sling_express": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "extra layer on the launch: steam puff, short whistle"
+ },
+ "sling_clockwork": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "cogs spin up, small bell"
+ },
+ "sling_boiling": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "stone lids hop, bubble pops, steam"
+ },
+ "sling_stormridge": {
+  "group": "world",
+  "kind": "one",
+  "set": null,
+  "what": "turbine spins up, wind catches"
+ },
+ "home_base": {
+  "group": "music",
+  "kind": "track",
+  "set": null,
+  "what": "Base Camp. Warm, unhurried, the theme in full. 84-96 BPM, C major [always playing: melody, harmony, bass, light rhythm]"
+ },
+ "home_lift": {
+  "group": "music",
+  "kind": "track",
+  "set": null,
+  "what": "Base Camp. Warm, unhurried, the theme in full. 84-96 BPM, C major [same length, faded in when Pip is fast: more drums, brass, ostinato, high strings]"
+ },
+ "summit_base": {
+  "group": "music",
+  "kind": "track",
+  "set": null,
+  "what": "Level 1 Frostfield. Bright, bouncy, first adventure, the theme again but playful. 112-120 BPM, C major [always playing: melody, harmony, bass, light rhythm]"
+ },
+ "summit_lift": {
+  "group": "music",
+  "kind": "track",
+  "set": null,
+  "what": "Level 1 Frostfield. Bright, bouncy, first adventure, the theme again but playful. 112-120 BPM, C major [same length, faded in when Pip is fast: more drums, brass, ostinato, high strings]"
+ },
+ "harbor_base": {
+  "group": "music",
+  "kind": "track",
+  "set": null,
+  "what": "Level 2 Frozen Harbor. Sea-shanty swing, cheerful sailors. 6/8 or swung, D dorian [always playing: melody, harmony, bass, light rhythm]"
+ },
+ "harbor_lift": {
+  "group": "music",
+  "kind": "track",
+  "set": null,
+  "what": "Level 2 Frozen Harbor. Sea-shanty swing, cheerful sailors. 6/8 or swung, D dorian [same length, faded in when Pip is fast: more drums, brass, ostinato, high strings]"
+ },
+ "timber_base": {
+  "group": "music",
+  "kind": "track",
+  "set": null,
+  "what": "Level 3 Timber Mill Run. Folk dance in the woods, stomps, fiddle, log drums. 116-126 BPM, G mixolydian [always playing: melody, harmony, bass, light rhythm]"
+ },
+ "timber_lift": {
+  "group": "music",
+  "kind": "track",
+  "set": null,
+  "what": "Level 3 Timber Mill Run. Folk dance in the woods, stomps, fiddle, log drums. 116-126 BPM, G mixolydian [same length, faded in when Pip is fast: more drums, brass, ostinato, high strings]"
+ },
+ "aurora_base": {
+  "group": "music",
+  "kind": "track",
+  "set": null,
+  "what": "Level 4 Crystal Observatory. Wonder and stars: harp, glockenspiel, soft strings, still moving forward. 100-108 BPM, F lydian [always playing: melody, harmony, bass, light rhythm]"
+ },
+ "aurora_lift": {
+  "group": "music",
+  "kind": "track",
+  "set": null,
+  "what": "Level 4 Crystal Observatory. Wonder and stars: harp, glockenspiel, soft strings, still moving forward. 100-108 BPM, F lydian [same length, faded in when Pip is fast: more drums, brass, ostinato, high strings]"
+ },
+ "express_base": {
+  "group": "music",
+  "kind": "track",
+  "set": null,
+  "what": "Level 5 Runaway Express. A train that gets away: driving steam rhythm in low strings and snare, brass whistle calls. 138-148 BPM, A minor (natural) [always playing: melody, harmony, bass, light rhythm]"
+ },
+ "express_lift": {
+  "group": "music",
+  "kind": "track",
+  "set": null,
+  "what": "Level 5 Runaway Express. A train that gets away: driving steam rhythm in low strings and snare, brass whistle calls. 138-148 BPM, A minor (natural) [same length, faded in when Pip is fast: more drums, brass, ostinato, high strings]"
+ },
+ "clockwork_base": {
+  "group": "music",
+  "kind": "track",
+  "set": null,
+  "what": "Level 6 Clockwork Castle. Precise ticking pizzicato, woodblocks, bassoon and clarinet as clever machinery, proud middle part. Exactly 120 BPM, C major / A minor [always playing: melody, harmony, bass, light rhythm]"
+ },
+ "clockwork_lift": {
+  "group": "music",
+  "kind": "track",
+  "set": null,
+  "what": "Level 6 Clockwork Castle. Precise ticking pizzicato, woodblocks, bassoon and clarinet as clever machinery, proud middle part. Exactly 120 BPM, C major / A minor [same length, faded in when Pip is fast: more drums, brass, ostinato, high strings]"
+ },
+ "boiling_base": {
+  "group": "music",
+  "kind": "track",
+  "set": null,
+  "what": "Level 7 Boiling Point. Mysterious and rumbling, wide open, marimba bubbles, low brass, grows. 104-112 BPM, E phrygian leaning to C major in the bright part [always playing: melody, harmony, bass, light rhythm]"
+ },
+ "boiling_lift": {
+  "group": "music",
+  "kind": "track",
+  "set": null,
+  "what": "Level 7 Boiling Point. Mysterious and rumbling, wide open, marimba bubbles, low brass, grows. 104-112 BPM, E phrygian leaning to C major in the bright part [same length, faded in when Pip is fast: more drums, brass, ostinato, high strings]"
+ },
+ "stormridge_base": {
+  "group": "music",
+  "kind": "track",
+  "set": null,
+  "what": "Level 8 Storm Ridge. The finale of the game: heroic, dark, big. Low strings ostinato, timpani, horns with the theme in minor, then in major when the sky opens. 132-140 BPM, D dorian / A minor, bright part C major [always playing: melody, harmony, bass, light rhythm]"
+ },
+ "stormridge_lift": {
+  "group": "music",
+  "kind": "track",
+  "set": null,
+  "what": "Level 8 Storm Ridge. The finale of the game: heroic, dark, big. Low strings ostinato, timpani, horns with the theme in minor, then in major when the sky opens. 132-140 BPM, D dorian / A minor, bright part C major [same length, faded in when Pip is fast: more drums, brass, ostinato, high strings]"
+ }
+}

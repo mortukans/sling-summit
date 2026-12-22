@@ -1,0 +1,966 @@
+{
+ "note": "Distances in metres along the ride. lead = play this many seconds BEFORE Pip reaches d. gain in dB, 0 = as delivered. A name without a number means: pick one of its variations at random, never the same twice in a row.",
+ "surfaces": {
+  "snow": "ride_snow",
+  "ice": "ride_ice",
+  "deep": "ride_deep"
+ },
+ "platforms": {
+  "roof": "ride_wood",
+  "millHall": "ride_wood",
+  "logShed": "ride_wood",
+  "dryKiln": "ride_wood",
+  "sawShed": "ride_wood",
+  "logPile": "ride_wood",
+  "canopy": "ride_wood",
+  "shipDeck": "ride_wood",
+  "deck": "ride_wood",
+  "chainDeck": "ride_wood",
+  "bridge": "ride_wood",
+  "observatoryDeck": "ride_wood",
+  "domeGallery": "ride_wood",
+  "lanternRoof": "ride_wood",
+  "container": "ride_stone",
+  "outerWall": "ride_stone",
+  "basaltBridge": "ride_stone",
+  "basaltLedge": "ride_stone",
+  "sinterRim": "ride_stone",
+  "organColumn": "ride_stone",
+  "ventTower": "ride_stone",
+  "cog": "ride_stone",
+  "gondola": "ride_stone",
+  "landing": "ride_stone",
+  "stump": "ride_stone",
+  "icePillar": "ride_ice",
+  "iceFloe": "ride_ice",
+  "crystalSpire": "ride_ice",
+  "icePlate": "ride_ice",
+  "starStream": "ride_ice"
+ },
+ "platformLandings": {
+  "container": "harbor_boom",
+  "shipDeck": "harbor_boom",
+  "iceFloe": "harbor_ice",
+  "logPile": "timber_log",
+  "crystalSpire": "aurora_crystal",
+  "gondola": "gondola",
+  "icePlate": "ice_crack",
+  "bridge": "bridge_creak",
+  "chainDeck": "chain_creak"
+ },
+ "hazards": {
+  "pendulum": {
+   "pass": "pendulum",
+   "passLead": 0.55
+  },
+  "clockHand": {
+   "pass": "clock_hand",
+   "passLead": 0.86
+  },
+  "door": {
+   "pass": "door_slam",
+   "warn": "door_rattle",
+   "warnLead": 0.84
+  },
+  "rollingCog": {},
+  "caveStone": {
+   "pass": "rock_fall",
+   "passLead": 0.5
+  },
+  "lavaBomb": {
+   "pass": "rock_fall",
+   "passLead": 0.5
+  },
+  "turbine": {},
+  "lightning": {
+   "pass": "thunder_short",
+   "last": "thunder_1",
+   "passLead": 0.09,
+   "warn": "lightning_warn",
+   "warnLead": 1.5
+  }
+ },
+ "rules": {
+  "sameSetGap": 0.4,
+  "pipGap": 4.0,
+  "wheeGap": 12.0,
+  "masterLimiterDb": -1,
+  "coinChainReset": 1.2,
+  "hupDelay": 0.35
+ },
+ "duck": {
+  "sounds": [
+   "iris_open",
+   "geyser_big",
+   "volcano",
+   "thunder_1",
+   "express_pass",
+   "express_avalanche",
+   "express_horn",
+   "sling_release",
+   "lightning_warn",
+   "door_rattle",
+   "win",
+   "win_first",
+   "run_end"
+  ],
+  "musicDb": -5,
+  "attack": 0.05,
+  "hold": 0.5,
+  "release": 1.2
+ },
+ "maps": {
+  "summit": {
+   "ambience": [
+    [
+     0,
+     "amb_summit"
+    ]
+   ],
+   "spots": [],
+   "loops": [],
+   "music": "summit",
+   "sling": "sling_summit"
+  },
+  "harbor": {
+   "ambience": [
+    [
+     0,
+     "amb_harbor"
+    ]
+   ],
+   "spots": [
+    {
+     "d": 610,
+     "sound": "harbor_horn",
+     "lead": 0,
+     "gain": -3
+    },
+    {
+     "d": 700,
+     "sound": "harbor_horn",
+     "lead": 0,
+     "gain": 0
+    }
+   ],
+   "loops": [],
+   "music": "harbor",
+   "sling": "sling_harbor"
+  },
+  "timber": {
+   "ambience": [
+    [
+     0,
+     "amb_timber"
+    ],
+    [
+     521,
+     "amb_timber_mill"
+    ],
+    [
+     660,
+     "amb_timber"
+    ]
+   ],
+   "spots": [
+    {
+     "d": 1326,
+     "sound": "wheel_catch",
+     "lead": 0,
+     "gain": 0
+    },
+    {
+     "d": 1384,
+     "sound": "wheel_release",
+     "lead": 0,
+     "gain": 0
+    }
+   ],
+   "loops": [
+    {
+     "d0": 273,
+     "d1": 479,
+     "loop": "amb_timber_flume",
+     "gain": 0
+    },
+    {
+     "d0": 1262,
+     "d1": 1420,
+     "loop": "wheel_turn",
+     "gain": 0
+    }
+   ],
+   "music": "timber",
+   "sling": "sling_timber"
+  },
+  "aurora": {
+   "ambience": [
+    [
+     0,
+     "amb_aurora"
+    ],
+    [
+     96,
+     "amb_aurora_cave"
+    ],
+    [
+     240,
+     "amb_aurora"
+    ]
+   ],
+   "spots": [
+    {
+     "d": 118,
+     "sound": "aurora_crystal",
+     "lead": 0,
+     "gain": -3
+    },
+    {
+     "d": 150,
+     "sound": "aurora_crystal",
+     "lead": 0,
+     "gain": -3
+    },
+    {
+     "d": 184,
+     "sound": "aurora_crystal",
+     "lead": 0,
+     "gain": -3
+    },
+    {
+     "d": 216,
+     "sound": "aurora_crystal",
+     "lead": 0,
+     "gain": -3
+    },
+    {
+     "d": 1124,
+     "sound": "aurora_telescope",
+     "lead": 1.48,
+     "gain": 0
+    }
+   ],
+   "loops": [],
+   "music": "aurora",
+   "sling": "sling_aurora"
+  },
+  "express": {
+   "ambience": [
+    [
+     0,
+     "amb_express"
+    ],
+    [
+     170,
+     "amb_express_tunnel"
+    ],
+    [
+     320,
+     "amb_express"
+    ],
+    [
+     1428,
+     "amb_express_night"
+    ],
+    [
+     1543,
+     "amb_express_tunnel"
+    ],
+    [
+     1631,
+     "amb_express_night"
+    ]
+   ],
+   "spots": [
+    {
+     "d": 222,
+     "sound": "express_horn",
+     "lead": 1.8,
+     "gain": 0
+    },
+    {
+     "d": 222,
+     "sound": "express_pass",
+     "lead": 1.2,
+     "gain": 0
+    },
+    {
+     "d": 288,
+     "sound": "express_horn",
+     "lead": 1.8,
+     "gain": -2
+    },
+    {
+     "d": 288,
+     "sound": "express_pass",
+     "lead": 1.2,
+     "gain": 0
+    },
+    {
+     "d": 656,
+     "sound": "express_avalanche",
+     "lead": 0,
+     "gain": 0
+    },
+    {
+     "d": 500,
+     "sound": "express_steam",
+     "lead": 0,
+     "gain": -3
+    },
+    {
+     "d": 1450,
+     "sound": "express_steam",
+     "lead": 0,
+     "gain": 0
+    },
+    {
+     "d": 1490,
+     "sound": "express_steam",
+     "lead": 0,
+     "gain": -3
+    }
+   ],
+   "loops": [
+    {
+     "d0": 912,
+     "d1": 1240,
+     "loop": "train_loop",
+     "gain": 0
+    }
+   ],
+   "music": "express",
+   "sling": "sling_express"
+  },
+  "clockwork": {
+   "ambience": [
+    [
+     0,
+     "amb_clockwork"
+    ],
+    [
+     284,
+     "amb_clockwork_hall"
+    ],
+    [
+     709,
+     "amb_clockwork"
+    ],
+    [
+     1223,
+     "amb_clockwork_hall"
+    ],
+    [
+     1443,
+     "amb_clockwork"
+    ]
+   ],
+   "spots": [
+    {
+     "d": 540,
+     "sound": "gear_step",
+     "lead": 0.5,
+     "gain": 0
+    },
+    {
+     "d": 567,
+     "sound": "gear_step",
+     "lead": 0.5,
+     "gain": 0
+    },
+    {
+     "d": 594,
+     "sound": "gear_step",
+     "lead": 0.5,
+     "gain": 0
+    },
+    {
+     "d": 622,
+     "sound": "gear_step",
+     "lead": 0.5,
+     "gain": 0
+    },
+    {
+     "d": 649,
+     "sound": "gear_step",
+     "lead": 0.5,
+     "gain": 0
+    },
+    {
+     "d": 1520,
+     "sound": "chain_creak",
+     "lead": 0,
+     "gain": 0
+    },
+    {
+     "d": 1545,
+     "sound": "chain_creak",
+     "lead": 0,
+     "gain": 0
+    },
+    {
+     "d": 1622,
+     "sound": "chain_creak",
+     "lead": 0,
+     "gain": 0
+    },
+    {
+     "d": 1648,
+     "sound": "chain_creak",
+     "lead": 0,
+     "gain": 0
+    },
+    {
+     "d": 1769,
+     "sound": "iris_open",
+     "lead": 0,
+     "gain": 0
+    },
+    {
+     "d": 2125,
+     "sound": "clock_strike",
+     "lead": 0,
+     "gain": 0
+    },
+    {
+     "d": 799,
+     "sound": "clock_strike",
+     "lead": 0,
+     "gain": -8
+    }
+   ],
+   "loops": [
+    {
+     "d0": 1880,
+     "d1": 1910,
+     "loop": "cog_roll",
+     "gain": 0
+    },
+    {
+     "d0": 1985,
+     "d1": 2012,
+     "loop": "cog_roll",
+     "gain": 0
+    }
+   ],
+   "music": "clockwork",
+   "sling": "sling_clockwork"
+  },
+  "boiling": {
+   "ambience": [
+    [
+     0,
+     "amb_boiling"
+    ],
+    [
+     1439,
+     "amb_boiling_tube"
+    ],
+    [
+     1691,
+     "amb_boiling"
+    ],
+    [
+     2099,
+     "amb_boiling_erupt"
+    ]
+   ],
+   "spots": [
+    {
+     "d": 298.0,
+     "sound": "geyser_1",
+     "lead": 0.15,
+     "gain": 0
+    },
+    {
+     "d": 344.55,
+     "sound": "geyser_2",
+     "lead": 0.22,
+     "gain": 0
+    },
+    {
+     "d": 391.36,
+     "sound": "geyser_1",
+     "lead": 0.15,
+     "gain": 0
+    },
+    {
+     "d": 460.75,
+     "sound": "geyser_2",
+     "lead": 0.22,
+     "gain": 0
+    },
+    {
+     "d": 1257.75,
+     "sound": "geyser_1",
+     "lead": 0.15,
+     "gain": 0
+    },
+    {
+     "d": 1304.31,
+     "sound": "geyser_2",
+     "lead": 0.22,
+     "gain": 0
+    },
+    {
+     "d": 1354.38,
+     "sound": "geyser_1",
+     "lead": 0.15,
+     "gain": 0
+    },
+    {
+     "d": 1910.0,
+     "sound": "geyser_2",
+     "lead": 0.22,
+     "gain": 0
+    },
+    {
+     "d": 1987.75,
+     "sound": "geyser_1",
+     "lead": 0.15,
+     "gain": 0
+    },
+    {
+     "d": 2065.0,
+     "sound": "geyser_3",
+     "lead": 0.36,
+     "gain": 0
+    },
+    {
+     "d": 2392.75,
+     "sound": "geyser_big",
+     "lead": 0.72,
+     "gain": 0
+    },
+    {
+     "d": 2099,
+     "sound": "volcano",
+     "lead": 0.42,
+     "gain": 0
+    },
+    {
+     "d": 1040,
+     "sound": "mud_bubble",
+     "lead": 0,
+     "gain": -2
+    },
+    {
+     "d": 1057,
+     "sound": "mud_bubble",
+     "lead": 0,
+     "gain": -2
+    },
+    {
+     "d": 1074,
+     "sound": "mud_bubble",
+     "lead": 0,
+     "gain": -2
+    },
+    {
+     "d": 1091,
+     "sound": "mud_bubble",
+     "lead": 0,
+     "gain": -2
+    },
+    {
+     "d": 1108,
+     "sound": "mud_bubble",
+     "lead": 0,
+     "gain": -2
+    },
+    {
+     "d": 1125,
+     "sound": "mud_bubble",
+     "lead": 0,
+     "gain": -2
+    },
+    {
+     "d": 1142,
+     "sound": "mud_bubble",
+     "lead": 0,
+     "gain": -2
+    },
+    {
+     "d": 1159,
+     "sound": "mud_bubble",
+     "lead": 0,
+     "gain": -2
+    },
+    {
+     "d": 1176,
+     "sound": "mud_bubble",
+     "lead": 0,
+     "gain": -2
+    },
+    {
+     "d": 1193,
+     "sound": "mud_bubble",
+     "lead": 0,
+     "gain": -2
+    }
+   ],
+   "loops": [
+    {
+     "d0": 264.0,
+     "d1": 298.0,
+     "loop": "geyser_warn",
+     "gain": -2
+    },
+    {
+     "d0": 310.55,
+     "d1": 344.55,
+     "loop": "geyser_warn",
+     "gain": -2
+    },
+    {
+     "d0": 357.36,
+     "d1": 391.36,
+     "loop": "geyser_warn",
+     "gain": -2
+    },
+    {
+     "d0": 426.75,
+     "d1": 460.75,
+     "loop": "geyser_warn",
+     "gain": -2
+    },
+    {
+     "d0": 1223.75,
+     "d1": 1257.75,
+     "loop": "geyser_warn",
+     "gain": -2
+    },
+    {
+     "d0": 1270.31,
+     "d1": 1304.31,
+     "loop": "geyser_warn",
+     "gain": -2
+    },
+    {
+     "d0": 1320.38,
+     "d1": 1354.38,
+     "loop": "geyser_warn",
+     "gain": -2
+    },
+    {
+     "d0": 1876.0,
+     "d1": 1910.0,
+     "loop": "geyser_warn",
+     "gain": -2
+    },
+    {
+     "d0": 1953.75,
+     "d1": 1987.75,
+     "loop": "geyser_warn",
+     "gain": -2
+    },
+    {
+     "d0": 2031.0,
+     "d1": 2065.0,
+     "loop": "geyser_warn",
+     "gain": -2
+    },
+    {
+     "d0": 2358.75,
+     "d1": 2392.75,
+     "loop": "geyser_warn",
+     "gain": -2
+    }
+   ],
+   "music": "boiling",
+   "sling": "sling_boiling"
+  },
+  "stormridge": {
+   "ambience": [
+    [
+     0,
+     "amb_storm"
+    ],
+    [
+     1418,
+     "amb_storm_white"
+    ],
+    [
+     1722,
+     "amb_storm"
+    ],
+    [
+     2255,
+     "amb_storm_above"
+    ],
+    [
+     2312,
+     "amb_storm"
+    ],
+    [
+     2738,
+     "amb_storm_above"
+    ]
+   ],
+   "spots": [
+    {
+     "d": 282.0,
+     "sound": "gust_warn",
+     "lead": 1.0,
+     "gain": -2
+    },
+    {
+     "d": 374.0,
+     "sound": "gust_warn",
+     "lead": 1.0,
+     "gain": -2
+    },
+    {
+     "d": 626.0,
+     "sound": "gust_warn",
+     "lead": 1.0,
+     "gain": -2
+    },
+    {
+     "d": 682.0,
+     "sound": "gust_warn",
+     "lead": 1.0,
+     "gain": -2
+    },
+    {
+     "d": 782.0,
+     "sound": "gust_warn",
+     "lead": 1.0,
+     "gain": -2
+    },
+    {
+     "d": 856.0,
+     "sound": "gust_warn",
+     "lead": 1.0,
+     "gain": -2
+    },
+    {
+     "d": 928.0,
+     "sound": "gust_warn",
+     "lead": 1.0,
+     "gain": -2
+    },
+    {
+     "d": 1375.5,
+     "sound": "gust_warn",
+     "lead": 1.0,
+     "gain": -2
+    },
+    {
+     "d": 2239.0,
+     "sound": "gust_warn",
+     "lead": 1.0,
+     "gain": -2
+    },
+    {
+     "d": 2476.8,
+     "sound": "gust_warn",
+     "lead": 1.0,
+     "gain": -2
+    },
+    {
+     "d": 2548.8,
+     "sound": "gust_warn",
+     "lead": 1.0,
+     "gain": -2
+    },
+    {
+     "d": 2612.0,
+     "sound": "gust_warn",
+     "lead": 1.0,
+     "gain": -2
+    },
+    {
+     "d": 2699.2,
+     "sound": "gust_warn",
+     "lead": 1.0,
+     "gain": -2
+    },
+    {
+     "d": 1180,
+     "sound": "bridge_creak",
+     "lead": 0,
+     "gain": 0
+    },
+    {
+     "d": 1218,
+     "sound": "bridge_creak",
+     "lead": 0,
+     "gain": 0
+    },
+    {
+     "d": 1256,
+     "sound": "bridge_creak",
+     "lead": 0,
+     "gain": 0
+    },
+    {
+     "d": 1294,
+     "sound": "bridge_creak",
+     "lead": 0,
+     "gain": 0
+    },
+    {
+     "d": 1332,
+     "sound": "bridge_creak",
+     "lead": 0,
+     "gain": 0
+    },
+    {
+     "d": 1370,
+     "sound": "bridge_creak",
+     "lead": 0,
+     "gain": 0
+    },
+    {
+     "d": 1408,
+     "sound": "bridge_creak",
+     "lead": 0,
+     "gain": 0
+    },
+    {
+     "d": 420,
+     "sound": "thunder_3",
+     "lead": 0,
+     "gain": -6
+    },
+    {
+     "d": 1080,
+     "sound": "thunder_3",
+     "lead": 0,
+     "gain": -5
+    },
+    {
+     "d": 1900,
+     "sound": "thunder_2",
+     "lead": 0,
+     "gain": -3
+    }
+   ],
+   "loops": [
+    {
+     "d0": 282.0,
+     "d1": 354.0,
+     "loop": "gust_loop",
+     "gain": -3
+    },
+    {
+     "d0": 374.0,
+     "d1": 444.0,
+     "loop": "gust_loop",
+     "gain": -3
+    },
+    {
+     "d0": 626.0,
+     "d1": 674.0,
+     "loop": "gust_loop",
+     "gain": -3
+    },
+    {
+     "d0": 682.0,
+     "d1": 730.0,
+     "loop": "gust_loop",
+     "gain": -3
+    },
+    {
+     "d0": 782.0,
+     "d1": 828.0,
+     "loop": "gust_loop",
+     "gain": -3
+    },
+    {
+     "d0": 856.0,
+     "d1": 902.0,
+     "loop": "gust_loop",
+     "gain": -3
+    },
+    {
+     "d0": 928.0,
+     "d1": 974.0,
+     "loop": "gust_loop",
+     "gain": -3
+    },
+    {
+     "d0": 1375.5,
+     "d1": 1415.5,
+     "loop": "gust_loop",
+     "gain": -3
+    },
+    {
+     "d0": 2239.0,
+     "d1": 2275.0,
+     "loop": "gust_loop",
+     "gain": -3
+    },
+    {
+     "d0": 2476.8,
+     "d1": 2520.8,
+     "loop": "gust_loop",
+     "gain": -3
+    },
+    {
+     "d0": 2548.8,
+     "d1": 2586.8,
+     "loop": "gust_loop",
+     "gain": -3
+    },
+    {
+     "d0": 2612.0,
+     "d1": 2668.0,
+     "loop": "gust_loop",
+     "gain": -3
+    },
+    {
+     "d0": 2699.2,
+     "d1": 2735.2,
+     "loop": "gust_loop",
+     "gain": -3
+    },
+    {
+     "d0": 472,
+     "d1": 520,
+     "loop": "turbine_loop",
+     "gain": 0
+    },
+    {
+     "d0": 526,
+     "d1": 574,
+     "loop": "turbine_loop",
+     "gain": 0
+    },
+    {
+     "d0": 580,
+     "d1": 628,
+     "loop": "turbine_loop",
+     "gain": 0
+    },
+    {
+     "d0": 634,
+     "d1": 682,
+     "loop": "turbine_loop",
+     "gain": 0
+    },
+    {
+     "d0": 686,
+     "d1": 734,
+     "loop": "turbine_loop",
+     "gain": 0
+    },
+    {
+     "d0": 2600,
+     "d1": 2648,
+     "loop": "turbine_loop",
+     "gain": 0
+    },
+    {
+     "d0": 2630,
+     "d1": 2678,
+     "loop": "turbine_loop",
+     "gain": 0
+    }
+   ],
+   "music": "stormridge",
+   "sling": "sling_stormridge"
+  }
+ }
+}
