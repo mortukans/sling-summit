@@ -57,7 +57,7 @@ struct SpeedGauge: View {
         .overlay {
             ZStack {
                 Circle().stroke(SSColor.ink.opacity(0.5), lineWidth: HUDSize.glideLine)
-                Circle().trim(from: 0, to: glide.glide)
+                Circle().trim(from: 0, to: CGFloat(glide.glide))
                     .stroke(tint, style: StrokeStyle(lineWidth: HUDSize.glideLine, lineCap: .butt))
                     .rotationEffect(.degrees(-90))
                     .animation(.linear(duration: 0.1), value: glide.glide)
@@ -70,7 +70,7 @@ struct SpeedGauge: View {
         .overlay(alignment: .topTrailing) {
             Image(systemName: "plus").font(.system(size: 13, weight: .black)).foregroundStyle(SSColor.ink)
                 .frame(width: 22, height: 22).background(Circle().fill(SSColor.ice))
-                .offset(x: 6, y: reduce ? -6 : -2 - 8 * flash)
+                .offset(x: 6, y: reduce ? CGFloat(-6) : CGFloat(-2 - 8 * flash))
                 .opacity(flash)
         }
         .onChange(of: glide.refills) { _, _ in
