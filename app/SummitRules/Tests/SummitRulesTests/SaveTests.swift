@@ -201,7 +201,8 @@ final class SaveTests: XCTestCase {
 
     /// One JSON value as text. Sets are written in any order, so lists of names are sorted.
     private func text(_ v: Any?) throws -> String {
-        let value = (v as? [String])?.sorted() ?? v ?? "missing"
+        var value = try XCTUnwrap(v)
+        if let names = value as? [String] { value = names.sorted() }
         return String(decoding: try JSONSerialization.data(withJSONObject: ["v": value], options: .sortedKeys), as: UTF8.self)
     }
     private func map(_ gear: [Gear: Int], coins: Int, flakes: Int) -> MapSave {
