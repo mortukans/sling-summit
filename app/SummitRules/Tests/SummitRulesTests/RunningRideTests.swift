@@ -14,11 +14,12 @@ final class RunningRideTests: XCTestCase {
 
     private func save() -> SaveData {
         var s = SaveData()
+        s.wallet.owner = "phone"
         s.ridesEver = 7; s.gems = 20
         s.maps["harbor"] = { var m = MapSave(); m.coins = 100; m.flakes = 0b0011; return m }()
         return s
     }
-    private let ride = RunningRide(map: "harbor", level: "1-12", ridesEver: 7, reward: 240, coins: 60, gems: 2, flakes: 0b0100,
+    private let ride = RunningRide(map: "harbor", level: "1-12", device: "phone", paidBefore: 0, reward: 240, coins: 60, gems: 2, flakes: 0b0100,
                                    hits: 1, progress: 0.31, distance: 355, time: 24)
 
     /// What the app does at its start. `killedBeforeDelete`: it dies right after the save was written.
@@ -80,10 +81,75 @@ final class RunningRideTests: XCTestCase {
         file.write(ride)
         start(&s, killedBeforeDelete: true)
         var next = ride
-        next.ridesEver = s.ridesEver; next.reward = 50
+        next.paidBefore = s.ridesPaid(on: "phone"); next.reward = 50
         file.write(next)
         start(&s)
         XCTAssertEqual(s.maps["harbor"]?.coins, 390)
         XCTAssertEqual(s.ridesEver, 9)
+    }
+
+    // MARK: two devices
+
+    private func merge(_ a: SaveData, _ b: SaveData) -> SaveData {
+        a.merged(with: b) { _ in MapEconomy(level: 1, targetMinutes: 15, plannedRides: 13, coinUnit: 5, prices: [:]) }
+    }
+    /// The other device played on from the same save: more rides, and gems of its own.
+    private func pad() -> SaveData {
+        var p = merge(save(), save())
+        p.wallet.owner = "pad"
+        for _ in 0..<3 {
+            p.endRide(RunningRide(map: "summit", level: "1-11", device: "pad", paidBefore: p.ridesPaid(on: "pad"), reward: 10, gems: 1))
+        }
+        return p
+    }
+
+    func testICloudBringsTheOtherDeviceBeforeThePayment() {
+        file.write(ride)
+        var s = merge(save(), pad())
+        XCTAssertEqual(s.ridesEver, 10)
+        start(&s, killedBeforeDelete: true)
+        XCTAssertEqual(s.maps["harbor"]?.coins, 340, "not lost")
+        XCTAssertEqual(s.gems, 25)
+        let paid = s
+        start(&s)
+        XCTAssertEqual(s, paid)
+    }
+
+    func testICloudBringsTheOtherDeviceAfterThePayment() {
+        file.write(ride)
+        var s = save()
+        start(&s, killedBeforeDelete: true)
+        s = merge(s, pad())
+        let paid = s
+        start(&s, killedBeforeDelete: true)
+        XCTAssertEqual(s, paid, "not twice")
+        XCTAssertEqual(s.maps["harbor"]?.coins, 340)
+        XCTAssertEqual(s.gems, 25)
+        // save.json was lost, the other device's copy takes its place, and this phone has a new name
+        s = merge(pad(), s)
+        s.wallet.owner = "phone2"
+        start(&s)
+        XCTAssertEqual(s.maps["harbor"]?.coins, 340)
+        XCTAssertEqual(s.gems, 25)
+    }
+
+    func testAPhoneWithANewNameStillPaysOnce() {
+        file.write(ride)
+        var s = save()
+        s.wallet.owner = "phone2"
+        start(&s, killedBeforeDelete: true)
+        start(&s)
+        XCTAssertEqual(s.maps["harbor"]?.coins, 340)
+        XCTAssertEqual(s.gems, 22)
+        XCTAssertEqual(s.wallet.owner, "phone2")
+    }
+
+    func testTheCountSurvivesTheFile() throws {
+        var s = save()
+        file.write(ride)
+        start(&s, killedBeforeDelete: true)
+        let again = try XCTUnwrap(SaveFile.decode(try XCTUnwrap(SaveFile.encode(s))))
+        XCTAssertNil(file.unpaid(in: again))
+        XCTAssertEqual(again.gems, 22)
     }
 }
