@@ -330,6 +330,8 @@ import XCTest
         XCTAssertEqual(b.ids().filter { $0 == "lightning_warn" }.count, 6)
         XCTAssertEqual(b.ids().filter { b.library.family($0) == "thunder_short" }.count, 5)
         XCTAssertEqual(b.ids().last, "thunder_1")
+        b.director.handle(.hazardWarning(kind: "train", x: 1))
+        XCTAssertEqual(b.log.haptics.last, .hit, "the oncoming train buzzes; its horn comes by distance")
     }
 
     // MARK: the test mode
