@@ -198,14 +198,56 @@ enum RideLoops {
         let s = min(1.4, max(0, speed / 22)), k = min(1.2, max(0, (speed - 12) / 18))
         return (Float(min(1, pow(k, 1.5) * (inAir ? 0.6 : 1))), Float(0.85 + 0.3 * s))
     }
-    /// 0...1: in over the first 12 m, out over the 8 m after the end.
+    /// 0...1: in over the first 12 m, out over the 8 m after the end. The bubbling before a geyser grows until it blows.
     static func zone(_ z: SoundMap.Zone, d: Double) -> Float {
-        Float(min(1, max(0, (d - z.d0) / 12)) * min(1, max(0, (z.d1 - d) / 8 + 1))) * decibels(z.gain)
+        guard d >= z.d0 else { return 0 }
+        let rise = z.loop == "geyser_warn" ? 0.35 + 0.65 * (d - z.d0) / max(1, z.d1 - z.d0) : (d - z.d0) / 12
+        return Float(min(1, max(0, rise)) * min(1, max(0, (z.d1 - d) / 8 + 1))) * decibels(z.gain)
     }
     static func stretch(_ pull: Double) -> (volume: Float, rate: Float) {
         let p = min(1, max(0, pull))
         return (Float(0.4 + 0.6 * p), Float(0.8 + 0.5 * p))
     }
+}
+
+/// Levels 6-8: plans the warning and the hit of every hazard in ride time, so that a pause, the rope or slow motion moves
+/// them along. `GameEvent.hazardWarning` comes HazardWatch.lead (2 s) before Pip is expected at the hazard.
+struct HazardPlan {
+    /// When the player SEES it happen, in seconds before Pip gets there (HazardPose.swift, the bolt in MovingThings+Kinds.swift).
+    /// The lead times of soundmap.json count from that moment: they are the run-up inside each file.
+    static let seen: [String: Double] = ["door": 0.45, "caveStone": 0.3, "lavaBomb": 0.3, "lightning": 0.13]
+
+    struct Sound: Equatable { let kind: String, x: Double, isWarning: Bool }
+    private struct Item { let kind: String, x: Double, warnAt: Double?, passAt: Double; var warned = false, passed = false }
+    private var items: [Item] = []
+    init() {}
+
+    mutating func announce(_ kind: String, x: Double, rule: SoundMap.Hazard, now: Double) {
+        let hit = now + HazardWatch.lead - (Self.seen[kind] ?? 0)
+        items.append(Item(kind: kind, x: x, warnAt: rule.warn == nil ? nil : hit - (rule.warnLead ?? 0), passAt: hit - (rule.passLead ?? 0)))
+    }
+    /// What starts now. Every frame, with the time of the ride.
+    mutating func due(now: Double) -> [Sound] {
+        var out: [Sound] = []
+        for i in items.indices {
+            if let t = items[i].warnAt, !items[i].warned, now >= t {
+                items[i].warned = true
+                out.append(Sound(kind: items[i].kind, x: items[i].x, isWarning: true))
+            }
+            if !items[i].passed, now >= items[i].passAt {
+                items[i].passed = true
+                out.append(Sound(kind: items[i].kind, x: items[i].x, isWarning: false))
+            }
+        }
+        return out
+    }
+    /// Pip is past it. True: its sound has not come yet (he was faster than expected, or nobody announced it) and must come now.
+    mutating func passed(_ kind: String, x: Double) -> Bool {
+        guard let i = items.firstIndex(where: { $0.kind == kind && $0.x == x }) else { return true }
+        return !items.remove(at: i).passed
+    }
+    /// Another one of this kind is still to come.
+    func waits(_ kind: String) -> Bool { items.contains { $0.kind == kind && !$0.passed } }
 }
 
 /// Sounds at fixed places, each once per ride. lead = seconds before Pip gets there.
@@ -262,6 +304,8 @@ enum SoundHold: Hashable { case video, background, interruption, switchedOff }
     var onStart: ((String) -> Void)?
     /// The map the player is on, for the moments before the first frame of a ride.
     var currentMap: () -> String = { "summit" }
+    /// The hazards of a map's course file: which lightning is the last of its series.
+    var hazardSpots: (String) -> [HazardSpot] = { _ in [] }
 
     private let player: SoundPlayer
     private let clock: () -> Double, random: () -> Double
@@ -275,6 +319,10 @@ enum SoundHold: Hashable { case video, background, interruption, switchedOff }
     private var menuMusicAt: Double?
 
     // the ride
+    private var hazards = HazardPlan(), rideD = 0.0, rideSpeed = 0.0
+    private var volcano = false, erupted = false                  // its boom has come; the player has seen it
+    private var slowUntil = -99.0, breath = 0.0                    // slow motion through the clock face, 0...1
+    private var trapAt = -99.0
     private var sureMap: String?, nextMap: String?, rideMap: String?    // told by the app; loaded; on screen
     private var rideOver = true, paused = false, silent = true
     private var rideTime = -1.0, lastFrameAt = -99.0
@@ -372,8 +420,10 @@ enum SoundHold: Hashable { case video, background, interruption, switchedOff }
             menuMusicAt = nil
             music("home", fadeOut: 0.5)
         }
+        // the clock face: the upper layer holds its breath, the beat goes on (the castle's hands tick with it)
+        breath = now < slowUntil ? min(1, breath + dt / 0.15) : max(0, breath - dt / 0.5)
         let duckGain = duck.step(now: now, dt: dt)
-        player.musicLevels(base: duckGain, lift: energy.step(dt: dt) * duckGain)
+        player.musicLevels(base: duckGain, lift: energy.step(dt: dt) * duckGain * Float(1 - breath))
     }
 
     // MARK: Screens
@@ -422,11 +472,16 @@ enum SoundHold: Hashable { case video, background, interruption, switchedOff }
         coins = CoinChain(reset: library.map.rules.coinChainReset)
         lastX = nil
         sunshine = false
+        hazards = HazardPlan()
+        volcano = false
+        erupted = false
+        slowUntil = -99
     }
 
     /// All loops of the ride fade out, the music goes back to its quiet layer. The next frame brings them back.
     private func silenceRide() {
         silent = true
+        lastX = nil                                                  // the rope sets Pip down somewhere else
         energy.target = 0
         for id in rideLoopIDs { player.loop(id, volume: 0, rate: 1) }
     }
@@ -444,12 +499,16 @@ enum SoundHold: Hashable { case video, background, interruption, switchedOff }
         if rideOver && !newRide && rideTime >= 0 { return }          // the last frames after the end
         if rideOver || newRide { beginRide(f.map) }
         rideTime = f.time
+        rideD = f.d
+        rideSpeed = f.speed
         lastFrameAt = clock()
         guard !paused, let w = library.world(f.map) else { return }
         silent = false
         energy.target = MusicEnergy.at(speed: f.speed)
         place(w, d: f.d)
+        for h in hazards.due(now: f.time) { play(h) }
         guard soundOn else { return }
+        let slowed = Float(1 - 0.3 * breath)                         // slow motion: the wind drops too
 
         // exactly one surface loop, none in the air
         let now = RideLoops.surface(library.map, surface: f.surface, platform: f.platform)
@@ -458,8 +517,8 @@ enum SoundHold: Hashable { case video, background, interruption, switchedOff }
             player.loop(id, volume: id == now && !f.inAir ? s.volume : 0, rate: s.rate)
         }
         let wind = RideLoops.wind(speed: f.speed, inAir: f.inAir)
-        player.loop("wind_speed", volume: wind.volume, rate: wind.rate)
-        player.loop("wind_air", volume: f.inAir ? 0.9 : 0, rate: 1)
+        player.loop("wind_speed", volume: wind.volume, rate: wind.rate * slowed)
+        player.loop("wind_air", volume: f.inAir ? 0.9 : 0, rate: slowed)
         player.loop("magnet_loop", volume: magnet ? 1 : 0, rate: 1)
         player.loop("rocket_loop", volume: rocket ? 1 : 0, rate: 1)
 
@@ -468,7 +527,10 @@ enum SoundHold: Hashable { case video, background, interruption, switchedOff }
         var zones: [String: Float] = [:]                              // the same loop can be used at several places
         for z in w.loops { zones[z.loop] = max(zones[z.loop] ?? 0, aboveStorm ? 0 : RideLoops.zone(z, d: f.d)) }
         for (id, volume) in zones { player.loop(id, volume: volume, rate: 1) }
-        for s in spots.due(w.spots, d: f.d, speed: f.speed) where !Self.fromEvents.contains(s.sound) { play(s.sound, gain: s.gain) }
+        for s in spots.due(w.spots, d: f.d, speed: f.speed) where !Self.fromEvents.contains(s.sound) {
+            if s.sound == "volcano" { if volcano { continue }; volcano = true }
+            play(s.sound, gain: s.gain)
+        }
 
         // snow spray when steering hard
         if let x = lastX, abs(f.x - x) / max(f.dt, 0.001) > 5.5, !f.inAir, f.time - lastCarve > 0.7 || f.time < lastCarve {
@@ -539,18 +601,29 @@ enum SoundHold: Hashable { case video, background, interruption, switchedOff }
         case .glideEmpty: play("out_of_steam")
         case .hazardWarning(let kind, let x):
             if kind == "train" { haptic(.hit) }                       // its horn stands in soundmap.json, by distance
-            if let n = library.map.hazards[kind]?.warn { play(n, pan: side(x)); haptic(.light) }
+            if let rule = library.map.hazards[kind] { hazards.announce(kind, x: x, rule: rule, now: max(0, rideTime)) }
         case .hazardPassed(let kind, let x, let last):
-            if let h = library.map.hazards[kind], let n = last ? h.last ?? h.pass : h.pass {
-                play(n, pan: side(x))
-                if kind == "lightning" { haptic(.heavy) }
-            }
+            if library.map.hazards[kind] != nil, hazards.passed(kind, x: x) { strike(kind, x: x, last: last) }
         case .wipeout: play("tumble"); haptic(.hit)
-        case .trapFell: play("trap_fall"); play("pip_gasp"); haptic(.hit)
-        case .rescued: play("rescue"); haptic(.success)
+        case .trapFell:
+            play("trap_fall")
+            play("pip_gasp")
+            haptic(.hit)
+            hazards = HazardPlan()                                    // the hazards behind the rescue point announce themselves again
+            if !erupted { volcano = false }                           // the volcano waits for him, too
+            trapAt = clock()
+        case .rescued:
+            play("rescue", after: max(0, trapAt + 1 - clock()))        // the rope starts when the fall has been heard
+            haptic(.success)
         case .magnet(let on): magnet = on
         case .rocket(let on): rocket = on; if on { haptic(.pad) }
-        case .bigMoment: haptic(.heavy)                              // the sounds stand in soundmap.json, by distance
+        case .bigMoment(let what):                                    // the sounds stand in soundmap.json, by distance
+            haptic(.heavy)
+            if what == "clockFace" { slowUntil = clock() + 1 }
+            if what == "eruption" {
+                erupted = true
+                if !volcano { volcano = true; play("volcano") }
+            }
         case .rideEnded(let r): end(r)
 
         // menus
@@ -585,6 +658,21 @@ enum SoundHold: Hashable { case video, background, interruption, switchedOff }
         case .videoStarted: player.hold(.video, true)
         case .videoEnded: player.hold(.video, false)
         }
+    }
+
+    private func play(_ h: HazardPlan.Sound) {
+        guard h.isWarning else { strike(h.kind, x: h.x, last: isLast(h.kind, x: h.x)); return }
+        if let n = library.map.hazards[h.kind]?.warn, play(n, pan: side(h.x)) != nil || !soundOn { haptic(.light) }
+    }
+    private func strike(_ kind: String, x: Double, last: Bool) {
+        guard let h = library.map.hazards[kind], let n = last ? h.last ?? h.pass : h.pass else { return }
+        if play(n, pan: side(x)) != nil || !soundOn, kind == "lightning" { haptic(.heavy) }
+    }
+    /// No other one of this kind follows within 4 s: the same rule as HazardWatch, but the sound needs it before Pip is there.
+    private func isLast(_ kind: String, x: Double) -> Bool {
+        let all = hazardSpots(rideMap ?? "").filter { $0.name == kind }
+        guard let me = all.first(where: { abs($0.arrivalX - x) < 0.01 && $0.d > rideD - 5 }) else { return !hazards.waits(kind) }
+        return !all.contains { $0.d > me.d && $0.d - me.d < 4 * max(8, rideSpeed) }
     }
 
     private func side(_ x: Double) -> Float { x > 0 ? 0.35 : -0.35 }

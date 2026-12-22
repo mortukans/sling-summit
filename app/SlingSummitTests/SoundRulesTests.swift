@@ -321,17 +321,190 @@ import XCTest
 
     func testLightning() throws {
         let b = try Bench()
-        for i in 0..<6 {
-            b.director.handle(.hazardWarning(kind: "lightning", x: 1))
-            b.wait(1.4)
-            b.director.handle(.hazardPassed(kind: "lightning", x: 1, lastOfSeries: i == 5))
-            b.wait(0.2)
+        // six strikes, 1.2 s apart. The warning event comes 2 s before Pip, so two are always on their way.
+        var t = 0.0
+        for n in 0..<(60 * 10) {
+            t += 1.0 / 60
+            b.log.time += 1.0 / 60
+            b.director.tick(dt: 1.0 / 60)
+            b.frame("stormridge", t: t, d: t)
+            for i in 0..<6 {
+                if n == i * 72 { b.director.handle(.hazardWarning(kind: "lightning", x: Double(i))) }
+                if n == i * 72 + 120 { b.director.handle(.hazardPassed(kind: "lightning", x: Double(i), lastOfSeries: i == 5)) }
+            }
         }
         XCTAssertEqual(b.ids().filter { $0 == "lightning_warn" }.count, 6)
         XCTAssertEqual(b.ids().filter { b.library.family($0) == "thunder_short" }.count, 5)
         XCTAssertEqual(b.ids().last, "thunder_1")
         b.director.handle(.hazardWarning(kind: "train", x: 1))
         XCTAssertEqual(b.log.haptics.last, .hit, "the oncoming train buzzes; its horn comes by distance")
+    }
+
+    // MARK: levels 6-8
+
+    /// The recorded rides of the real rules (SummitRules/Tests/…/vectors).
+    private struct Recording: Decodable {
+        struct Row: Decodable {
+            var before: RideBody, after: RideBody
+            init(from decoder: Decoder) throws {
+                var c = try decoder.unkeyedContainer()
+                func body(_ known: Double?) throws -> RideBody {
+                    let t = try c.decode(Double.self), d = try c.decode(Double.self), x = try c.decode(Double.self), y = try c.decode(Double.self)
+                    let v = try c.decode(Double.self), air = try c.decode(Double.self) == 1
+                    let on: String? = try c.decodeNil() ? nil : try c.decode(String.self)
+                    let maxX: Double
+                    if let known { maxX = known } else { maxX = try c.decode(Double.self) }
+                    return RideBody(time: t, d: d, x: x, y: y, speed: v, inAir: air, platform: on, maxX: maxX)
+                }
+                before = try body(nil)
+                _ = try c.decode(Double.self)
+                after = try body(before.maxX)
+            }
+        }
+        let launchSpeed: Double, rows: [Row]
+    }
+    private func vector<T: Decodable>(_ name: String, as type: T.Type) throws -> T {
+        let here = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        let file = [here.appendingPathComponent("vectors"), here.deletingLastPathComponent().appendingPathComponent("SummitRules/Tests/SummitRulesTests/vectors")]
+            .map { $0.appendingPathComponent(name + ".json") }.first { FileManager.default.fileExists(atPath: $0.path) }
+        guard let file else { throw XCTSkip("\(name).json is not on this machine") }
+        return try JSONDecoder().decode(type, from: Data(contentsOf: file))
+    }
+
+    /// One full recorded ride per map with the real hazard clocks: every hazard and every place sounds when the player sees it
+    /// happen, none is missing and none comes twice.
+    func testHardMapsPlayEveryHazardOnceAndInTime() throws {
+        for map in ["clockwork", "boiling", "stormridge"] {
+            let r = try vector("ride-\(map)-hits", as: Recording.self), course = try vector("course-\(map)", as: HardCourse.self)
+            let spots = try vector("course-\(map)", as: HazardList.self).spots
+            let b = try Bench(), rules = b.library.map, world = try XCTUnwrap(rules.maps[map])
+            b.director.hazardSpots = { _ in spots }
+            b.director.prepare(map: map)
+            b.director.handle(.screen("ride"))
+            b.director.handle(.launched(power: 1, perfect: false))
+            var ride = HardRide(course: course, launchSpeed: r.launchSpeed), watch = HazardWatch(spots)
+            var expected: [(time: Double, name: String, slack: Double)] = [], waiting = world.spots
+            for row in r.rows {
+                var body = row.before
+                let a = row.after
+                ride.before(&body, dt: 1.0 / 60)
+                _ = ride.after(a, from: row.before.d)
+                b.log.time = a.time
+                b.director.tick(dt: 1.0 / 60)
+                b.frame(map, t: a.time, d: a.d, v: a.speed, air: a.inAir)
+                for s in waiting where a.d >= s.d - s.lead * max(8, a.speed) { expected.append((time: a.time, name: s.sound, slack: 0.02)) }
+                waiting.removeAll { a.d >= $0.d - $0.lead * max(8, a.speed) }
+                for n in watch.step(clock: ride.clock, from: row.before.d, d: a.d, time: a.time) {
+                    switch n {
+                    case .warning(_, let kind, let x): b.director.handle(.hazardWarning(kind: kind, x: x))
+                    case .passed(let id, let kind, let x, let last):
+                        b.director.handle(.hazardPassed(kind: kind, x: x, lastOfSeries: last))
+                        guard let h = rules.hazards[kind] else { continue }
+                        // the locked clock of the drawing says when it really happened
+                        let hit = a.time - (ride.clock.phase(id, period: 1, time: a.time) ?? 0) - (HazardPlan.seen[kind] ?? 0)
+                        if let w = h.warn { expected.append((time: hit - (h.warnLead ?? 0), name: w, slack: 0.12)) }
+                        if let p = last ? h.last ?? h.pass : h.pass { expected.append((time: hit - (h.passLead ?? 0), name: p, slack: 0.12)) }
+                    }
+                }
+            }
+            XCTAssertTrue(waiting.isEmpty, map)
+            expected.sort { $0.time < $1.time }
+            var heard = b.log.starts.filter { s in !["pip_", "carve", "sling_"].contains { s.id.hasPrefix($0) } }
+            var last: [String: Double] = [:], count = 0
+            for e in expected {
+                let ids = b.library.members(e.name), family = b.library.family(ids[0])
+                if let l = last[family], e.time - l < rules.rules.sameSetGap { continue }        // two doors or bolts side by side: one sound
+                last[family] = e.time
+                count += 1
+                let i = heard.firstIndex { ids.contains($0.id) && abs($0.time - e.time) <= e.slack }
+                XCTAssertNotNil(i, "\(map): \(e.name) at \(e.time) s, heard: \(heard.filter { abs($0.time - e.time) < 2 })")
+                if let i { heard.remove(at: i) }
+            }
+            XCTAssertTrue(heard.isEmpty, "\(map): twice, or not in the list: \(heard)")
+            XCTAssertEqual(b.log.starts.filter { $0.id == "thunder_1" }.count, map == "stormridge" ? 1 : 0)
+            XCTAssertEqual(b.log.notLoaded, [], map)
+            print("\(map): \(count) sounds of places and hazards, each once and in time")
+        }
+    }
+
+    /// Everything the course files need is in the lists: hazards, platforms, surfaces, the files in memory.
+    func testHardMapsAreCoveredByTheLists() throws {
+        let l = try SoundLibrary(folder: Self.folder)
+        for map in ["clockwork", "boiling", "stormridge"] {
+            let loaded = Set(l.alwaysLoaded + l.rideSounds(map)), world = try XCTUnwrap(l.map.maps[map])
+            var names = world.spots.map(\.sound) + world.loops.map(\.loop)
+            for s in try vector("course-\(map)", as: HazardList.self).spots where s.name != "geyser" {
+                let h = try XCTUnwrap(l.map.hazards[s.name], "\(map): \(s.name)")
+                names += [h.pass, h.last, h.warn].compactMap { $0 }
+            }
+            for n in names { for id in l.members(n) { XCTAssertTrue(loaded.contains(id), "\(map): \(id)") } }
+        }
+    }
+
+    func testHazardsFollowTheRideNotTheClock() throws {
+        let b = try Bench()
+        var t = 0.0
+        func ride(_ seconds: Double) {
+            for _ in 0..<Int((seconds * 60).rounded()) { t += 1.0 / 60; b.wait(1.0 / 60); b.frame("clockwork", t: t, d: t) }
+        }
+        ride(1)
+        b.director.handle(.hazardWarning(kind: "door", x: 2))
+        ride(0.5)
+        b.wait(5)                                            // Pause
+        XCTAssertEqual(b.ids(), [])
+        ride(0.25)
+        XCTAssertEqual(b.ids(), ["door_rattle"])             // 0.84 s before it shuts, which is 0.45 s before Pip
+        ride(0.75)
+        XCTAssertEqual(b.ids().filter { $0.hasPrefix("door_slam") }.count, 0)
+        ride(0.1)
+        XCTAssertEqual(b.ids().filter { $0.hasPrefix("door_slam") }.count, 1)
+        b.director.handle(.hazardPassed(kind: "door", x: 2, lastOfSeries: true))
+        ride(1)
+        XCTAssertEqual(b.log.starts.count, 2, "not twice")
+
+        b.director.handle(.hazardWarning(kind: "pendulum", x: 0))
+        ride(1)
+        b.director.handle(.hazardPassed(kind: "pendulum", x: 0, lastOfSeries: true))
+        XCTAssertEqual(b.log.starts.count, 3, "Pip was faster: it comes now")
+        ride(2)
+        XCTAssertEqual(b.log.starts.count, 3)
+
+        // a fall: what was planned is forgotten, the hazards behind the rescue point come with new events
+        b.director.handle(.hazardWarning(kind: "door", x: 2))
+        b.director.handle(.trapFell(id: "t"))
+        b.wait(1.7)
+        b.director.handle(.rescued(id: "t", paid: false))
+        ride(3)
+        XCTAssertEqual(b.ids(from: 3), ["trap_fall", "pip_gasp", "rescue"])
+    }
+
+    func testBigMoments() throws {
+        let b = try Bench()
+        b.director.prepare(map: "clockwork")
+        b.director.handle(.launched(power: 1, perfect: false))
+        _ = b.ride("clockwork", to: 1770, v: 24)
+        XCTAssertGreaterThan(b.log.levels.lift, 0.5)
+        b.director.handle(.bigMoment("clockFace"))
+        for _ in 0..<30 { b.log.time += 1.0 / 60; b.director.tick(dt: 1.0 / 60) }
+        XCTAssertEqual(b.log.levels.lift, 0, accuracy: 0.001, "the upper layer holds its breath")
+        XCTAssertGreaterThan(b.log.levels.base, 0.5, "the beat goes on")
+
+        // the volcano: by distance, or with the event after a fall into the crater; never twice
+        for falls in [false, true] {
+            let v = try Bench()
+            v.director.handle(.launched(power: 1, perfect: false))
+            _ = v.ride("boiling", to: 2100)
+            if falls { v.director.handle(.trapFell(id: "trap7")); v.wait(2) }
+            v.director.handle(.bigMoment("eruption"))
+            XCTAssertEqual(v.ids().filter { $0 == "volcano" }.count, falls ? 2 : 1)
+        }
+        let s = try Bench()
+        s.director.handle(.launched(power: 1, perfect: false))
+        _ = s.ride("stormridge", to: 2260)
+        XCTAssertEqual(s.log.ambienceNow, "amb_storm_above")
+        XCTAssertNil(s.log.loopsNow["gust_loop"], "no storm above the clouds")
+        s.director.handle(.bigMoment("sunshine"))
+        XCTAssertEqual(s.log.jumps, [70.6])
     }
 
     // MARK: the test mode
@@ -408,12 +581,13 @@ import XCTest
                              .landed(airTime: 1, hard: false, onTarget: true, platform: nil)] { often(e) }
         for _ in 0..<40 { post(.takeoff(airTime: 2, kicker: true), 13); post(.target(coins: 5), 13) }
         for p in m.platformLandings.keys { often(.landed(airTime: 1, hard: false, onTarget: false, platform: p)) }
+        var t = 2.0
         for k in m.hazards.keys {
-            often(.hazardWarning(kind: k, x: 1))
             often(.hazardPassed(kind: k, x: -1, lastOfSeries: false))
             often(.hazardPassed(kind: k, x: 1, lastOfSeries: true))
+            post(.hazardWarning(kind: k, x: 1), 0)
+            for _ in 0..<150 { t += 1.0 / 60; b.wait(1.0 / 60); b.frame("stormridge", t: t, d: 2) }
         }
-        var t = 2.0
         for i in 0..<60 { t += 0.8; b.log.time += 0.8; b.frame("stormridge", t: t, d: 2, x: i % 2 == 0 ? 0 : 1) }
 
         // home_lift: menus play only the quiet layer. notify: iOS plays notify.caf. pip_pop: the document gives it no moment.
