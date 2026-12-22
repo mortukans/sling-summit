@@ -48,16 +48,20 @@ struct RideLook {
         let r: Float?, color: [Float]?
     }
 
-    /// Calibration: the relative look → RealityKit units. Frostfield's 3.3 sun is `luxPerSun × 3.3` lux;
-    /// its 0.6 ambient is the image-based light at exponent `ambientExponent`. Measured on CI screenshots
-    /// against the target track pixels in TASKS fix 1.
+    /// Calibration: the relative look → RealityKit units. A relative sun of 3.3 is 2600 lux; a relative ambient
+    /// of 0.6 is the image-based light at exponent 0. Measured on the CI simulator: lit snow renders as
+    /// tonemap(albedo × (ambient + lux × N·L / 2000)), with RealityKit's filmic tone map.
     static let luxPerSun: Float = 2600 / 3.3
-    static let ambientExponent: Float = -0.6
+    static let ambientExponent: Float = 0
 
-    /// Per-sky trims (linear RGB multipliers) on top of the relative keys, so each level's sunlit and shaded
-    /// track land on the designer's target pixels. A key's trim blends with its backdrop mix.
-    private static let sunTrim: [String: SIMD3<Float>] = [:]
-    private static let ambientTrim: [String: SIMD3<Float>] = [:]
+    /// Per-sky trims (linear RGB) on top of the relative keys, solved so each level's sunlit and shaded track
+    /// land on the target pixels of TASKS fix 1 through that tone map. A key's trim blends with its backdrop mix.
+    private static let sunTrim: [String: SIMD3<Float>] = [
+        "summit": [1.00, 1.30, 1.70], "harbor": [1.24, 1.47, 1.68], "timber": [1.58, 1.18, 0.61], "aurora": [1.76, 1.42, 0.77],
+    ]
+    private static let ambientTrim: [String: SIMD3<Float>] = [
+        "summit": [0.79, 0.77, 0.87], "harbor": [0.80, 0.83, 0.81], "timber": [0.77, 0.74, 0.92], "aurora": [1.43, 1.11, 0.74],
+    ]
 
     /// One fixed look for maps that do not change along the ride.
     private static let fixed: [String: LookKey] = [
