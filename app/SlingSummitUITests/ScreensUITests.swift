@@ -71,6 +71,9 @@ final class ScreensUITests: XCTestCase {
     func test75_AuroraObservatory() { shot("09", "aurora_observatory", ["-ride", "3-11", "-at", "700"], wait: 3.0) }
     func test76_AuroraCrater() { shot("09", "aurora_crater", ["-ride", "3-11", "-at", "1000"], wait: 3.0) }
     func test77_AuroraTelescopeAir() { shot("09", "aurora_telescope_air", ["-ride", "3-11", "-at", "1220"], wait: 3.0) }
+    // build 12 mechanics: on the Great Wheel in the green (≈49°), an oncoming train in Express's first tunnel
+    func test78_TimberGreatWheel() { shot("09", "timber_great_wheel", ["-ride", "2-11", "-at", "1330"], wait: 3.0) }
+    func test79_ExpressTunnelTrain() { shot("09", "express_tunnel_train", ["-ride", "4-11", "-at", "205"], wait: 3.0) }
 
     func test10_Flip() { shot("10", "ride_flip", seed: "rich", ["-ride", "1-11", "-at", "238"], wait: 3.0) }
     func test11_Pause() { shot("11", "pause", ["-ride", "1-11", "-at", "212"], wait: 2.6) }

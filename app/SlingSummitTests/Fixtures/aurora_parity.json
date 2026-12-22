@@ -207,239 +207,365 @@
    },
    {
     "name": "takeoff",
-    "d": 517.16,
+    "d": 503.43,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 517.52,
+    "d": 503.8,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 517.87,
+    "d": 504.16,
     "on": null,
     "id": null
    },
    {
     "name": "kicker",
-    "d": 518.0,
+    "d": 504.0,
     "on": null,
     "id": "kicker006"
    },
    {
     "name": "ring",
-    "d": 527.78,
+    "d": 513.78,
     "on": null,
     "id": "ring007"
    },
    {
     "name": "ring",
-    "d": 537.41,
+    "d": 523.41,
     "on": null,
     "id": "ring008"
    },
    {
     "name": "target",
-    "d": 551.71,
+    "d": 537.71,
     "on": null,
     "id": "target006"
    },
    {
     "name": "land",
-    "d": 551.71,
+    "d": 537.71,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 574.42,
+    "d": 560.42,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 599.99,
+    "d": 585.99,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 600.38,
+    "d": 586.38,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 627.61,
+    "d": 613.61,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 814.49,
+    "d": 774.58,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 814.77,
+    "d": 774.88,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 845.3,
+    "d": 805.2,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 852.99,
+    "d": 813.65,
     "on": "plat006",
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 864.3,
+    "d": 824.24,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 871.34,
+    "d": 831.66,
     "on": "plat007",
     "id": null
    },
    {
     "name": "kicker",
-    "d": 880.6,
+    "d": 840.6,
     "on": null,
     "id": "kicker007"
    },
    {
     "name": "ring",
-    "d": 887.66,
+    "d": 847.66,
     "on": null,
     "id": "ring009"
    },
    {
     "name": "ring",
-    "d": 897.15,
+    "d": 857.15,
     "on": null,
     "id": "ring010"
    },
    {
     "name": "target",
-    "d": 906.47,
+    "d": 866.47,
     "on": null,
     "id": "target007"
    },
    {
     "name": "land",
-    "d": 906.47,
+    "d": 866.47,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 1150.19,
+    "d": 1076.35,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 1159.44,
+    "d": 1094.74,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 1195.32,
+    "d": 1123.24,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 1195.69,
+    "d": 1123.65,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 1196.07,
+    "d": 1124.07,
     "on": null,
     "id": null
    },
    {
     "name": "kicker",
-    "d": 1195.75,
+    "d": 1123.75,
     "on": null,
     "id": "kicker008"
    },
    {
     "name": "ring",
-    "d": 1206.69,
+    "d": 1134.69,
     "on": null,
     "id": "ring011"
    },
    {
     "name": "ring",
-    "d": 1219.4,
+    "d": 1147.4,
     "on": null,
     "id": "ring012"
    },
    {
     "name": "ring",
-    "d": 1232.59,
+    "d": 1160.59,
     "on": null,
     "id": "ring013"
    },
    {
     "name": "ring",
-    "d": 1246.17,
+    "d": 1174.17,
     "on": null,
     "id": "ring014"
    },
    {
     "name": "target",
-    "d": 1255.47,
+    "d": 1183.47,
     "on": null,
     "id": "target008"
    },
    {
     "name": "land",
-    "d": 1255.47,
+    "d": 1183.47,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 1255.95,
+    "d": 1183.95,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 1261.7,
+    "d": 1188.75,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "takeoff",
+    "d": 1208.13,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "land",
+    "d": 1211.9,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "takeoff",
+    "d": 1219.83,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "land",
+    "d": 1255.36,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "takeoff",
+    "d": 1264.5,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "kicker",
+    "d": 1264.5,
+    "on": null,
+    "id": "kicker009"
+   },
+   {
+    "name": "ring",
+    "d": 1273.41,
+    "on": null,
+    "id": "ring015"
+   },
+   {
+    "name": "target",
+    "d": 1290.56,
+    "on": null,
+    "id": "target009"
+   },
+   {
+    "name": "land",
+    "d": 1290.56,
+    "on": "plat008",
+    "id": null
+   },
+   {
+    "name": "takeoff",
+    "d": 1306.67,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "land",
+    "d": 1318.0,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "takeoff",
+    "d": 1325.62,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "land",
+    "d": 1325.97,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "takeoff",
+    "d": 1326.31,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "kicker",
+    "d": 1326.5,
+    "on": null,
+    "id": "kicker010"
+   },
+   {
+    "name": "ring",
+    "d": 1335.41,
+    "on": null,
+    "id": "ring016"
+   },
+   {
+    "name": "ring",
+    "d": 1344.96,
+    "on": null,
+    "id": "ring017"
+   },
+   {
+    "name": "target",
+    "d": 1364.21,
+    "on": null,
+    "id": "target010"
+   },
+   {
+    "name": "land",
+    "d": 1364.21,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "takeoff",
+    "d": 1364.61,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "land",
+    "d": 1368.2,
     "on": null,
     "id": null
    },
    {
     "name": "finish",
-    "d": 1356.77,
+    "d": 1391.4,
     "on": null,
     "id": null
    }
   ],
-  "coins": 153,
-  "targetCoins": 120,
-  "ringCoins": 70,
+  "coins": 168,
+  "targetCoins": 150,
+  "ringCoins": 85,
   "flakes": 4,
-  "tricks": 14,
-  "t": 71.9167,
+  "tricks": 18,
+  "t": 72.5333,
   "finished": true,
   "hits": 0,
   "bonks": 0
@@ -652,239 +778,365 @@
    },
    {
     "name": "takeoff",
-    "d": 517.35,
+    "d": 503.1,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 517.71,
+    "d": 503.47,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 518.06,
+    "d": 503.84,
     "on": null,
     "id": null
    },
    {
     "name": "kicker",
-    "d": 518.0,
+    "d": 504.0,
     "on": null,
     "id": "kicker006"
    },
    {
     "name": "ring",
-    "d": 527.78,
+    "d": 513.78,
     "on": null,
     "id": "ring007"
    },
    {
     "name": "ring",
-    "d": 537.41,
+    "d": 523.41,
     "on": null,
     "id": "ring008"
    },
    {
     "name": "target",
-    "d": 551.71,
+    "d": 537.71,
     "on": null,
     "id": "target006"
    },
    {
     "name": "land",
-    "d": 551.71,
+    "d": 537.71,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 574.45,
+    "d": 560.45,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 600.08,
+    "d": 586.08,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 600.47,
+    "d": 586.47,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 627.79,
+    "d": 613.79,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 814.46,
+    "d": 774.6,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 814.75,
+    "d": 774.9,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 845.17,
+    "d": 805.2,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 853.41,
+    "d": 813.84,
     "on": "plat006",
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 864.4,
+    "d": 824.36,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 871.65,
+    "d": 831.97,
     "on": "plat007",
     "id": null
    },
    {
     "name": "kicker",
-    "d": 880.6,
+    "d": 840.6,
     "on": null,
     "id": "kicker007"
    },
    {
     "name": "ring",
-    "d": 887.66,
+    "d": 847.66,
     "on": null,
     "id": "ring009"
    },
    {
     "name": "ring",
-    "d": 897.15,
+    "d": 857.15,
     "on": null,
     "id": "ring010"
    },
    {
     "name": "target",
-    "d": 906.47,
+    "d": 866.47,
     "on": null,
     "id": "target007"
    },
    {
     "name": "land",
-    "d": 906.47,
+    "d": 866.47,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 1148.71,
+    "d": 1075.14,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 1163.02,
+    "d": 1096.9,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 1195.12,
+    "d": 1122.97,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 1195.53,
+    "d": 1123.4,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 1195.94,
+    "d": 1123.82,
     "on": null,
     "id": null
    },
    {
     "name": "kicker",
-    "d": 1195.75,
+    "d": 1123.75,
     "on": null,
     "id": "kicker008"
    },
    {
     "name": "ring",
-    "d": 1206.69,
+    "d": 1134.69,
     "on": null,
     "id": "ring011"
    },
    {
     "name": "ring",
-    "d": 1219.4,
+    "d": 1147.4,
     "on": null,
     "id": "ring012"
    },
    {
     "name": "ring",
-    "d": 1232.59,
+    "d": 1160.59,
     "on": null,
     "id": "ring013"
    },
    {
     "name": "ring",
-    "d": 1246.17,
+    "d": 1174.17,
     "on": null,
     "id": "ring014"
    },
    {
     "name": "target",
-    "d": 1255.47,
+    "d": 1183.47,
     "on": null,
     "id": "target008"
    },
    {
     "name": "land",
-    "d": 1255.47,
+    "d": 1183.47,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 1255.95,
+    "d": 1183.95,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 1261.7,
+    "d": 1188.75,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "takeoff",
+    "d": 1208.14,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "land",
+    "d": 1211.9,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "takeoff",
+    "d": 1219.84,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "land",
+    "d": 1255.4,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "takeoff",
+    "d": 1264.55,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "kicker",
+    "d": 1264.5,
+    "on": null,
+    "id": "kicker009"
+   },
+   {
+    "name": "ring",
+    "d": 1273.41,
+    "on": null,
+    "id": "ring015"
+   },
+   {
+    "name": "target",
+    "d": 1290.56,
+    "on": null,
+    "id": "target009"
+   },
+   {
+    "name": "land",
+    "d": 1290.56,
+    "on": "plat008",
+    "id": null
+   },
+   {
+    "name": "takeoff",
+    "d": 1306.69,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "land",
+    "d": 1318.05,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "takeoff",
+    "d": 1325.69,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "land",
+    "d": 1326.04,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "takeoff",
+    "d": 1326.38,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "kicker",
+    "d": 1326.5,
+    "on": null,
+    "id": "kicker010"
+   },
+   {
+    "name": "ring",
+    "d": 1335.41,
+    "on": null,
+    "id": "ring016"
+   },
+   {
+    "name": "ring",
+    "d": 1344.96,
+    "on": null,
+    "id": "ring017"
+   },
+   {
+    "name": "target",
+    "d": 1364.21,
+    "on": null,
+    "id": "target010"
+   },
+   {
+    "name": "land",
+    "d": 1364.21,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "takeoff",
+    "d": 1364.61,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "land",
+    "d": 1368.2,
     "on": null,
     "id": null
    },
    {
     "name": "finish",
-    "d": 1356.54,
+    "d": 1391.42,
     "on": null,
     "id": null
    }
   ],
-  "coins": 153,
-  "targetCoins": 120,
-  "ringCoins": 70,
+  "coins": 168,
+  "targetCoins": 150,
+  "ringCoins": 85,
   "flakes": 4,
-  "tricks": 15,
-  "t": 69.3,
+  "tricks": 18,
+  "t": 70.2167,
   "finished": true,
   "hits": 0,
   "bonks": 0
@@ -1109,239 +1361,371 @@
    },
    {
     "name": "takeoff",
-    "d": 517.38,
+    "d": 503.39,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 517.74,
+    "d": 503.76,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 518.1,
+    "d": 504.13,
     "on": null,
     "id": null
    },
    {
     "name": "kicker",
-    "d": 518.0,
+    "d": 504.0,
     "on": null,
     "id": "kicker006"
    },
    {
     "name": "ring",
-    "d": 527.78,
+    "d": 513.78,
     "on": null,
     "id": "ring007"
    },
    {
     "name": "ring",
-    "d": 537.41,
+    "d": 523.41,
     "on": null,
     "id": "ring008"
    },
    {
     "name": "target",
-    "d": 551.71,
+    "d": 537.71,
     "on": null,
     "id": "target006"
    },
    {
     "name": "land",
-    "d": 551.71,
+    "d": 537.71,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 574.47,
+    "d": 560.47,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 600.15,
+    "d": 586.15,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 600.53,
+    "d": 586.53,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 627.56,
+    "d": 613.56,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 814.42,
+    "d": 774.58,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 814.71,
+    "d": 774.89,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 845.02,
+    "d": 805.01,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 853.42,
+    "d": 813.8,
     "on": "plat006",
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 864.3,
+    "d": 824.5,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 871.71,
+    "d": 832.24,
     "on": "plat007",
     "id": null
    },
    {
     "name": "kicker",
-    "d": 880.6,
+    "d": 840.6,
     "on": null,
     "id": "kicker007"
    },
    {
     "name": "ring",
-    "d": 887.66,
+    "d": 847.66,
     "on": null,
     "id": "ring009"
    },
    {
     "name": "ring",
-    "d": 897.15,
+    "d": 857.15,
     "on": null,
     "id": "ring010"
    },
    {
     "name": "target",
-    "d": 906.47,
+    "d": 866.47,
     "on": null,
     "id": "target007"
    },
    {
     "name": "land",
-    "d": 906.47,
+    "d": 866.47,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 1148.78,
+    "d": 1075.0,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 1164.91,
+    "d": 1098.12,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 1195.1,
+    "d": 1123.02,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 1195.52,
+    "d": 1123.45,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 1195.93,
+    "d": 1123.88,
     "on": null,
     "id": null
    },
    {
     "name": "kicker",
-    "d": 1195.75,
+    "d": 1123.75,
     "on": null,
     "id": "kicker008"
    },
    {
     "name": "ring",
-    "d": 1206.69,
+    "d": 1134.69,
     "on": null,
     "id": "ring011"
    },
    {
     "name": "ring",
-    "d": 1219.4,
+    "d": 1147.4,
     "on": null,
     "id": "ring012"
    },
    {
     "name": "ring",
-    "d": 1232.59,
+    "d": 1160.59,
     "on": null,
     "id": "ring013"
    },
    {
     "name": "ring",
-    "d": 1246.17,
+    "d": 1174.17,
     "on": null,
     "id": "ring014"
    },
    {
     "name": "target",
-    "d": 1255.47,
+    "d": 1183.47,
     "on": null,
     "id": "target008"
    },
    {
     "name": "land",
-    "d": 1255.47,
+    "d": 1183.47,
     "on": null,
     "id": null
    },
    {
     "name": "takeoff",
-    "d": 1255.95,
+    "d": 1183.95,
     "on": null,
     "id": null
    },
    {
     "name": "land",
-    "d": 1261.7,
+    "d": 1188.75,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "takeoff",
+    "d": 1208.14,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "land",
+    "d": 1211.91,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "takeoff",
+    "d": 1219.85,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "land",
+    "d": 1255.43,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "takeoff",
+    "d": 1264.08,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "land",
+    "d": 1264.59,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "kicker",
+    "d": 1264.5,
+    "on": null,
+    "id": "kicker009"
+   },
+   {
+    "name": "ring",
+    "d": 1273.41,
+    "on": null,
+    "id": "ring015"
+   },
+   {
+    "name": "target",
+    "d": 1290.56,
+    "on": null,
+    "id": "target009"
+   },
+   {
+    "name": "land",
+    "d": 1290.56,
+    "on": "plat008",
+    "id": null
+   },
+   {
+    "name": "takeoff",
+    "d": 1306.71,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "land",
+    "d": 1318.08,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "takeoff",
+    "d": 1325.74,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "land",
+    "d": 1326.09,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "takeoff",
+    "d": 1326.43,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "kicker",
+    "d": 1326.5,
+    "on": null,
+    "id": "kicker010"
+   },
+   {
+    "name": "ring",
+    "d": 1335.41,
+    "on": null,
+    "id": "ring016"
+   },
+   {
+    "name": "ring",
+    "d": 1344.96,
+    "on": null,
+    "id": "ring017"
+   },
+   {
+    "name": "target",
+    "d": 1364.21,
+    "on": null,
+    "id": "target010"
+   },
+   {
+    "name": "land",
+    "d": 1364.21,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "takeoff",
+    "d": 1364.61,
+    "on": null,
+    "id": null
+   },
+   {
+    "name": "land",
+    "d": 1368.2,
     "on": null,
     "id": null
    },
    {
     "name": "finish",
-    "d": 1356.7,
+    "d": 1391.02,
     "on": null,
     "id": null
    }
   ],
-  "coins": 153,
-  "targetCoins": 120,
-  "ringCoins": 70,
+  "coins": 168,
+  "targetCoins": 150,
+  "ringCoins": 85,
   "flakes": 4,
-  "tricks": 15,
-  "t": 67.35,
+  "tricks": 18,
+  "t": 68.3333,
   "finished": true,
   "hits": 0,
   "bonks": 0

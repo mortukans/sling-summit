@@ -1,7 +1,7 @@
 // Sound.swift
 // Sling Summit — placeholder sound, synthesised in code (no audio files yet).
 // Wind rises with speed while riding; short one-shots for the sling, coins, pads, landings,
-// hits, targets, rings and the finish. Respects Settings → Sound effects and the silent
+// hits, targets, rings, the train horn and the finish. Respects Settings → Sound effects and the silent
 // switch (ambient session). The designer's real sounds replace `buffers` later; callers stay.
 
 import AVFoundation
@@ -10,7 +10,7 @@ import AVFoundation
 final class Sound {
     static let shared = Sound()
 
-    enum Fx: CaseIterable { case stretch, snap, coin, gem, pad, crystal, jump, land, hardLand, hit, target, bull, ring, finish, upgrade, tap }
+    enum Fx: CaseIterable { case stretch, snap, coin, gem, pad, crystal, jump, land, hardLand, hit, target, bull, ring, finish, upgrade, tap, horn }
 
     var enabled = true { didSet { if !enabled { setWind(speed: 0, airborne: false, active: false) } } }
 
@@ -107,6 +107,13 @@ final class Sound {
             }
         case .upgrade: return buffer(0.9) { t, p in (tone(523 * pow(2, floor(p * 4) / 4), t) + tone(1046, t) * 0.2) * 0.2 * env(p, decay: 2) }
         case .tap: return buffer(0.06) { t, p in tone(900, t) * 0.12 * (1 - p) }
+        case .horn:
+            // a two-note train horn (minor third), reedy from a few odd harmonics, swelling in and out
+            return buffer(1.2) { t, p in
+                func reed(_ hz: Double) -> Double { tone(hz, t) + tone(hz * 3, t) * 0.3 + tone(hz * 5, t) * 0.12 }
+                let swell = min(1, p / 0.08) * min(1, (1 - p) / 0.25)
+                return (reed(277) + reed(330)) * 0.09 * swell
+            }
         }
     }
 }

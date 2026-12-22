@@ -210,6 +210,7 @@ final class Ride3DRenderer {
     private var camRoll: Double = 0
     private var finishV2: Entity?
     private var spinners: [Entity] = []
+    private var mechanics: RideMechanics3D?          // Great Wheel, oncoming trains (Ride3DMechanics.swift)
     // Phase 1 juice
     private let trail = TrailRibbon()
     private let speedLines = Entity()
@@ -1172,6 +1173,7 @@ extension Ride3DRenderer {
             root.addChild(e)
             mapChunks.append((e, d0, d1))
         }
+        mechanics = RideMechanics3D(course: v2, root: root)
     }
 
     fileprivate func renderV2(_ c: RideController, _ v2: CourseV2, st: RideState, pipD: Double, dt: Double) {
@@ -1185,6 +1187,7 @@ extension Ride3DRenderer {
         updateObjectsV2(c, v2, st: st, pipD: pipD)
         updateSceneryV2(v2, pipD: pipD)
         updateFinishV2(v2, pipD: pipD)
+        mechanics?.update(c, st: st, pipD: pipD, dt: dt)
         updatePipV2(c, v2, st: st, pipD: pipD, pipY: pipY)
     }
 

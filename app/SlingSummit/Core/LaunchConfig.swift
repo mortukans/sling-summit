@@ -3,7 +3,7 @@
 //   -uitest              in-memory save, no splash delay, no iCloud
 //   -screen <code>       open a screen directly: 01…29 (design numbering)
 //   -seed <name>         starting save: new | early | mid | rich | late (see SeedSaves)
-//   -ride <levelId>      for 08/09/10/12/13/14: which level (1-11, 1-12, 2-11, 3-11), -at <metres> freezes the bot there
+//   -ride <levelId>      for 08/09/10/12/13/14: which level (1-11, 1-12, 2-11, 3-11, 4-11), -at <metres> freezes the bot there
 //   -forceDaily          daily reward is available even in the first session
 //   -renderer 2d         use the 2.5D SpriteKit ride instead of the 3D one
 
@@ -43,7 +43,7 @@ enum SeedSaves {
                 s.levels[id] = p
             }
         }
-        let ids = catalog.levels.map(\.id)       // Level 1…4
+        let ids = catalog.levels.map(\.id)       // Level 1…n in play order
         func partial(_ i: Int, _ frac: Double, fails: Int = 0) {
             guard i < ids.count else { return }
             var p = SaveData.LevelProgress()

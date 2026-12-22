@@ -92,6 +92,8 @@ final class RideController: ObservableObject {
     private var needlePhase: Double = 0
     private var lastTickPower = 0
     private var pullTicks = 0
+    private var wasOnWheel = false
+    private var warnedTrains = Set<Int>()
     private var magnetThisRun = false
     private var rocketUsedThisRun = false
     private(set) var launched = false
@@ -208,7 +210,12 @@ final class RideController: ObservableObject {
         stickTarget = Double(stickOffset) / Steering.fullDeflection
         dragDY = Double(dy)
     }
-    func steerEnded() { stickTarget = 0; stickOffset = 0; stickVisible = false; touching = false; dragDY = 0; flipOriginDY = nil; sim.flipInput = 0 }
+    /// The finger lifts: on the Great Wheel that lets go (from its earliest release angle on).
+    func steerEnded() {
+        if phase == .riding, simV2?.wheel != nil { simV2?.wheelLetGo = true }
+        releaseStick()
+    }
+    private func releaseStick() { stickTarget = 0; stickOffset = 0; stickVisible = false; touching = false; dragDY = 0; flipOriginDY = nil; sim.flipInput = 0 }
 
     /// Drag up = front flip (+), down = backflip (−), measured from where the finger was at takeoff.
     private func updateFlipInput() {
@@ -268,11 +275,24 @@ final class RideController: ObservableObject {
             if sim.state.ended { break }
         }
         renderAlpha = acc / Physics.fixedStep
+        mechanicsFeedback()
         Sound.shared.setWind(speed: sim.state.v, airborne: sim.state.air > 0, active: phase == .riding)
         if rocketActive && sim.state.rocketLeft <= 0 { rocketActive = false }
         hudTimer += dt
         if hudTimer >= 0.05 { hudTimer = 0; publishHUD() }
         if sim.state.ended { endOfRun() }
+    }
+
+    /// Great Wheel catch: a thump. Oncoming train: horn and a warning buzz, once per train.
+    private func mechanicsFeedback() {
+        guard let v2 = simV2 else { return }
+        let onWheel = v2.wheel != nil
+        if onWheel && !wasOnWheel { Haptic.loaded(); Sound.shared.play(.land) }
+        wasOnWheel = onWheel
+        if let i = v2.trainWarningIndex, !warnedTrains.contains(i) {
+            warnedTrains.insert(i)
+            Haptic.hit(); Sound.shared.play(.horn)
+        }
     }
 
     private func publishHUD() {
@@ -336,7 +356,7 @@ final class RideController: ObservableObject {
 
     // MARK: - Pause
 
-    func pause() { guard phase == .riding else { return }; phase = .paused; steerEnded(); Sound.shared.setWind(speed: 0, airborne: false, active: false) }
+    func pause() { guard phase == .riding else { return }; phase = .paused; releaseStick(); Sound.shared.setWind(speed: 0, airborne: false, active: false) }
     func resume() { guard phase == .paused else { return }; acc = 0; phase = .riding }
 
     // MARK: - End of run
@@ -344,7 +364,7 @@ final class RideController: ObservableObject {
     private func endOfRun() {
         Sound.shared.setWind(speed: 0, airborne: false, active: false)
         publishHUD()
-        steerEnded()
+        releaseStick()
         let s = sim.state
         if !s.finished && !s.crashed && !usedSecondPush && bot == nil && sim.distance > 30 {
             phase = .secondPushOffer
