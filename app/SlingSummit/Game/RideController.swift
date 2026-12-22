@@ -2,6 +2,7 @@
 // Sling Summit — one run from launch to result. Owns the course and the simulation,
 // turns touches into launch power and steering, steps the sim at a fixed 60 Hz from
 // the scene's frame callback, and publishes HUD values for the SwiftUI overlay.
+// Everything that happens is posted once as a GameEvent (`report`); sound, haptics and tracking listen to that.
 // Owner: agent 2 (docs/OWNERS.md); RideController+HUD.swift belongs to agent 3.
 
 import Foundation
@@ -16,6 +17,9 @@ enum RideMode: Equatable {
 @MainActor
 final class RideController: ObservableObject {
     enum Phase: Equatable { case launch, riding, paused, rescue, secondPushOffer, results, levelComplete }
+    /// Second Push isn't in the new design: an empty meter goes straight to the results. If it ever comes back,
+    /// `acceptSecondPush` also has to give the glide meter something to ride on.
+    static let secondPushEnabled = false
 
     let mode: RideMode
     let course: Course
@@ -75,10 +79,15 @@ final class RideController: ObservableObject {
     var wasAirborne = false
     static let flipsLandedKey = "slingsummit.flipsLanded"
     var needlePhase: Double = 0
-    var lastTickPower = 0
-    var pullTicks = 0
+    // what has been posted to GameEvents already
+    var pulling = false
+    var lastPulled = 0.0
+    var flipTurning = false
     var wasOnWheel = false
-    var warnedTrains = Set<Int>()
+    var warnedTrains = Set<Int>(), passedTrains = Set<Int>()
+    var onTheTrain = false
+    var flakesPosted = 0
+    var hitsPosted = 0
     var magnetThisRun = false
     var rocketUsedThisRun = false
     var launched = false
@@ -101,9 +110,10 @@ final class RideController: ObservableObject {
             bestBefore = store.progress(l.id).bestDistance
         }
         courseV2 = mode.level.flatMap { $0.formatVersion == 2 ? CourseV2.forLevel($0.id) : nil }
-        let s = store.save
-        sim = RideController.makeSim(course: course, v2: courseV2, sling: s.level(.sling), sled: s.level(.sled), income: s.level(.income), power: 0)
-        rocketsLeft = (s.boosters["rocket"] ?? 0)
+        let map = mode.level?.mapID ?? "summit"
+        sim = RideController.makeSim(course: course, v2: courseV2, sling: store.gear(.sling, on: map), sled: store.gear(.sled, on: map),
+                                     income: store.gear(.income, on: map), power: 0)
+        rocketsLeft = store.save.boosters["rocket"] ?? 0
         if let at = LaunchConfig.shared.rideAt { freezeAt = at }
     }
 
@@ -126,7 +136,7 @@ final class RideController: ObservableObject {
     /// Equipped sled for the 3D ride (`sled_<key>.usdz`).
     var sledKey: String { store.save.equippedSled().sledKey ?? "classic" }
     var riderKey: String? { store.save.riderKey }
-    var slingLevel: Int { store.level(.sling) }
+    var slingLevel: Int { store.gear(.sling, on: mapID) }
     var club: Bool { store.save.clubActive || PurchaseService.shared.clubActive }
 
     // MARK: - Launch input (design § 4.1)
@@ -136,23 +146,26 @@ final class RideController: ObservableObject {
         pull = max(0, dy)
         let raw = min(Launch.loadedMin, Double(pull) / Launch.pullForEightyPercent * Launch.loadedMin)
         if raw >= Launch.loadedMin - 1e-6 {
-            if !loaded { loaded = true; Haptic.loaded(); Sound.shared.play(.stretch) }
+            if !loaded { loaded = true }
         } else {
             loaded = false
             power = raw
         }
-        let tick = Int(power * 10)
-        if tick != lastTickPower { lastTickPower = tick; Haptic.pullTick() }
+        // how far the band is pulled: 1 = all the way (the needle swings), not the needle's power
+        let share = loaded ? 1 : raw / Launch.loadedMin
+        if share > 0 && !pulling { pulling = true; post(.pullStarted) }
+        if pulling && share != lastPulled { lastPulled = share; post(.pulled(share)) }
     }
 
     /// Returns true if the launch happened (false = cancelled under 15 %).
     @discardableResult
     func release() -> Bool {
         guard phase == .launch, !launched else { return false }
-        let p = loaded ? power : power
+        let p = power
         if p < Launch.cancelBelow {
             withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { pull = 0; power = 0 }
             loaded = false
+            if pulling { pulling = false; lastPulled = 0; post(.pullCancelled) }
             return false
         }
         launch(power: p)
@@ -161,23 +174,27 @@ final class RideController: ObservableObject {
 
     func launch(power p: Double) {
         let s = store.save
-        sim = Self.makeSim(course: course, v2: courseV2, sling: s.level(.sling), sled: s.level(.sled), income: s.level(.income), power: p)
+        let map = store.map(mapID)
+        sim = Self.makeSim(course: course, v2: courseV2, sling: store.gear(.sling, on: mapID), sled: store.gear(.sled, on: mapID),
+                           income: store.gear(.income, on: mapID), power: p)
         sim.steerAssist = s.settings.steerAssist
         sim.quickStop = true
+        // only a player's ride runs on the glide meter: the bot has to reach every place with any gear
+        if bot == nil { simV2?.glide = GlideMeter(save: map, eco: store.economy(mapID)) }
         if s.armedMagnet, (s.boosters["magnet"] ?? 0) > 0 {
             sim.magnet = true; magnetThisRun = true
             store.save.boosters["magnet", default: 0] -= 1
             store.save.armedMagnet = false
         }
         prevState = sim.state
-        wasOnWheel = false; warnedTrains = []
+        pulling = false; flipTurning = false
+        wasOnWheel = false; warnedTrains = []; passedTrains = []; onTheTrain = false
+        flakesPosted = 0; hitsPosted = 0
         launched = true
-        Haptic.release()
-        Sound.shared.play(.snap)
-        if p >= Launch.perfectMin {
-            Haptic.success()
-            show(.init(title: "PERFECT!", subtitle: nil, style: .perfect))
-        }
+        let perfect = p >= Launch.perfectMin
+        post(.launched(power: p, perfect: perfect))
+        if magnetThisRun { post(.magnet(on: true)) }
+        if perfect { show(.init(title: "PERFECT!", subtitle: nil, style: .perfect)) }
         withAnimation(.easeOut(duration: 0.2)) { pull = 0 }
         phase = .riding
         if case .level(let l) = mode { store.save.lastLevelPlayed = l.id }
@@ -229,14 +246,15 @@ final class RideController: ObservableObject {
     }
 
     func fireRocket() {
-        guard phase == .riding, !rocketUsedThisRun, rocketsLeft > 0, sim.fireRocket() else { return }
+        guard canRocket, sim.fireRocket() else { return }
         rocketUsedThisRun = true
         rocketsLeft -= 1
         store.save.boosters["rocket", default: 0] -= 1
         rocketActive = true
-        Haptic.pad()
+        post(.rocket(on: true))
     }
-    var canRocket: Bool { phase == .riding && !rocketUsedThisRun && rocketsLeft > 0 }
+    /// Not on an empty meter: Pip is stopping and the rocket would be wasted.
+    var canRocket: Bool { phase == .riding && !rocketUsedThisRun && rocketsLeft > 0 && (simV2?.glideLeft ?? 1) > 0 }
 
     // MARK: - Frame loop
 
@@ -263,15 +281,15 @@ final class RideController: ObservableObject {
             acc -= Physics.fixedStep; steps += 1
             prevState = sim.state
             bot?.drive(sim)
-            for e in sim.step() { handle(e) }
+            let events = sim.step()
+            for e in events { handle(e) }
+            report(events)
             if let f = freezeAt, sim.state.d >= f { break }
             if sim.state.ended { break }
         }
         renderAlpha = acc / Physics.fixedStep
-        mechanicsFeedback()
         updateRing(dt)
-        Sound.shared.setWind(speed: sim.state.v, airborne: sim.state.air > 0, active: phase == .riding)
-        if rocketActive && sim.state.rocketLeft <= 0 { rocketActive = false }
+        if rocketActive && sim.state.rocketLeft <= 0 { rocketActive = false; post(.rocket(on: false)) }
         postFrame(dt)
         hudTimer += dt
         if hudTimer >= 0.05 { hudTimer = 0; publishHUD() }
@@ -284,70 +302,126 @@ final class RideController: ObservableObject {
         let s = v2.s
         let f = RideFrame(map: mapID, time: s.t, dt: dt, d: s.d, x: s.x, y: s.y, speed: s.v, inAir: s.air,
                           surface: v2.c.surface(s.d, s.x), platform: s.on.flatMap { id in v2.c.platforms.first { $0.id == id }?.kind },
-                          progress: v2.progress, glide: 1)      // agent 2: glide = GlideMeter.remaining
+                          progress: v2.progress, glide: v2.glideLeft)
         lastFrame = f
         GameEvents.shared.post(f)
     }
 
-    /// Great Wheel catch: a thump. Oncoming train: horn and a warning buzz, once per train.
-    func mechanicsFeedback() {
-        guard let v2 = simV2 else { return }
-        let onWheel = v2.wheel != nil
-        if onWheel && !wasOnWheel { Haptic.loaded(); Sound.shared.play(.land) }
-        wasOnWheel = onWheel
-        if let i = v2.trainWarningIndex, !warnedTrains.contains(i) {
-            warnedTrains.insert(i)
-            Haptic.hit(); Sound.shared.play(.horn)
-        }
-    }
-
+    /// For this screen: the renderer's effects and the banners. Everyone else hears about it from `report`.
     func handle(_ e: RideEvent) {
         onEvent?(e)
         switch e {
-        case .coin: Haptic.coin(); Sound.shared.play(.coin)
-        case .gem, .flake: Haptic.success(); Sound.shared.play(.gem)
-        case .pad: Haptic.pad(); Sound.shared.play(.pad)
-        case .crystal: Haptic.pad(); Sound.shared.play(.crystal)
-        case .hit: Haptic.hit(); Sound.shared.play(.hit)
-        case .jump: Sound.shared.play(.jump)
-        case .trickLanded:
-            Haptic.success()
-            show(.init(title: "TRICK!", subtitle: "+7 km/h on landing", style: .trick))
+        case .trickLanded: show(.init(title: "TRICK!", subtitle: "+7 km/h on landing", style: .trick))
         case .wobbleLanding: show(.init(title: "Wobble!", subtitle: "Tap earlier for a trick", style: .warn))
         case .checkpoint(let i): show(.init(title: "\([25, 50, 75][min(i, 2)]) %", subtitle: "Checkpoint", style: .checkpoint))
         case .milestone(let m): show(.init(title: "\(m * 500) m", subtitle: "+\(m * Rewards.milestoneBonusStep) coins", style: .milestone))
-        case .finish: Haptic.fanfare(); Sound.shared.play(.finish)
-        case .kicker: Haptic.release(); Sound.shared.play(.jump)
-        case .landed(let k, _):
-            if k == .hard { Haptic.hit(); Sound.shared.play(.hardLand) } else { Sound.shared.play(.land); if k == .clean { Haptic.pad() } }
-        case .target(let coins, let bull):
-            Haptic.success(); Sound.shared.play(bull ? .bull : .target)
-            show(.init(title: bull ? "PERFECT!" : "NICE!", subtitle: "+\(coins * Rewards.coinValue) coins", style: .perfect))
-        case .bonk: Haptic.hit(); Sound.shared.play(.hit)
-        case .ring: Haptic.pad(); Sound.shared.play(.ring)
+        case .target(let points, let bull):
+            show(.init(title: bull ? "PERFECT!" : "NICE!", subtitle: "+\(payout(Double(points)).formatted()) coins", style: .perfect))
         case .flipLanded(let n):
-            Haptic.success(); Sound.shared.play(.target)
             UserDefaults.standard.set(UserDefaults.standard.integer(forKey: Self.flipsLandedKey) + abs(n), forKey: Self.flipsLandedKey)
             show(flipBanner(n), for: 0.9)
-        case .crash:
-            Haptic.hit(); Sound.shared.play(.hardLand)
         default: break
         }
     }
 
+    // MARK: - GameEvents: every moment of the ride, once
+
+    private func post(_ e: GameEvent) { GameEvents.shared.post(e) }
+
+    /// What happened in one step of the ride. The touchdown comes first, then what it earned (target, flip, refill).
+    /// A wipeout posts `wipeout` instead of `landed`.
+    private func report(_ events: [RideEvent]) {
+        guard let v2 = simV2 else { return }
+        if wasOnWheel && v2.wheel == nil { wasOnWheel = false; post(.wheel(caught: false)) }
+        reportFlip(v2)
+        var onTarget = false, kicked = false
+        for e in events {
+            if case .target = e { onTarget = true }
+            if case .kicker = e { kicked = true }
+        }
+        for e in events {
+            guard case .landed(let kind, let air) = e else { continue }
+            post(.landed(airTime: air, hard: kind == .hard, onTarget: onTarget, platform: v2.plat?.kind))
+        }
+        for e in events {
+            switch e {
+            case .jump(let air): if !kicked && !kickerFollows(v2) { post(.takeoff(airTime: air, kicker: false)) }
+            case .kicker: post(.takeoff(airTime: v2.s.airPredicted, kicker: true))
+            case .coin: post(.coin)
+            case .gem: post(.gem)
+            case .flake: reportFlake(v2)
+            case .target(let points, _): post(.target(coins: points))
+            case .flipLanded: post(.flip)
+            case .pad: post(.boost(crystal: false))
+            case .crystal: post(.boost(crystal: true))
+            case .ring: post(.ring)
+            case .bonk: post(.bonk)
+            case .hit:
+                post(.hit(id: hitsPosted < v2.hitIds.count ? v2.hitIds[hitsPosted] : nil))
+                hitsPosted += 1
+            case .crash: post(.wipeout)
+            case .glideRefilled: post(.glideRefilled)
+            case .glideLow: post(.glideLow)
+            case .glideEmpty: post(.glideEmpty)
+            default: break          // landed: above. finish, outOfSteam: rideEnded
+            }
+        }
+        if !wasOnWheel && v2.wheel != nil { wasOnWheel = true; post(.wheel(caught: true)) }
+        reportTrains(v2)
+    }
+
+    /// Off balance (past the angle he can land at), and upright enough again while still in the air.
+    private func reportFlip(_ v2: RideSimV2) {
+        let degrees = abs(remainder(v2.s.flip, 2 * .pi)) * 180 / .pi
+        let turning = v2.s.air && v2.s.trickArmed && degrees > TrackV2.flipLandDeg
+        guard turning != flipTurning else { return }
+        flipTurning = turning
+        if turning { post(.flipStarted) } else if v2.s.air { post(.flipReady) }
+    }
+
+    /// The snow often drops away just before a kicker's edge. That is one jump, and the kicker reports it.
+    private func kickerFollows(_ v2: RideSimV2) -> Bool {
+        let s = v2.s
+        return v2.c.objects(between: s.d, s.d + 1).contains { o in
+            guard o.type == "kicker", !v2.taken.contains(o.id), let x0 = o.x0, let x1 = o.x1 else { return false }
+            return x0 <= s.x && s.x <= x1
+        }
+    }
+
+    private func reportFlake(_ v2: RideSimV2) {
+        let fresh = v2.flakeBits & ~flakesPosted
+        guard fresh != 0 else { return }
+        let i = fresh.trailingZeroBitCount
+        flakesPosted |= 1 << i
+        post(.flake(index: i))
+    }
+
+    /// Express: each oncoming train warns once and passes once; then the ride on the runaway train itself.
+    private func reportTrains(_ v2: RideSimV2) {
+        guard !v2.trains.isEmpty else { return }
+        if let i = v2.trainWarningIndex, !warnedTrains.contains(i) {
+            warnedTrains.insert(i)
+            post(.hazardWarning(kind: "train", x: v2.trains[i].x))
+        }
+        for (i, t) in v2.trains.enumerated() where t.done && !passedTrains.contains(i) {
+            passedTrains.insert(i)
+            post(.hazardPassed(kind: "train", x: t.x, lastOfSeries: i == v2.trains.count - 1))
+        }
+        if !onTheTrain, let d = v2.c.data.marks["trainIn"], v2.s.d >= d { onTheTrain = true; post(.bigMoment("train")) }
+    }
+
     // MARK: - Pause
 
-    func pause() { guard phase == .riding else { return }; phase = .paused; releaseStick(); Sound.shared.setWind(speed: 0, airborne: false, active: false) }
-    func resume() { guard phase == .paused else { return }; acc = 0; phase = .riding }
+    func pause() { guard phase == .riding else { return }; phase = .paused; releaseStick(); post(.paused(true)) }
+    func resume() { guard phase == .paused else { return }; acc = 0; phase = .riding; post(.paused(false)) }
 
     // MARK: - End of run
 
     func endOfRun() {
-        Sound.shared.setWind(speed: 0, airborne: false, active: false)
         publishHUD()
         releaseStick()
         let s = sim.state
-        if !s.finished && !s.crashed && !usedSecondPush && bot == nil && sim.distance > 30 {
+        if Self.secondPushEnabled && !s.finished && !s.crashed && !usedSecondPush && bot == nil && sim.distance > 30 {
             phase = .secondPushOffer
             return
         }
@@ -362,7 +436,7 @@ final class RideController: ObservableObject {
                 self.sim.secondPush(power: 1.0)
                 self.acc = 0
                 self.phase = .riding
-                Haptic.release()
+                self.post(.launched(power: 1, perfect: false))
             } else { self.declineSecondPush() }
         }
     }
@@ -371,21 +445,37 @@ final class RideController: ObservableObject {
     /// Left from Pause (restart, home): the ride counts and its coins are kept, but no result card.
     func quitRide() { if launched { finishRide(showCard: false) } }
 
-    /// The ONE place where a ride ends: applies it to the save and opens the right result screen. Runs once per ride.
+    /// Coins for `points` on this map (`rideReward`), with the Income level this ride started with.
+    func payout(_ points: Double) -> Int { rideReward(points: points, incomeLevel: sim.income, eco: store.economy(mapID)) }
+    /// Coins picked up plus landing targets. Ring and flip coins aren't paid.
+    var coinPoints: Int { simV2.map { $0.s.coins + $0.s.targetCoins } ?? 0 }
+    /// What the ride pays if it ends now (the HUD's counter ends on the paid reward).
+    var rewardSoFar: Int { payout(Double(coinPoints) + 100 * sim.progress) }
+
+    /// The ONE place where a ride ends: pays and saves it, reports it, then opens the right result screen. Runs once per ride.
     func finishRide(showCard: Bool = true) {
         guard !paid else { return }
         paid = true
-        let s = sim.state
+        let s = sim.state, reward = rewardSoFar, flakes = simV2?.flakeBits ?? 0
+        let firstFinish = s.finished && !store.map(mapID).finished
+        store.change(mapID) { m in
+            m.endRide(reward: reward, didFinish: s.finished, fellAt: s.crashed ? sim.progress : nil)
+            if flakes.nonzeroBitCount > m.flakes.nonzeroBitCount { m.flakes = flakes }      // the best set of one ride
+        }
+        store.ridesEver += 1
+        store.save.gems += s.gems
+
         var sum = RunSummary()
         sum.finished = s.finished
         sum.distance = sim.distance
         sum.length = course.endless ? 0 : course.length
-        sum.setCoins(collected: s.coins, distance: sim.distance, finishBonus: s.finished ? course.finishBonus : 0, incomeLevel: sim.income)
+        sum.setReward(reward, coins: coinPoints, progress: sim.progress, coinUnit: store.economy(mapID).coinUnit)
         sum.flakes = s.flakes
         sum.hits = s.hits
         sum.gems = s.gems
         sum.flips = s.flips
         sum.crashed = s.crashed
+        var rideNumber = 1
         switch mode {
         case .level(let l):
             let before = store.progress(l.id)       // read before record() saves this run
@@ -393,25 +483,29 @@ final class RideController: ObservableObject {
             sum.setBest(distance: sim.distance, previous: before.bestDistance)
             store.save.record(levelId: l.id, distance: sim.distance, finished: s.finished, flakes: s.flakes, hits: s.hits)
             sum.starsAfter = store.progress(l.id).stars
+            rideNumber = store.progress(l.id).runs
         }
         summary = sum
-        store.save.coins += sum.earned
-        store.save.gems += s.gems
-        if bot == nil {
-            if store.save.tutorialDone { AdService.shared.countRun(store) }   // the tutorial ride never counts
-            store.save.tutorialDone = true
-        }
+        if bot == nil { store.save.tutorialDone = true }
+        if rocketActive { rocketActive = false; post(.rocket(on: false)) }
+        if magnetThisRun { magnetThisRun = false; post(.magnet(on: false)) }
+        // Exactly once per ride, after the save: forced ads and tracking count on it.
+        // minutesOnMap is 0: MapSave has no minutes, Tracking counts them itself
+        post(.rideEnded(RideResult(map: mapID, reward: reward, coins: coinPoints, progress: sim.progress, distance: sim.distance, time: s.t,
+                                   finished: s.finished, firstFinish: firstFinish, newBest: sum.newBest, stars: sum.starsAfter, flakes: flakes,
+                                   fellAt: s.crashed ? sim.progress : nil, minutesOnMap: 0, rideNumberOnMap: rideNumber)))
         if showCard { phase = s.finished ? .levelComplete : .results }
     }
 
+    /// Goes away with agent 3's DOUBLE IT.
     func tripleIt(completion: @escaping (Bool) -> Void) {
         guard !summary.tripled else { return }
         AdService.shared.showRewarded(.tripleIt, club: club) { [weak self] ok in
             guard let self else { return }
             if ok {
-                self.store.save.coins += self.summary.earned * 2
+                let extra = self.summary.earned * 2
+                self.store.change(self.mapID) { $0.coins += extra }
                 self.summary.tripled = true
-                Haptic.success()
             }
             completion(ok)
         }
@@ -419,8 +513,8 @@ final class RideController: ObservableObject {
 
     /// UI tests: play a whole run instantly with the bot and open its result screen.
     func previewRun(sling: Int? = nil, sled: Int? = nil, secondPushOffer: Bool = false, crash: Bool = false, stopAt: Double? = nil) {
-        let s = store.save
-        sim = Self.makeSim(course: course, v2: courseV2, sling: sling ?? s.level(.sling), sled: sled ?? s.level(.sled), income: s.level(.income), power: 1.0)
+        sim = Self.makeSim(course: course, v2: courseV2, sling: sling ?? store.gear(.sling, on: mapID), sled: sled ?? store.gear(.sled, on: mapID),
+                           income: store.gear(.income, on: mapID), power: 1.0)
         launched = true
         let driver = BotDriver()
         while !sim.state.ended && sim.state.t < 600 {
@@ -462,4 +556,17 @@ final class RideController: ObservableObject {
     /// UI tests: the banner of a landed flip (n turns, + = front).
     func previewFlipBanner(_ n: Int) { banner = flipBanner(n) }
 
+}
+
+extension RunSummary {
+    /// The coin rows for the per-map reward. They add up to `earned`, which is exactly what was paid.
+    mutating func setReward(_ paid: Int, coins: Int, progress: Double, coinUnit: Double) {
+        let base = Int(((Double(coins) + 100 * progress) * coinUnit).rounded())
+        coinsCollected = coins
+        coinValue = min(base, Int((Double(coins) * coinUnit).rounded()))
+        distanceBonus = base - coinValue
+        finishBonus = 0
+        incomeBonus = paid - base
+        earned = paid
+    }
 }
