@@ -88,6 +88,7 @@ struct HomeView: View {
             // no video loaded: no FREE button on the Rocket
             while !Task.isCancelled {
                 freeRocketReady = AppParts.videos.isReady(.freeRocket)
+                offerLeftBox()
                 try? await Task.sleep(for: .seconds(2))
             }
         }
@@ -177,6 +178,13 @@ struct HomeView: View {
         withAnimation(.easeOut(duration: 0.2)) { gift = g }
     }
 
+    /// The app was closed on the open box: offer the extra box again, as soon as there is a video for it.
+    private func offerLeftBox() {
+        guard gift == nil, question == nil, router.overlay == nil, AppParts.videos.isReady(.secondBox),
+              let left = store.offerExtraAgain() else { return }
+        withAnimation(.easeOut(duration: 0.2)) { gift = left }
+    }
+
     /// DONE: close the box, then our own question at the 1st, 3rd, 8th, 13th … box.
     private func boxDone() {
         let number = gift?.number ?? store.freeBox.taken
@@ -204,6 +212,7 @@ struct HomeView: View {
         case "30b": tapBox(ready: true)
         case "30c":
             _ = store.takeFreeBox()
+            store.closeFreeBox()
             question = Question(refused: false, box: 1)
         default: break
         }
@@ -356,7 +365,7 @@ private struct LevelStrip: View {
     let total: Int
     var action: () -> Void
     var body: some View {
-        let pct = Int(min(1, progress.bestDistance / level.length) * 100)
+        let pct = progress.finished ? 100 : Int(min(1, progress.bestDistance / level.length) * 100)
         Button(action: action) {
             GlassPanel(radius: 20) {
                 HStack(spacing: 12) {
@@ -530,6 +539,7 @@ struct UpgradeSheet: View {
     private var targetNote: String? {
         guard kind != .income else { return nil }
         let l = store.currentLevel
+        if store.progress(l.id).finished { return "Level \(l.index) \(l.name): you have reached the finish." }
         let best = Int(min(1, store.progress(l.id).bestDistance / max(1, l.length)) * 100)
         return "Level \(l.index) \(l.name): your best run reached \(best)% of the way down."
     }
