@@ -1,76 +1,81 @@
 // SeedSaves.swift
-// Sling Summit — deterministic saves for screenshots, UI tests and tester builds.
+// Sling Summit — deterministic saves for screenshots and UI tests (-seed <name>).
 // Owner: agent 1 (docs/OWNERS.md)
 
 import Foundation
 
-/// Deterministic saves for screenshots and UI tests.
 enum SeedSaves {
+    static let names = ["new", "early", "mid", "rich", "late", "max"]
+
     static func make(_ name: String?, catalog: LevelCatalog) -> SaveData {
         var s = SaveData()
-        func finish(_ ids: [String], stars: Int) {
-            for id in ids {
-                var p = SaveData.LevelProgress()
-                p.finished = true; p.starFinish = true; p.starFlakes = stars >= 2; p.starClean = stars >= 3
-                p.bestDistance = catalog.level(id)?.length ?? 0; p.runs = 2
-                s.levels[id] = p
-            }
-        }
-        let ids = catalog.levels.map(\.id)       // Level 1…n in play order
-        func partial(_ i: Int, _ frac: Double, fails: Int = 0) {
-            guard i < ids.count else { return }
+        s.migrate(catalog: catalog)
+        let levels = catalog.levels       // Level 1…n in play order
+
+        /// A finished level with its stars and its map.
+        func finish(_ i: Int, stars: Int, sling: Int, sled: Int, income: Int, coins: Int, rewards: [Int]) {
+            guard i < levels.count else { return }
             var p = SaveData.LevelProgress()
-            p.bestDistance = frac * (catalog.level(ids[i])?.length ?? 1000); p.runs = 3; p.failedRunsInARow = fails
-            s.levels[ids[i]] = p
+            p.finished = true; p.starFinish = true; p.starFlakes = stars >= 2; p.starClean = stars >= 3
+            p.bestDistance = levels[i].length; p.runs = 14
+            s.levels[levels[i].id] = p
+            var m = map(sling, sled, income, coins, rewards)
+            m.finished = true; m.ridesBeforeFirstFinish = 13; m.flakes = stars >= 2 ? 0b1111 : 0b0101
+            s.maps[levels[i].mapID] = m
         }
+        /// A level the player is still working on.
+        func partial(_ i: Int, _ share: Double, rides: Int, fails: Int = 0, sling: Int, sled: Int, income: Int, coins: Int, rewards: [Int]) {
+            guard i < levels.count else { return }
+            var p = SaveData.LevelProgress()
+            p.bestDistance = share * levels[i].length; p.runs = rides; p.failedRunsInARow = fails
+            s.levels[levels[i].id] = p
+            var m = map(sling, sled, income, coins, rewards)
+            m.ridesBeforeFirstFinish = rides; m.flakes = 0b0001
+            s.maps[levels[i].mapID] = m
+        }
+        func map(_ sling: Int, _ sled: Int, _ income: Int, _ coins: Int, _ rewards: [Int]) -> MapSave {
+            var m = MapSave()
+            m.gear = [.sling: sling, .sled: sled, .income: income]; m.coins = coins; m.lastRewards = rewards; m.ridesSinceVideo = 1
+            return m
+        }
+
         switch name {
-        case "early":   // Level 1, most of the way down
-            partial(0, 0.62, fails: 2)
-            s.coins = 230; s.gems = 85
-            s.upgrades = ["sling": 4, "sled": 3, "income": 2]
+        case "early":   // Level 1, half-way down. Income can be bought, Sling and Sled not yet.
+            partial(0, 0.52, rides: 8, fails: 2, sling: 4, sled: 3, income: 2, coins: 640, rewards: [380, 415, 440])
+            s.gems = 85
             s.boosters = ["rocket": 2, "magnet": 0]; s.armedRocket = true
-            s.sessions = 3; s.tutorialDone = true
-        case "mid":
-            finish(Array(ids.prefix(1)), stars: 2)
-            partial(1, 0.55)
-            s.coins = 2450; s.gems = 85
-            s.upgrades = ["sling": 11, "sled": 11, "income": 5]
+            s.sessions = 3; s.tutorialDone = true; s.minutesPlayed = 8
+        case "mid":     // Level 1 done, on Level 2. The next Sled can be bought.
+            finish(0, stars: 2, sling: 8, sled: 9, income: 7, coins: 340, rewards: [790, 815, 860])
+            partial(1, 0.55, rides: 9, sling: 3, sled: 4, income: 3, coins: 1_240, rewards: [420, 455, 480])
+            s.gems = 85
             s.boosters = ["rocket": 3, "magnet": 1]
-            s.sessions = 12; s.tutorialDone = true
+            s.sessions = 12; s.tutorialDone = true; s.minutesPlayed = 26
             s.ownedSkins.insert("sled.oak")
-        case "rich":
-            finish(Array(ids.prefix(2)), stars: 3)
-            partial(2, 0.4)
-            s.coins = 18_400; s.gems = 1_250
-            s.upgrades = ["sling": 20, "sled": 19, "income": 12]
+        case "rich":    // two levels done with every star, on Level 3
+            finish(0, stars: 3, sling: 10, sled: 10, income: 10, coins: 2_150, rewards: [980, 1_010, 1_045])
+            finish(1, stars: 3, sling: 9, sled: 10, income: 8, coins: 1_120, rewards: [870, 890, 905])
+            partial(2, 0.4, rides: 5, sling: 3, sled: 2, income: 2, coins: 1_860, rewards: [350, 390, 430])
+            s.gems = 1_250
             s.boosters = ["rocket": 5, "magnet": 3]
-            s.sessions = 30; s.tutorialDone = true
+            s.sessions = 30; s.tutorialDone = true; s.minutesPlayed = 55
             s.ownedSkins.formUnion(["sled.oak", "sled.berry", "sled.crystal", "hat.beanie"])
-        case "late":
-            finish(ids, stars: 3)
-            s.coins = 52_000; s.gems = 3_100
-            s.upgrades = ["sling": 30, "sled": 30, "income": 25]
-            s.sessions = 60; s.tutorialDone = true
+        case "late":    // everything done
+            for i in levels.indices { finish(i, stars: 3, sling: 10, sled: 10, income: 10, coins: 3_400, rewards: [980, 1_010, 1_045]) }
+            s.gems = 3_100
+            s.sessions = 60; s.tutorialDone = true; s.minutesPlayed = 180
             s.ownedSkins = Set(Skin.all.map(\.id))
-        case "max":
-            s = maxedForTesting(s, catalog: catalog)
+        case "max":     // every level open, full gear, plenty of everything, nothing finished
+            for l in levels { var m = MapSave(); m.maxOut(); m.coins = 99_999; s.maps[l.mapID] = m }
+            s.allLevelsOpen = true
+            s.gems = 99_999
+            s.boosters = ["rocket": 99, "magnet": 99]
+            s.sessions = 5; s.tutorialDone = true; s.minutesPlayed = 60
+            s.ownedSkins = Set(Skin.all.map(\.id))
         default:        // "new": first launch
             break
         }
-        return s
-    }
-
-    /// TestFlight tester account: every upgrade maxed, plenty of coins, gems and boosters, every skin,
-    /// and every level open. Progress (stars, bests) is kept, so the levels can still be played for stars.
-    static func maxedForTesting(_ base: SaveData, catalog: LevelCatalog) -> SaveData {
-        var s = base
-        s.allLevelsOpen = true
-        s.coins = max(s.coins, 999_999); s.gems = max(s.gems, 99_999)
-        s.upgrades = Dictionary(uniqueKeysWithValues: UpgradeKind.allCases.map { ($0.rawValue, UpgradeKind.maxLevel) })
-        s.boosters["rocket"] = max(s.boosters["rocket"] ?? 0, 99)
-        s.boosters["magnet"] = max(s.boosters["magnet"] ?? 0, 99)
-        s.ownedSkins.formUnion(Skin.all.map(\.id))
-        s.tutorialDone = true
+        s.ridesEver = s.levels.values.reduce(0) { $0 + $1.runs }
         return s
     }
 }
