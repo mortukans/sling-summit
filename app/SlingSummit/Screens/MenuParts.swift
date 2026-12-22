@@ -55,15 +55,13 @@ extension GameStore {
 // MARK: - Coins counted in rides
 
 extension GameStore {
-    /// How many rides on a map these coins stand for, from the same average the rewards are made of.
-    func rides(for coins: Int, on mapID: String) -> Double { Double(coins) / Double(max(1, self.coins(forRides: 1, on: mapID))) }
-}
-
-enum RideWorth {
-    /// "worth 2 rides on Frozen Harbor", "worth 1 ride …", "worth 1.5 rides …"
-    static func text(_ rides: Double, on mapID: String) -> String {
+    /// "worth 2 rides on Frozen Harbor": the map that gets gift coins, and its own average ride. To the nearest half ride,
+    /// because the coins themselves are rounded to tens.
+    func worth(coins: Int) -> String {
+        let map = coinMap ?? currentMap
+        let rides = (2 * Double(coins) / Double(max(1, self.coins(forRides: 1, on: map)))).rounded() / 2
         let n = rides.formatted(.number.precision(.fractionLength(0...1)))
-        return "worth \(n) \(n == "1" ? "ride" : "rides") on \(MapMenu.name(of: mapID))"
+        return "worth \(n) \(rides == 1 ? "ride" : "rides") on \(MapMenu.name(of: map))"
     }
 }
 

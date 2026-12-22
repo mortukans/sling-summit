@@ -54,7 +54,7 @@ struct ShopView: View {
                         SectionLabel(text: "Boosters")
                         boosterCard("icon.rocket", "Rocket", "+6 m/s once per run", key: "rocket", price: GemPrices.rocket)
                         boosterCard("icon.magnet", "Magnet", "Pulls coins in for one run", key: "magnet", price: GemPrices.magnet)
-                        if mapNeedsCoins { coinBundle }
+                        if store.coinMap != nil { coinBundle }      // every open map fully upgraded: nothing to spend coins on
                         if !store.save.purchasedNoAds {
                             productCard(icon: "icon.ad", title: "No Ads", text: "Removes ads between runs. Bonus videos stay optional.", id: Products.noAds, tag: nil)
                         }
@@ -159,25 +159,21 @@ struct ShopView: View {
         }
     }
 
-    /// With all three upgrades at the top there is nothing left to buy with this map's coins, so none are sold.
-    private var mapNeedsCoins: Bool { Gear.allCases.contains { store.price($0, on: store.currentMap) != nil } }
-
     /// Coins for the map the player is on, counted in its own rides.
     private var coinBundle: some View {
-        let map = store.currentMap
-        let coins = store.coins(forRides: Products.coinBundleRides, on: map)
+        let coins = store.gemBundleCoins
         return GlassPanel(radius: 18) {
             HStack(spacing: 12) {
                 Image("icon.coin").resizable().frame(width: 40, height: 40)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("\(coins.formatted()) coins").font(SSFont.display(20))
-                    Text(RideWorth.text(Products.coinBundleRides, on: map)).font(SSFont.body(12, relativeTo: .caption)).foregroundStyle(SSColor.textSecondary)
+                    Text(store.worth(coins: coins)).font(SSFont.body(12, relativeTo: .caption)).foregroundStyle(SSColor.textSecondary)
                         .lineLimit(2).minimumScaleFactor(0.85)
                 }
                 Spacer(minLength: 0)
                 Button {
                     MenuPost.button()
-                    if store.spendGems(GemPrices.coinBundle) { store.change(map) { $0.coins += coins }; GameEvents.shared.post(.purchase) }
+                    if store.buyGemBundle() { GameEvents.shared.post(.purchase) }
                     else { router.show(.error(ErrorInfo(title: "Not enough gems", message: "You need \(GemPrices.coinBundle) gems.", retryTitle: "Close", actionTitle: "OK"))) }
                 } label: { GemAmount(value: GemPrices.coinBundle, size: 16) }
                     .buttonStyle(GemButtonStyle(style: .violet, size: .small))

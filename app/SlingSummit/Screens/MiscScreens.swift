@@ -22,8 +22,8 @@ struct DailyRewardsView: View {
             VStack(spacing: 10) {
                 Ribbon(text: "DAILY REWARDS", style: .gold, size: 24).padding(.top, -30)
                 Text(available ? "COME BACK EVERY DAY" : "NEXT REWARD TOMORROW").font(SSFont.caption).tracking(1).foregroundStyle(SSColor.textSecondary)
-                if case .coins(let n) = DailyRewards.ladder[idx], available || claimed != nil {
-                    Text("Today's coins are \(RideWorth.text(store.rides(for: n, on: store.currentMap), on: store.currentMap))")
+                if case .coins(let n) = store.dailyLadder[idx], available || claimed != nil {
+                    Text("Today's coins are \(store.worth(coins: n))")
                         .font(SSFont.body(14, relativeTo: .footnote)).multilineTextAlignment(.center)
                 }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
@@ -36,12 +36,12 @@ struct DailyRewardsView: View {
                         .buttonStyle(GemButtonStyle(style: .primary, size: .medium))
                 } else if available {
                     Button { MenuPost.button(); claim(doubled: false) } label: {
-                        HStack(spacing: 8) { Text("CLAIM"); rewardLabel(DailyRewards.ladder[idx]) }.frame(maxWidth: .infinity)
+                        HStack(spacing: 8) { Text("CLAIM"); rewardLabel(store.dailyLadder[idx]) }.frame(maxWidth: .infinity)
                     }
                     .buttonStyle(GemButtonStyle(style: .gold, size: .large))
                     .accessibilityIdentifier("daily.claim")
                     .disabled(watching)
-                    if case .skin = DailyRewards.ladder[idx] {} else {
+                    if case .skin = store.dailyLadder[idx] {} else {
                         // a video can finish loading while the card is open
                         TimelineView(.periodic(from: .now, by: 1)) { _ in
                             if watching || AppParts.videos.isReady(.dailyDouble) { doubleButton }
@@ -94,7 +94,7 @@ struct DailyRewardsView: View {
     }
 
     private func day(_ i: Int, idx: Int, available: Bool) -> some View {
-        let r = DailyRewards.ladder[i]
+        let r = store.dailyLadder[i]
         let done = i < idx || (i == idx && claimed != nil)
         let today = i == idx && available && claimed == nil
         return VStack(spacing: 4) {
@@ -143,8 +143,9 @@ struct ChestOpenView: View {
     @State private var flakes = 0      // golden flakes filled so far; the chest opens after the last one
     var body: some View {
         let level = store.catalog.level(levelId)
-        let items = ChestRewards.contents(forLevel: levelId)
+        let items = store.chest(forLevel: levelId)
         GeometryReader { g in
+            let chest = g.size.height < SSMetrics.compactHeight ? 150 : min(g.size.width * 0.62, 260)
             ZStack {
                 Sunburst().frame(width: g.size.width * 1.5, height: g.size.width * 1.5).position(x: g.size.width / 2, y: g.size.height * 0.4)
                 VStack(spacing: 14) {
@@ -161,7 +162,7 @@ struct ChestOpenView: View {
                     .accessibilityHidden(true)
                     // icon.chest.open is 616 × 560 with the lid in frame
                     Image(open ? "icon.chest.open" : "icon.chest").resizable().scaledToFit()
-                        .frame(width: min(g.size.width * 0.62, 260), height: min(g.size.width * 0.62, 260) * 560 / 616)
+                        .frame(width: chest, height: chest * 560 / 616)
                         .scaleEffect(open ? 1.04 : 0.92)
                         .onTapGesture { fillThenOpen(quick: true) }
                         .accessibilityLabel(open ? "Open chest" : "Chest").accessibilityAddTraits(.isButton)
@@ -180,7 +181,7 @@ struct ChestOpenView: View {
                     }
                     ForEach(Array(items.enumerated()), id: \.offset) { _, r in
                         if case .coins(let n) = r {
-                            Text("Coins \(RideWorth.text(store.rides(for: n, on: store.currentMap), on: store.currentMap))")
+                            Text("Coins \(store.worth(coins: n))")
                                 .font(SSFont.body(15, weight: .black)).foregroundStyle(.white).titleShadow().multilineTextAlignment(.center)
                                 .opacity(open ? 1 : 0)
                         }
@@ -253,24 +254,7 @@ struct SettingsView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 10) {
                         SectionLabel(text: "Game")
-                        GlassPanel(radius: 20) {
-                            VStack(spacing: 0) {
-                                ToggleRow(icon: "icon.sound", title: "Sound", isOn: $store.save.settings.sound)
-                                    .postsToggle(store.save.settings.sound); Hairline()
-                                ToggleRow(icon: "icon.music", title: "Music", isOn: $store.save.settings.music)
-                                    .postsToggle(store.save.settings.music); Hairline()
-                                ToggleRow(icon: "icon.haptic", title: "Haptics", isOn: $store.save.settings.haptics)
-                                    .postsToggle(store.save.settings.haptics); Hairline()
-                                ToggleRow(icon: "icon.sled", title: "Steer assist", subtitle: "Faster steering, coins pulled closer", isOn: $store.save.settings.steerAssist)
-                                    .postsToggle(store.save.settings.steerAssist); Hairline()
-                                ToggleRow(icon: "icon.freebox", title: "Free box messages",
-                                          subtitle: messagesBlocked ? "Allow notifications in iOS Settings to get them" : "One message when your box is ready, never at night",
-                                          isOn: $store.freeBox.messagesOn)
-                                    .postsToggle(store.freeBox.messagesOn)
-                                    .onChange(of: store.freeBox.messagesOn) { _, on in messages(on) }; Hairline()
-                                LinkRow(icon: "icon.globe", title: "Language", value: "English") {}
-                            }.padding(.horizontal, 14).padding(.vertical, 4)
-                        }
+                        gamePanel
                         SectionLabel(text: "Purchases")
                         GlassPanel(radius: 20) {
                             VStack(spacing: 0) {
@@ -316,11 +300,33 @@ struct SettingsView: View {
         .task { messagesBlocked = await Self.blocked() }
         #if TESTER_MAX
         .confirmationDialog("Reset progress?", isPresented: $askReset, titleVisibility: .visible) {
-            Button("Reset everything", role: .destructive) { MenuPost.button(); store.testerReset() }
+            Button("Reset everything", role: .destructive) { MenuPost.button(); store.testerReset(); router.go(.splash) }
         } message: {
-            Text("Levels, stars, coins, gems and upgrades start from zero. This can't be undone.")
+            Text("Levels, stars, coins, gems and upgrades start from zero. Purchases and settings stay. This can't be undone.")
         }
         #endif
+    }
+
+    /// A switch works at once; it is saved by its binding.
+    private var gamePanel: some View {
+        GlassPanel(radius: 20) {
+            VStack(spacing: 0) {
+                ToggleRow(icon: "icon.sound", title: "Sound", isOn: $store.save.settings.sound)
+                    .postsToggle(store.save.settings.sound); Hairline()
+                ToggleRow(icon: "icon.music", title: "Music", isOn: $store.save.settings.music)
+                    .postsToggle(store.save.settings.music); Hairline()
+                ToggleRow(icon: "icon.haptic", title: "Haptics", isOn: $store.save.settings.haptics)
+                    .postsToggle(store.save.settings.haptics); Hairline()
+                ToggleRow(icon: "icon.sled", title: "Steer assist", subtitle: "Faster steering, coins pulled closer", isOn: $store.save.settings.steerAssist)
+                    .postsToggle(store.save.settings.steerAssist); Hairline()
+                ToggleRow(icon: "icon.freebox", title: "Free box messages",
+                          subtitle: messagesBlocked ? "Allow notifications in iOS Settings to get them" : "One message when your box is ready, never at night",
+                          isOn: $store.freeBox.messagesOn)
+                    .postsToggle(store.freeBox.messagesOn)
+                    .onChange(of: store.freeBox.messagesOn) { _, on in messages(on) }; Hairline()
+                LinkRow(icon: "icon.globe", title: "Language", value: "English") {}
+            }.padding(.horizontal, 14).padding(.vertical, 4)
+        }
     }
 
     private static func blocked() async -> Bool {
