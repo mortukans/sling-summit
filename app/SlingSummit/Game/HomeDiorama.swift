@@ -2,7 +2,7 @@
 // Sling Summit — the 3D Base Camp behind the Home screen (Phase 2). The rider idles in the sling
 // on the deck, three friends wait by the lodge, the chimney smokes and the lights sway.
 // Art: Resources/Art3D/basecamp/basecamp.usdz (camera `homeCam`, locators `slingSpot`, `pipSpot`,
-// `chestSpot`, `riderSpot_1…3`, a 4 s ambient loop). The sling tier follows the Sling level.
+// `chestSpot`, `riderSpot_1…3`, a 4 s ambient loop). The free box stands on the pedestal at `chestSpot`.
 // Owner: agent 4; sling, sled and rider: HomeDiorama+Gear.swift, agent 5 (docs/OWNERS.md).
 // If the Base Camp file is missing, a simple set is built from the World 1 kit instead.
 
@@ -22,7 +22,6 @@ final class HomeDiorama: ObservableObject {
     var friendSpots: [Transform] = []
     var sledKey: String
     var riderKey: String?
-    var slingTier = 0
     var baseCamp = false
     var clip = ""
     var busyUntil: Double = 0
@@ -30,14 +29,23 @@ final class HomeDiorama: ObservableObject {
     var time: Double = 0
     var updateSub: Cancellable?
     let bursts = Entity()
-    var coin: Entity?
+    /// The free box: `boxSpot` stands on the pedestal, `boxBody` hops and wiggles in it.
+    enum BoxState { case hidden, waiting, ready }
+    let boxSpot = Entity()
+    let boxBody = Entity()
+    var box: FreeBoxModel?
+    var boxGlow: ModelEntity?
+    var boxState = BoxState.hidden
+    var wiggleStart = -10.0
+    var readySince = 0.0
     var camPos: SIMD3<Float> = [0.9, 3.6, -12.4]
     var camLook: SIMD3<Float> = [0, 0.377, 1.0]
     var ready = false
 
     static let pipScale: Float = 1.25
 
-    init(sledKey: String, riderKey: String? = nil, slingLevel: Int = 1) {
+    /// The sling and the map's sled come with showGear, which Home calls when it appears.
+    init(sledKey: String, riderKey: String? = nil) {
         self.sledKey = sledKey
         self.riderKey = riderKey
         view = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
@@ -55,10 +63,11 @@ final class HomeDiorama: ObservableObject {
         root.addChild(bursts)
         root.addChild(slingHolder)
         root.addChild(rig)
+        boxSpot.position = [1.32, 0.52, -0.95]      // until the Base Camp says better
         baseCamp = buildBaseCamp()
         ready = baseCamp || buildFallback()
+        addBox()
         if ready {
-            setSlingLevel(slingLevel)
             placeRider()
             for (n, l) in [("idle_home", true), ("finish_cheer", false), ("upgrade_cheer", false),
                            ("idle_home_2", false), ("idle_home_3", false), ("idle_home_4", false)] { _ = Art3D.shared.clip(n, loops: l) }
@@ -109,13 +118,8 @@ final class HomeDiorama: ObservableObject {
         if let p = scene.findEntity(named: "pipSpot") { rig.transform = Transform(matrix: p.transformMatrix(relativeTo: nil)) }
         else { rig.position = [0, 0, -0.32] }
         friendSpots = (1...3).compactMap { i in scene.findEntity(named: "riderSpot_\(i)").map { Transform(matrix: $0.transformMatrix(relativeTo: nil)) } }
-        // the empty pedestal at chestSpot gets a slowly spinning coin
-        if let c = scene.findEntity(named: "chestSpot"), let e = a.instance("objects", "obj_coin") {
-            e.position = c.position(relativeTo: nil) + [0, 0.05, 0]
-            e.scale = SIMD3(repeating: 0.55)
-            root.addChild(e)
-            coin = e
-        }
+        // the free box stands on the pedestal
+        if let c = scene.findEntity(named: "chestSpot") { boxSpot.transform = Transform(matrix: c.transformMatrix(relativeTo: nil)) }
         // the 4 s ambient loop (smoke, flames, lanterns, flags, light strands)
         playAll(scene)
         placeFriends()
@@ -183,6 +187,7 @@ final class HomeDiorama: ObservableObject {
         camLook = [0, 1.5, 1.5]
         camera.camera.fieldOfViewInDegrees = 40
         rig.position = [0, 0, -0.32]
+        boxSpot.position = [1.32, 0, -0.95]
         return a.rider(nil) != nil
     }
 
@@ -231,9 +236,72 @@ final class HomeDiorama: ObservableObject {
                 nextIdle = time + Double.random(in: 9...15)
             }
         }
-        if let c = coin { c.orientation = simd_quatf(angle: Float(time * 1.4), axis: [0, 1, 0]) }
+        moveBox()
+        updateGear(dt)
         // a slow breath of the camera so the scene feels alive
         if !UIAccessibility.isReduceMotionEnabled { aimCamera(sway: Float(sin(time * 0.25)) * 0.1) }
+    }
+
+    // MARK: free box
+
+    /// The box on the pedestal: identity rotation in `chestSpot`, scale 0.95, raised by 0.045 m. Hidden until setBox.
+    func addBox() {
+        root.addChild(boxSpot)
+        guard ready, let m = FreeBoxModel() else { return }
+        box = m
+        boxBody.addChild(m.entity)
+        boxBody.scale = SIMD3(repeating: 0.95)
+        boxBody.position = [0, 0.045, 0]
+        boxSpot.addChild(boxBody)
+        boxSpot.isEnabled = false
+        guard let t = Art3D.shared.texture("effects", "fx_glow_gold") else { return }
+        let glow = ModelEntity(mesh: .generatePlane(width: 2.3, height: 2.3), materials: [Art3D.unlit(t, transparent: true, twoSided: true)])
+        let middle = boxSpot.position(relativeTo: nil) + [0, 0.3, 0]
+        glow.look(at: camPos, from: middle + simd_normalize(middle - camPos) * 0.55, relativeTo: nil)
+        glow.isEnabled = false
+        root.addChild(glow)
+        boxGlow = glow
+    }
+
+    var hasBox: Bool { box != nil }
+    /// Top of the bow and foot of the pedestal, for the bubble and the tap area on screen.
+    var boxTop: SIMD3<Float> { boxSpot.position(relativeTo: nil) + [0, 0.045 + FreeBoxModel.height * 0.95, 0] }
+    var boxFoot: SIMD3<Float> { let p = boxSpot.position(relativeTo: nil); return [p.x, 0, p.z] }
+
+    func setBox(_ s: BoxState) {
+        guard s != boxState else { return }
+        boxState = s
+        readySince = time
+        boxSpot.isEnabled = s != .hidden
+        boxGlow?.isEnabled = s == .ready
+    }
+
+    /// Tapped while it is waiting.
+    func wiggleBox() { wiggleStart = time }
+
+    func moveBox() {
+        guard box != nil, boxState != .hidden else { return }
+        let calm = UIAccessibility.isReduceMotionEnabled
+        var up = 0.0
+        if boxState == .ready && !calm {
+            let t = (time - readySince).truncatingRemainder(dividingBy: 4)      // a small hop every 4 s
+            if t < 0.45 { up = 0.13 * sin(.pi * t / 0.45) }
+        }
+        let w = time - wiggleStart
+        let turn = w < 0.6 ? 0.11 * sin(w * 2 * .pi * 5) * (1 - w / 0.6) : 0
+        boxBody.position = [0, 0.045 + Float(up), 0]
+        boxBody.orientation = simd_quatf(angle: Float(turn), axis: [0, 0, 1])
+        if boxState == .ready { boxGlow?.components.set(OpacityComponent(opacity: calm ? 0.6 : 0.6 + 0.15 * Float(sin(time * 2)))) }
+    }
+
+    /// Where a point of the scene is on screen, for a view of this size (the camera's own small sway is left out).
+    func screenPoint(_ p: SIMD3<Float>, in size: CGSize) -> CGPoint {
+        let forward = simd_normalize(camLook - camPos)
+        let right = simd_normalize(simd_cross(forward, [0, 1, 0])), up = simd_cross(right, forward)
+        let d = p - camPos
+        let halfHeight = tan(camera.camera.fieldOfViewInDegrees * .pi / 360) * max(0.1, simd_dot(d, forward))
+        let scale = CGFloat(1 / halfHeight) * size.height / 2
+        return CGPoint(x: size.width / 2 + CGFloat(simd_dot(d, right)) * scale, y: size.height / 2 - CGFloat(simd_dot(d, up)) * scale)
     }
 
     static func find(_ e: Entity, path: [String]) -> Entity? {
