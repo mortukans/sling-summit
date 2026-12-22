@@ -218,6 +218,13 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+      - name: Collect crash reports
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/crashes"
+          find ~/Library/Logs/DiagnosticReports -name 'SlingSummit*' -exec cp {} "$RUNNER_TEMP/crashes/" \; 2>/dev/null || true
+          ls -la "$RUNNER_TEMP/crashes"
+
       - name: Keep logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -226,5 +233,6 @@ jobs:
           path: |
             ${{ runner.temp }}/xcodebuild.log
             ${{ runner.temp }}/xcodebuild-ui.log
+            ${{ runner.temp }}/crashes/
           retention-days: 7
           if-no-files-found: ignore
