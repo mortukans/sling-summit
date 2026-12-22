@@ -174,15 +174,18 @@ final class AdService: NSObject, ObservableObject, VideoSource {
     /// Leaving the results: when the rules allow it, one full-screen ad first, then `then` runs.
     /// Not allowed, or no ad ready: `then` runs straight away (the count is kept, so the next exit tries again).
     /// `goingHome`: false for Retry and Next. On the way to Home a waiting free box holds the ad back.
+    /// While any ad is on, further taps do nothing: only the first tap's action runs, once, when the ad is gone.
     func betweenRuns(_ store: GameStore, goingHome: Bool = true, then: @escaping () -> Void) {
+        Ads.stage.leaveResults(ad: { self.forcedAd(store, goingHome: goingHome) }, then: then)
+    }
+
+    /// Shows the loaded interstitial when it is awaited. nil: no ad now.
+    private func forcedAd(_ store: GameStore, goingHome: Bool) -> (() async -> Void)? {
         guard !AdsConfig.isTesting, state.online, Ads.forcedAdMayShow(store, goingHome: goingHome),
-              let vc = Self.topViewController(), interstitials.isFull, Ads.stage.enter() else { then(); return }
-        guard let ad = interstitials.take() else { Ads.stage.leave(); then(); return }
-        Task {
-            await untilClosed(over: vc) { ad.present(from: vc) }
-            if !failedToShow { Ads.forcedAdShown(store) }
-            Ads.stage.leave()
-            then()
+              let vc = Self.topViewController(), let ad = interstitials.take() else { return nil }
+        return {
+            await self.untilClosed(over: vc) { ad.present(from: vc) }
+            if !self.failedToShow { Ads.forcedAdShown(store) }
         }
     }
 

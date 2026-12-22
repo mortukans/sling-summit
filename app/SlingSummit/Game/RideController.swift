@@ -97,6 +97,13 @@ final class RideController: ObservableObject {
     var lastFrame: RideFrame? = nil
     /// This ride has been paid and saved. finishRide() runs once.
     var paid = false
+    /// ride.json, written while a player's ride runs; `payLeftover` pays it if the app was killed. nil in tests.
+    static var recordFile: RunningRideFile? = AdsConfig.isTesting ? nil : RunningRideFile(
+        url: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("ride.json"))
+    static let recordEvery = 3.0        // seconds
+    var recordAge = 0.0
+    /// The player's ride in this process. It pays itself; the app calls `appWentAway` on it.
+    static weak var running: RideController?
     /// UI tests (screen 10): the posed flip keeps its ring even where the frozen frame is not airborne.
     var ringPinned: Double?
     /// Scene hooks for one-shot effects.
@@ -199,6 +206,8 @@ final class RideController: ObservableObject {
         withAnimation(.easeOut(duration: 0.2)) { pull = 0 }
         phase = .riding
         if case .level(let l) = mode { store.save.lastLevelPlayed = l.id }
+        if bot == nil { Self.running = self }
+        keepRecord()
     }
 
     /// UI tests / previews: launch Perfect and let the bot drive (optionally freezing at a distance).
@@ -253,6 +262,7 @@ final class RideController: ObservableObject {
         store.save.boosters["rocket", default: 0] -= 1
         rocketActive = true
         post(.rocket(on: true))
+        keepRecord()
     }
     /// Not on an empty meter: Pip is stopping and the rocket would be wasted.
     var canRocket: Bool { phase == .riding && !rocketUsedThisRun && rocketsLeft > 0 && (simV2?.glideLeft ?? 1) > 0 }
@@ -295,7 +305,8 @@ final class RideController: ObservableObject {
         postFrame(dt)
         hudTimer += dt
         if hudTimer >= 0.05 { hudTimer = 0; publishHUD() }
-        if sim.state.ended { endOfRun() }
+        recordAge += dt
+        if sim.state.ended { endOfRun() } else if recordAge >= Self.recordEvery { keepRecord() }
     }
 
     /// Once per frame, after the ride steps: sound, trail, speed dial and map extras read it.
@@ -332,7 +343,7 @@ final class RideController: ObservableObject {
 
     /// What happened in one step of the ride. The touchdown comes first, then what it earned (target, flip, refill).
     /// A wipeout posts `wipeout` instead of `landed`.
-    private func report(_ events: [RideEvent]) {
+    func report(_ events: [RideEvent]) {
         guard let v2 = simV2 else { return }
         if wasOnWheel && v2.wheel == nil { wasOnWheel = false; post(.wheel(caught: false)) }
         reportFlip(v2)
@@ -426,6 +437,54 @@ final class RideController: ObservableObject {
     func pause() { guard phase == .riding else { return }; phase = .paused; releaseStick(); post(.paused(true)) }
     func resume() { guard phase == .paused else { return }; acc = 0; phase = .riding; post(.paused(false)) }
 
+    // MARK: - The app goes away in the middle of a ride
+
+    /// Home, a call, the app switcher: pauses like the pause button. If the app is killed now, the next start pays the ride.
+    func appWentAway() {
+        pause()
+        keepRecord()
+    }
+
+    /// This ride, as it is paid if it ends now.
+    private var ridePay: RunningRide {
+        let s = sim.state
+        var level = ""
+        if case .level(let l) = mode { level = l.id }
+        return RunningRide(map: mapID, level: level, device: store.save.wallet.owner, paidBefore: store.save.ridesPaid(on: store.save.wallet.owner),
+                           reward: rewardSoFar, coins: coinPoints, gems: s.gems, flakes: simV2?.flakeBits ?? 0, hits: s.hits, progress: sim.progress, distance: sim.distance, time: s.t)
+    }
+
+    private func keepRecord() {
+        guard launched, !paid, bot == nil else { return }
+        recordAge = 0
+        Self.recordFile?.write(ridePay)
+    }
+
+    /// Once at app start, after AppParts.start: a ride the app was killed in is paid like one left from Pause.
+    static func payLeftover(into store: GameStore) {
+        if let r = running, !r.paid { return }          // only the window was closed: that ride still pays itself
+        guard let file = recordFile else { return }
+        guard let ride = file.unpaid(in: store.save) else { file.delete(); return }
+        var sum = RunSummary()
+        sum.setBest(distance: ride.distance, previous: store.progress(ride.level).bestDistance)
+        if pay(ride, into: store) { file.delete() }
+        let after = store.progress(ride.level)
+        GameEvents.shared.post(.paused(true))           // it ended in a pause: no results, no sound for them
+        GameEvents.shared.post(.rideEnded(RideResult(map: ride.map, reward: ride.reward, coins: ride.coins, progress: ride.progress,
+                                                     distance: ride.distance, time: ride.time, finished: false, firstFinish: false,
+                                                     newBest: sum.newBest, stars: after.stars, flakes: ride.flakes, fellAt: nil,
+                                                     minutesOnMap: store.map(ride.map).minutes, rideNumberOnMap: after.runs)))
+    }
+
+    /// Everything a ride changes in the save, in one write. false: it isn't on the disk, so the record has to stay.
+    private static func pay(_ ride: RunningRide, into store: GameStore, finished: Bool = false, fellAt: Double? = nil, tutorial: Bool = true) -> Bool {
+        store.pay { save in
+            save.endRide(ride, finished: finished, fellAt: fellAt)
+            save.record(levelId: ride.level, distance: ride.distance, finished: finished, flakes: ride.flakes.nonzeroBitCount, hits: ride.hits)
+            if tutorial { save.tutorialDone = true }
+        }
+    }
+
     // MARK: - End of run
 
     func endOfRun() {
@@ -467,44 +526,35 @@ final class RideController: ObservableObject {
     /// The ONE place where a ride ends: pays and saves it, reports it, then opens the right result screen. Runs once per ride.
     func finishRide(showCard: Bool = true) {
         guard !paid else { return }
+        let ride = ridePay
         paid = true
-        let s = sim.state, fell = s.crashed || simV2?.trappedIn != nil, reward = rewardSoFar, flakes = simV2?.flakeBits ?? 0
+        let s = sim.state, fellAt = s.crashed || simV2?.trappedIn != nil ? ride.progress : nil
         let firstFinish = s.finished && !store.map(mapID).finished
-        store.change(mapID) { m in
-            m.endRide(reward: reward, didFinish: s.finished, fellAt: fell ? sim.progress : nil)
-            if flakes.nonzeroBitCount > m.flakes.nonzeroBitCount { m.flakes = flakes }      // the best set of one ride
-        }
-        store.ridesEver += 1
-        store.save.gems += s.gems
+        let before = store.progress(ride.level)
+        let saved = Self.pay(ride, into: store, finished: s.finished, fellAt: fellAt, tutorial: bot == nil)
+        if saved && bot == nil { Self.recordFile?.delete() }     // after the payment, never before
+        let after = store.progress(ride.level)
 
         var sum = RunSummary()
         sum.finished = s.finished
-        sum.distance = sim.distance
+        sum.distance = ride.distance
         sum.length = course.endless ? 0 : course.length
-        if let v = simV2 { sum.setReward(coins: v.s.coins, targetCoins: v.s.targetCoins, progress: sim.progress, incomeLevel: sim.income, eco: store.economy(mapID)) }
+        if let v = simV2 { sum.setReward(coins: v.s.coins, targetCoins: v.s.targetCoins, progress: ride.progress, incomeLevel: sim.income, eco: store.economy(mapID)) }
         sum.flakes = s.flakes
         sum.hits = s.hits
         sum.gems = s.gems
         sum.flips = s.flips
         sum.crashed = s.crashed
-        var rideNumber = 1
-        switch mode {
-        case .level(let l):
-            let before = store.progress(l.id)       // read before record() saves this run
-            sum.starsBefore = before.stars
-            sum.setBest(distance: sim.distance, previous: before.bestDistance)
-            store.save.record(levelId: l.id, distance: sim.distance, finished: s.finished, flakes: s.flakes, hits: s.hits)
-            sum.starsAfter = store.progress(l.id).stars
-            rideNumber = store.progress(l.id).runs
-        }
+        sum.starsBefore = before.stars
+        sum.starsAfter = after.stars
+        sum.setBest(distance: ride.distance, previous: before.bestDistance)
         summary = sum
-        if bot == nil { store.save.tutorialDone = true }
         if rocketActive { rocketActive = false; post(.rocket(on: false)) }
         if magnetThisRun { magnetThisRun = false; post(.magnet(on: false)) }
         // Exactly once per ride, after the save: forced ads and tracking count on it.
-        post(.rideEnded(RideResult(map: mapID, reward: reward, coins: coinPoints, progress: sim.progress, distance: sim.distance, time: s.t,
-                                   finished: s.finished, firstFinish: firstFinish, newBest: sum.newBest, stars: sum.starsAfter, flakes: flakes,
-                                   fellAt: fell ? sim.progress : nil, minutesOnMap: store.map(mapID).minutes, rideNumberOnMap: rideNumber)))
+        post(.rideEnded(RideResult(map: mapID, reward: ride.reward, coins: ride.coins, progress: ride.progress, distance: ride.distance, time: ride.time,
+                                   finished: s.finished, firstFinish: firstFinish, newBest: sum.newBest, stars: after.stars, flakes: ride.flakes,
+                                   fellAt: fellAt, minutesOnMap: store.map(mapID).minutes, rideNumberOnMap: after.runs)))
         if showCard { phase = s.finished ? .levelComplete : .results }
     }
 

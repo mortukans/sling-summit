@@ -1,6 +1,7 @@
 // FreeBoxOpenView.swift
 // Sling Summit — screen 30: the free box opens, one more box for a video, DONE.
-// The coins of the first box are saved before this view appears (GameStore.takeFreeBox).
+// The coins of the first box are saved before this view appears (GameStore.takeFreeBox). `gift.again`: the app was closed
+// here before; the box stands closed and only the extra one is offered. The save decides whether it is still there.
 // Owner: agent 4 (docs/OWNERS.md)
 
 import SwiftUI
@@ -27,7 +28,7 @@ struct FreeBoxOpenView: View {
                 Sunburst().offset(y: -g.size.height * 0.05).ignoresSafeArea()
                 VStack(spacing: 0) {
                     Spacer(minLength: compact ? 4 : 44)
-                    Ribbon(text: "FREE BOX!", size: compact ? 28 : 36)
+                    Ribbon(text: gift.again && !second ? "ONE MORE BOX?" : "FREE BOX!", size: compact ? 28 : gift.again && !second ? 32 : 36)
                     box.frame(height: g.size.height * (compact ? 0.36 : 0.42)).frame(maxWidth: .infinity)
                     amount(compact: compact)
                     Spacer(minLength: 8)
@@ -47,7 +48,7 @@ struct FreeBoxOpenView: View {
         .environment(\.colorScheme, .dark)
         .contentShape(Rectangle())
         .accessibilityAddTraits(.isModal)
-        .task { await reveal(drop: false) }
+        .task { if !gift.again { await reveal(drop: false) } }
         .task {
             // no video loaded: the gold button is hidden, and it comes when one is ready
             while !Task.isCancelled {
@@ -62,7 +63,7 @@ struct FreeBoxOpenView: View {
         if stage.ready {
             FreeBoxStageView(stage: stage).allowsHitTesting(false).accessibilityHidden(true)
         } else {
-            Image("icon.freebox.open").resizable().scaledToFit().accessibilityHidden(true)
+            Image(gift.again && !second ? "icon.freebox" : "icon.freebox.open").resizable().scaledToFit().accessibilityHidden(true)
         }
     }
 
@@ -86,13 +87,14 @@ struct FreeBoxOpenView: View {
     private var note: String {
         guard let map = gift.map else { return "All your mountains are fully upgraded" }
         guard gift.elsewhere else { return "As much as \(FreeBox.rides) rides" }
-        return "For \(Level.of(map: map)?.name ?? "your newest mountain"): this one is fully upgraded"
+        let name = Level.of(map: map)?.name ?? "your newest mountain"
+        return gift.again ? "For \(name)" : "For \(name): this one is fully upgraded"
     }
 
     private func buttons(compact: Bool) -> some View {
         let size: GemButtonStyle.Size = compact ? .medium : .large
         return VStack(spacing: compact ? 12 : 16) {
-            if !second && videoReady && store.freeBox.extraAvailable {
+            if !second && videoReady && store.extraBoxWaiting {
                 Button(action: oneMore) {
                     HStack(spacing: 12) {
                         if !store.save.clubActive {
@@ -152,10 +154,10 @@ struct FreeBoxOpenView: View {
         Task {
             let watched = await AppParts.videos.play(.secondBox)
             busy = false
-            guard watched, store.takeExtraBox(gift) else { return }       // closed early: no coins, the button stays
+            guard watched, store.takeExtraBox() else { return }       // closed early: no coins, the button stays
             withAnimation(.easeOut(duration: 0.2)) { second = true }
             GameEvents.shared.post(.boxSecond(coins: gift.coins))
-            await reveal(drop: true)
+            await reveal(drop: !gift.again)                               // the closed box is standing there already
         }
     }
 }

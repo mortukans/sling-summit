@@ -33,21 +33,23 @@ enum FreeBoxNotifications {
         #endif
         // @Published tells before the change; one step later on the main queue the store has the new value
         following = store.$save.map(\.freeBox).removeDuplicates().dropFirst().receive(on: DispatchQueue.main).sink { _ in
-            MainActor.assumeIsolated { plan() }
+            MainActor.assumeIsolated { wake() }
         }
         UNUserNotificationCenter.current().delegate = delegate
-        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { wake() }
+        for name in [UIApplication.didBecomeActiveNotification, .NSSystemClockDidChange, .NSSystemTimeZoneDidChange] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { wake() }
+            }
         }
         wake()
     }
 
-    /// Launch and every return to the app: a clock set back must not lock the box, and the message follows the box
-    /// (the player may just have allowed messages in the Settings app).
+    /// Launch, every return to the app, a changed clock or box: setting the clock neither locks nor opens the box, and the
+    /// message follows the box (the player may just have allowed messages in the Settings app).
     private static func wake() {
         guard let store else { return }
         var box = store.freeBox
-        FreeBox.repairClock(&box)
+        FreeBox.repairClock(&box, clock: DeviceClock.read())
         if box != store.freeBox { store.freeBox = box }
         plan()
     }
@@ -72,7 +74,13 @@ enum FreeBoxNotifications {
         content.title = String(localized: "Sling Summit")
         content.body = String(localized: "Your free box is ready. Pip is guarding it.")
         content.sound = UNNotificationSound(named: UNNotificationSoundName("notify.caf"))
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, date.timeIntervalSinceNow), repeats: false)
+        // moved out of the quiet hours: 9:00 on the phone's own clock, also after a flight. By day: exactly when it is ready.
+        let trigger: UNNotificationTrigger
+        if let nine = FreeBox.morning(taken: last) {
+            trigger = UNCalendarNotificationTrigger(dateMatching: nine, repeats: false)
+        } else {
+            trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, date.timeIntervalSinceNow), repeats: false)
+        }
         try? await center.add(UNNotificationRequest(identifier: FreeBox.notificationID, content: content, trigger: trigger))
     }
 

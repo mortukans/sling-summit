@@ -55,7 +55,11 @@ struct LevelsView: View {
             .accessibilityIdentifier("map.comingSoon")
     }
 
-    private func play(_ l: Level) { MenuPost.button(.play); router.play(.level(l)) }
+    private func play(_ l: Level) {
+        store.select(level: l.id)
+        MenuPost.button(.play)
+        router.play(.level(l))
+    }
 
     @ViewBuilder private func card(_ row: MapMenu.Row, _ l: Level) -> some View {
         let p = store.progress(l.id)
@@ -64,7 +68,10 @@ struct LevelsView: View {
         ZStack(alignment: .bottomTrailing) {
             Button {
                 MenuPost.button()
-                if unlocked { router.show(.levelCard(l.id)) }
+                if unlocked {
+                    store.select(level: l.id)        // finished or not, this is the map the player is on now
+                    router.show(.levelCard(l.id))
+                }
                 else if let prev = store.catalog.previous(of: l.id) {
                     router.show(.error(ErrorInfo(title: "Level \(row.number) is locked", message: "Finish Level \(row.number - 1) \(prev.name) to open it.", retryTitle: "Close", actionTitle: "OK")))
                 }
@@ -118,7 +125,7 @@ struct LevelsView: View {
                         if !unlocked {
                             Text("Finish level \(row.number - 1) to open").font(SSFont.body(16, weight: .heavy)).foregroundStyle(.white)
                                 .lineLimit(1).minimumScaleFactor(0.7)
-                        } else if p.finished && !current {
+                        } else if p.finished {
                             HStack(spacing: 10) {
                                 StarsView(earned: p.stars, size: 22)
                                 HStack(spacing: 3) {

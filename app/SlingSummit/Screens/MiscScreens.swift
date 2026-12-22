@@ -114,15 +114,18 @@ struct DailyRewardsView: View {
     }
 
     private func day7(idx: Int) -> some View {
-        let owned = store.save.ownedSkins.contains("sled.berry")
+        // the ladder pays gems once the sled is owned, so right after winning the sled the card must keep showing the sled
+        let won = idx == 6 ? claimed : nil
+        let r = won ?? store.dailyLadder[6]
+        let isSled = if case .skin = r { true } else { false }
         return HStack(spacing: 12) {
-            Image("sled.berry").resizable().scaledToFit().frame(width: 76)
+            Image(r.icon).resizable().scaledToFit().frame(width: isSled ? 76 : 44)
             VStack(alignment: .leading, spacing: 1) {
-                Text("DAY 7 · RARE").font(SSFont.body(12, weight: .black)).tracking(0.8).foregroundStyle(SSColor.textSecondary)
-                Text("Berry Tube sled").font(SSFont.display(20))
+                Text(isSled ? "DAY 7 · RARE" : "DAY 7").font(SSFont.body(12, weight: .black)).tracking(0.8).foregroundStyle(SSColor.textSecondary)
+                Text(isSled ? "Berry Tube sled" : r.title).font(SSFont.display(20))
             }
             Spacer()
-            Image(owned ? "icon.check.mint" : "icon.lock").resizable().frame(width: 20, height: 20)
+            Image(won != nil ? "icon.check.mint" : "icon.lock").resizable().frame(width: 20, height: 20)
         }
         .foregroundStyle(.white).padding(12)
         .background(RoundedRectangle(cornerRadius: 18).fill(SSColor.glacier.opacity(0.18)).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(idx == 6 ? SSColor.gold : SSColor.glacier.opacity(0.6), lineWidth: 1.5)))
@@ -200,10 +203,7 @@ struct ChestOpenView: View {
         }
         .onAppear {
             // in the save before the animation starts: nothing is lost if the app closes now
-            if !store.save.chestsOpened.contains(levelId) {
-                store.save.chestsOpened.insert(levelId)
-                for r in items { store.grant(r) }
-            }
+            store.openChest(level: levelId)
             if LaunchConfig.shared.uiTest || UIAccessibility.isReduceMotionEnabled { openNow() }
             else { fillThenOpen(quick: false) }
         }
@@ -300,9 +300,9 @@ struct SettingsView: View {
         .task { messagesBlocked = await Self.blocked() }
         #if TESTER_MAX
         .confirmationDialog("Reset progress?", isPresented: $askReset, titleVisibility: .visible) {
-            Button("Reset everything", role: .destructive) { MenuPost.button(); store.testerReset(); router.go(.splash) }
+            Button("Reset everything", role: .destructive) { MenuPost.button(); store.testerReset(); Tracking.reset(); router.go(.splash) }
         } message: {
-            Text("Levels, stars, coins, gems and upgrades start from zero. Purchases and settings stay. This can't be undone.")
+            Text("Levels, stars, coins, gems, upgrades and the numbers page start from zero. Purchases and settings stay. This can't be undone.")
         }
         #endif
     }

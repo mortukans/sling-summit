@@ -150,7 +150,7 @@ struct ShopView: View {
                 Spacer(minLength: 0)
                 Button {
                     MenuPost.button()
-                    if store.spendGems(price) { store.save.boosters[key, default: 0] += 1; GameEvents.shared.post(.purchase) }
+                    if store.payGems(price, for: { $0.boosters[key, default: 0] += 1 }) { GameEvents.shared.post(.purchase) }
                     else { router.show(.error(ErrorInfo(title: "Not enough gems", message: "You need \(price) gems. Gems come from daily rewards, chests and the shop.", retryTitle: "Close", actionTitle: "OK"))) }
                 } label: { GemAmount(value: price, size: 16) }
                     .buttonStyle(GemButtonStyle(style: .violet, size: .small))
@@ -173,7 +173,7 @@ struct ShopView: View {
                 Spacer(minLength: 0)
                 Button {
                     MenuPost.button()
-                    if store.spendGems(GemPrices.coinBundle) { store.change(map) { $0.coins += coins }; GameEvents.shared.post(.purchase) }
+                    if store.payGems(GemPrices.coinBundle, for: { $0.grant(.coins(coins), coinsTo: map) }) { GameEvents.shared.post(.purchase) }
                     else { router.show(.error(ErrorInfo(title: "Not enough gems", message: "You need \(GemPrices.coinBundle) gems.", retryTitle: "Close", actionTitle: "OK"))) }
                 } label: { GemAmount(value: GemPrices.coinBundle, size: 16) }
                     .buttonStyle(GemButtonStyle(style: .violet, size: .small))

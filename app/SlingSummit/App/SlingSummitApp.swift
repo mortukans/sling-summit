@@ -59,8 +59,6 @@ struct ErrorInfo: Equatable {
 final class Router: ObservableObject {
     @Published var route: Route = .splash
     @Published var overlay: Overlay? = nil
-    /// Chests waiting to open after a level-complete card closes.
-    @Published var pendingChest: String? = nil
     var hideStatusBar: Bool { if case .ride = route { true } else { false } }
 
     func go(_ r: Route) {
@@ -99,8 +97,10 @@ struct RootView: View {
             // a tap on the free box message; a paused ride is paid by RideView when it closes
             FreeBoxNotifications.onOpen = { if router.route != .splash { router.go(.home) } }
             store.startSession()
+            RideController.payLeftover(into: store)        // a ride the app was closed in
             ScreenJump.apply(store: store, router: router)
         }
+        .onChange(of: scenePhase) { _, p in if p != .active { RideController.running?.appWentAway() } }
         .task { if store.save.tutorialDone { await AdService.shared.prepare() } }
         .onChange(of: store.save.tutorialDone) { _, done in if done { Task { await AdService.shared.prepare() } } }
     }
@@ -108,7 +108,7 @@ struct RootView: View {
     @ViewBuilder private var content: some View {
         switch router.route {
         case .splash: SplashView()
-        case .home: HomeView()
+        case .home: HomeView().opensWaitingChest()
         case .levels: LevelsView()
         case .loading(let m): LoadingView(mode: m)
         case .ride(let m): RideView(mode: m).id(rideKey(m))

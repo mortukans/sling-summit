@@ -10,7 +10,7 @@ import UIKit
 // MARK: - Purchases (StoreKit 2)
 
 /// Every transaction goes through `settle`: grant, write the save, remember the transaction, and only then finish it.
-/// If the app closes in between, the App Store delivers the transaction again at the next launch.
+/// If the app closes in between, or the save can't be written, the App Store delivers the transaction again.
 @MainActor
 final class PurchaseService: ObservableObject {
     static let shared = PurchaseService()
@@ -33,8 +33,11 @@ final class PurchaseService: ObservableObject {
                 await self?.refreshEntitlements()
             }
         }
-        Task { await load() }
-        Task { await refreshEntitlements() }
+        Task {
+            await refreshEntitlements()
+            await load()
+            await refreshEntitlements()                              // with the products known, Apple signs a fresh date
+        }
         // a subscription that ends sends no message: look again whenever the player comes back
         NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in await self?.refreshEntitlements() }
@@ -54,9 +57,32 @@ final class PurchaseService: ObservableObject {
         let outcome = ledger.grant(PurchaseRecord(id: t.id, originalID: t.originalID, productID: t.productID,
                                                   quantity: t.purchasedQuantity, revoked: t.revocationDate != nil), to: &save)
         guard outcome != .unknownProduct else { return }
-        if save != store.save { store.save = save }                  // on disk before the next line
-        if outcome == .granted { PurchaseLedgerFile.save(ledger) }
+        if save != store.save { store.save = save }
+        // Not on the disk: neither the ledger file nor the App Store may believe it. The items stay in memory, and the App Store
+        // sends the transaction again; its receipt in the save keeps it from counting twice.
+        guard store.saveNow() else { return }
+        if outcome != .nothingToGrant { PurchaseLedgerFile.save(ledger) }
         await t.finish()
+    }
+
+    /// The Club's paid time and the latest moment Apple signed: the only clock the weekly gems trust.
+    private func clubHistory() async -> (periods: [DateInterval], signed: Date?) {
+        var periods: [DateInterval] = [], signed: [Date] = []
+        for await r in StoreKit.Transaction.all {
+            guard case .verified(let t) = r, Products.club.contains(t.productID) else { continue }
+            signed.append(t.signedDate)
+            guard t.revocationDate == nil, let end = t.expirationDate, end > t.purchaseDate else { continue }
+            periods.append(DateInterval(start: t.purchaseDate, end: end))
+        }
+        // both plans are in one group, so one product answers for the Club
+        if !periods.isEmpty, let club = products[Products.clubYearly] ?? products[Products.clubMonthly],
+           let states = try? await club.subscription?.status {
+            for s in states {
+                if case .verified(let info) = s.renewalInfo { signed.append(info.signedDate) }
+                if case .verified(let t) = s.transaction { signed.append(t.signedDate) }
+            }
+        }
+        return (periods, signed.max())
     }
 
     func refreshEntitlements() async {
@@ -69,22 +95,15 @@ final class PurchaseService: ObservableObject {
             if case .verified(let t) = r { await settle(t) }
         }
         if let c = newClub, c.until > .now { owned.insert(c.id) }
-        var periods: [DateInterval] = []
-        if !owned.isDisjoint(with: Products.club) {
-            for await r in StoreKit.Transaction.all {
-                guard case .verified(let t) = r, Products.club.contains(t.productID), t.revocationDate == nil,
-                      let end = t.expirationDate, end > t.purchaseDate else { continue }
-                periods.append(DateInterval(start: t.purchaseDate, end: end))
-            }
-        }
+        let club = await clubHistory()
         entitlements = owned
         guard let store else { return }
         ledger = ledger.merged(with: PurchaseLedgerFile.load())      // iCloud may have arrived since the launch
         let before = ledger
         var save = store.save
-        ledger.sync(owned: owned, clubPeriods: periods, to: &save)
+        ledger.sync(owned: owned, clubPeriods: club.periods, trustedNow: club.signed, to: &save)
         if save != store.save { store.save = save }
-        if ledger != before { PurchaseLedgerFile.save(ledger) }
+        if ledger != before, store.saveNow() { PurchaseLedgerFile.save(ledger) }
     }
 
     enum Outcome { case success, cancelled, pending, failed(String) }
