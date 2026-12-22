@@ -34,6 +34,11 @@ enum TrackV2 {
     static let flipLandDeg = 50.0                    // further off than this on touchdown = wipeout
     static let flipCoins = 5                         // coins per landed flip (× coin value)
     static let flipFullDrag = 110.0                  // pt of vertical drag for full spin rate
+    // Map mechanics (build 12 MapMechanics.swift): the Great Wheel and the oncoming trains
+    static let wheelSteer = 0.5                      // steering on the wheel = half the ground rate
+    static let wheelIdleSpin = 0.32                  // rad/s before Pip is caught (model only)
+    static let wheelGreen = (45.0 * Double.pi / 180)...(60.0 * Double.pi / 180)   // "Let go!" hint turns green
+    static let trainWarnSeconds = 1.5                // horn, headlight and banner this long before a train meets Pip
 }
 
 // MARK: - Course file
@@ -65,6 +70,9 @@ struct CourseV2Data: Decodable {
         let x0: Double?, x1: Double?
         let exitSpeed: Double?, angle: Double?, lipHeight: Double?, rampLength: Double?, width: Double?
         let style: String?
+        // wheel: hub (course distance, height), radius, start angle, spin w0 → w1 over `ramp` s, release angles
+        let cd: Double?, cy: Double?, R: Double?, a0: Double?, w0: Double?, w1: Double?, ramp: Double?
+        let aMin: Double?, aBot: Double?, aMax: Double?
     }
     struct Zone: Decodable { let id: String, name: String, teaches: String?, d0: Double, d1: Double }
     struct LevelStretch: Decodable { let id: String, name: String, finish: Double, targetTier: Int }
@@ -91,6 +99,9 @@ final class CourseV2 {
     private let od: [Double]
     var platforms: [CourseV2Data.Platform] { data.platforms }
     private var c: CourseV2Data.Centreline { data.centreline }
+    /// Great Wheels (Timber) and the oncoming trains' meeting points (Express, marks meetA / meetB).
+    let wheels: [GreatWheel]
+    let trainMeets: (a: Double, b: Double)?
 
     init(data: CourseV2Data) {
         self.data = data
@@ -98,6 +109,8 @@ final class CourseV2 {
         length = data.length
         objects = data.objects.enumerated().sorted { a, b in a.element.d != b.element.d ? a.element.d < b.element.d : a.offset < b.offset }.map(\.element)
         od = objects.map(\.d)
+        wheels = objects.compactMap(GreatWheel.init)
+        if let a = data.marks["meetA"], let b = data.marks["meetB"] { trainMeets = (a, b) } else { trainMeets = nil }
     }
 
     /// Where this course's art lives under Art3D (`<dir>/map/<chunkPrefix>NN.usdz`, `<dir>/assets`, `<dir>/objects`).
@@ -106,17 +119,23 @@ final class CourseV2 {
     /// Sky texture of its own (`<dir>/tex_<dir>_sky.png`), if the map ships one.
     var customSky: String? = nil
 
-    /// The bundled formatVersion 2 maps: level id → (art folder, JSON name, chunk prefix, world, index, blurb).
-    struct MapInfo { let levelId: String; let dir: String; let json: String; let chunkPrefix: String; let world: Int; let index: Int; let teaches: String; let sky: String? }
+    /// The bundled formatVersion 2 maps in play order: level id → (art folder, JSON name, chunk prefix, world, index, blurb,
+    /// par time in s; nil = length / 17.5 m/s).
+    struct MapInfo {
+        let levelId: String; let dir: String; let json: String; let chunkPrefix: String; let world: Int; let index: Int; let teaches: String; let sky: String?
+        var par: Int? = nil
+    }
     static let maps: [MapInfo] = [
         .init(levelId: "1-11", dir: "summit", json: "frostfield_summit", chunkPrefix: "frostfield_summit_chunk_", world: 1, index: 11,
               teaches: "The whole mountain: jumps, ice pillars, rooftops, a halfpipe and the big ski jump.", sky: nil),
         .init(levelId: "1-12", dir: "harbor", json: "harbor", chunkPrefix: "harbor_chunk_", world: 1, index: 12,
               teaches: "Town stairs, container hops, a crane launch, an icebreaker and the lighthouse leap.", sky: nil),
         .init(levelId: "2-11", dir: "timber", json: "timber", chunkPrefix: "timber_chunk_", world: 2, index: 11,
-              teaches: "The log flume, sawmill roofs, log piles, the broken trestle and the waterwheel drop.", sky: nil),
+              teaches: "The log flume, the sawmill roofs, the broken trestle and the Great Wheel: hold on, let go in the green!", sky: nil, par: 96),
         .init(levelId: "3-11", dir: "aurora", json: "aurora", chunkPrefix: "aurora_chunk_", world: 3, index: 11,
-              teaches: "A crystal cave, spire hops, an ice bridge, the observatory and the telescope launch. Fly through the aurora rings!", sky: "tex_aurora_sky"),
+              teaches: "A crystal cave, spire hops, an ice bridge, the observatory and the telescope launch. Fly through the aurora rings!", sky: "tex_aurora_sky", par: 70),
+        .init(levelId: "4-11", dir: "express", json: "express", chunkPrefix: "express_chunk_", world: 4, index: 11,
+              teaches: "Dodge the oncoming trains in the tunnel, then the falling viaduct, the ice flume, the snow shed and the station leap.", sky: nil, par: 90),
     ]
 
     private static var cache: [String: CourseV2] = [:]
@@ -255,6 +274,12 @@ final class RideSimV2 {
     private(set) var events: [V2Event] = []
     var recordEvents = false
     private var pending: [RideEvent] = []
+    /// Riding the Great Wheel (Timber). The player lets go by lifting the finger (`wheelLetGo`); the bot at `aBot`.
+    private(set) var wheel: WheelRide? = nil
+    var wheelLetGo = false
+    /// Oncoming trains in Express's first tunnel; `speedAvg` times their start.
+    private(set) var trains: [OncomingTrain]
+    private var speedAvg: Double
 
     init(course: CourseV2, sling: Int, sled: Int, income: Int = 1, power: Double, finish: Double? = nil) {
         c = course
@@ -263,6 +288,13 @@ final class RideSimV2 {
         s.v = Launch.speed(slingLevel: sling, power: power)
         s.maxSpeed = s.v
         s.y = course.baseY(0)
+        trains = course.trainMeets.map { OncomingTrain.pair(meetA: $0.a, meetB: $0.b) } ?? []
+        speedAvg = s.v
+    }
+
+    /// The train to warn about (index into `trains`): its front meets Pip within `trainWarnSeconds`.
+    var trainWarningIndex: Int? {
+        trains.firstIndex { t in t.secondsToMeet(d: s.d, v: s.v).map { $0 <= TrackV2.trainWarnSeconds } ?? false }
     }
 
     private static let mu: [String: Double] = ["snow": Physics.Friction.snow, "ice": Physics.Friction.ice, "deep": Physics.Friction.deep]
@@ -324,6 +356,7 @@ final class RideSimV2 {
     func step() -> [RideEvent] {
         pending = []
         guard !s.ended else { return [] }
+        if wheel != nil { wheelStep(); return pending }
         let dt = Physics.fixedStep, g = Physics.gravity
         let d0 = s.d
         if s.air {
@@ -394,7 +427,52 @@ final class RideSimV2 {
         }
         if s.t > 600 { s.ended = true }
         s.wobble = max(0, s.wobble - dt)
+        mechanics()
         return pending
+    }
+
+    // MARK: map mechanics (after the base step, as the reference: catch the wheel, run the trains)
+
+    private func mechanics() {
+        if s.air && !s.ended, let w = c.wheels.first(where: { !taken.contains($0.id) && WheelRide.catches($0, d: s.d, y: s.y) }) {
+            taken.insert(w.id)
+            wheel = WheelRide(w); wheelLetGo = false
+            s.trickArmed = false; s.trickDone = false; s.flip = 0; s.flipRate = 0
+            ev("wheel", id: w.id)
+        }
+        if !s.ended {
+            for i in trains.indices {
+                var x = s.x
+                let hit = trains[i].step(dt: Physics.fixedStep, d: s.d, x: &x, smoothedSpeed: speedAvg)
+                s.x = x
+                guard hit else { continue }
+                s.v *= Obstacles.speedKeptOnHit; s.hits += 1; s.wobble = Obstacles.wobble
+                ev("hit", id: "train\(i + 1)")
+                pending.append(.hit(.rock))
+            }
+        }
+        speedAvg += (s.v - speedAvg) * 0.04
+    }
+
+    /// On the wheel Pip goes round with the paddle (steering at half rate, pickups as usual) until he lets go
+    /// (not before `aMin`) or the wheel throws him at `aMax`; the flight after that is a normal jump.
+    private func wheelStep() {
+        guard var w = wheel else { return }
+        let d0 = s.d
+        steer(Steering.rate * TrackV2.wheelSteer)
+        w.advance(dt: Physics.fixedStep)
+        s.d = w.d; s.y = w.y; s.v = w.speed
+        s.vd = w.speed * sin(w.a); s.vy = w.speed * cos(w.a)      // flight direction, for the rider's pose
+        s.t += Physics.fixedStep
+        objects(d0)
+        rings(d0)
+        let wants = followLine ? w.a >= w.w.aBot : wheelLetGo
+        if w.releases(wantsRelease: wants) {
+            wheel = nil
+            takeoff(vd: s.vd, vy: s.vy, d: s.d, y: s.y, kicker: w.w.id)
+        } else {
+            wheel = w
+        }
     }
 
     // MARK: air
@@ -575,6 +653,87 @@ final class RideSimV2 {
     }
 }
 
+// MARK: - Map mechanics (the designer's MapMechanics.swift, in Double like the rest of the sim)
+
+/// Timber Mill Run's Great Wheel (object type `wheel`). Angles are radians from the hub's level on the uphill
+/// side, growing as the wheel lifts Pip: his position is (cd − R cos a, cy + R sin a).
+struct GreatWheel {
+    let id: String, d: Double, x: Double, y: Double     // catch point
+    let cd: Double, cy: Double, R: Double               // hub (course distance, height) and radius
+    let a0: Double, w0: Double, w1: Double, ramp: Double
+    let aMin: Double, aBot: Double, aMax: Double         // earliest release, perfect (the bot's), automatic
+
+    init?(_ o: CourseV2Data.Object) {
+        guard o.type == "wheel", let cd = o.cd, let cy = o.cy, let R = o.R, let a0 = o.a0, let w0 = o.w0, let w1 = o.w1,
+              let ramp = o.ramp, let aMin = o.aMin, let aBot = o.aBot, let aMax = o.aMax else { return nil }
+        id = o.id; d = o.d; x = o.x; y = o.y
+        self.cd = cd; self.cy = cy; self.R = R; self.a0 = a0; self.w0 = w0; self.w1 = w1; self.ramp = ramp
+        self.aMin = aMin; self.aBot = aBot; self.aMax = aMax
+    }
+}
+
+struct WheelRide {
+    let w: GreatWheel
+    private(set) var a: Double, t = 0.0, omega: Double
+    init(_ w: GreatWheel) { self.w = w; a = w.a0; omega = w.w0 }
+
+    /// Pip is in the air within 3 m past the catch point and 7 m of its height (once per run).
+    static func catches(_ w: GreatWheel, d: Double, y: Double) -> Bool { d >= w.d && d < w.d + 3 && abs(y - w.y) < 7 }
+
+    /// The wheel speeds up from w0 to w1 over `ramp` seconds (smoothstep).
+    mutating func advance(dt: Double) {
+        t += dt
+        let k = min(1, max(0, t / w.ramp)), s = k * k * (3 - 2 * k)
+        omega = w.w0 + (w.w1 - w.w0) * s
+        a += omega * dt
+    }
+    var d: Double { w.cd - w.R * cos(a) }
+    var y: Double { w.cy + w.R * sin(a) }
+    var speed: Double { omega * w.R }
+    func releases(wantsRelease: Bool) -> Bool { (wantsRelease && a >= w.aMin) || a >= w.aMax }
+}
+
+/// Runaway Express: two trains come up the first tunnel, first on the left track, then on the right.
+/// Touching one counts as a hit and pushes Pip clear.
+struct OncomingTrain {
+    let x: Double, meet: Double, length: Double, trigger: Double
+    private(set) var front: Double? = nil
+    private(set) var done = false, didHit = false
+    static let speed = 27.0, halfWidth = 1.65
+
+    init(x: Double, meet: Double, length: Double, trigger: Double) { self.x = x; self.meet = meet; self.length = length; self.trigger = trigger }
+
+    static func pair(meetA: Double, meetB: Double) -> [OncomingTrain] {
+        [.init(x: -2.2, meet: meetA, length: 78, trigger: meetA - 104),
+         .init(x: 2.2, meet: meetB, length: 62, trigger: meetB - 90)]
+    }
+
+    /// One step. When Pip passes `trigger` the train starts where it meets him at `meet` if he keeps his average speed.
+    /// Returns true in the step Pip is hit. After it has passed him it keeps rolling (for the renderer only).
+    mutating func step(dt: Double, d: Double, x px: inout Double, smoothedSpeed: Double) -> Bool {
+        guard let f = front else {
+            if d > trigger { front = meet + Self.speed * (meet - d) / max(10, smoothedSpeed + 1.2) }
+            return false
+        }
+        let now = f - Self.speed * dt
+        front = now
+        if done { return false }
+        if now + length < d { done = true; return false }
+        let sledHalf = Physics.sledHalfWidth
+        guard d >= now - 0.3, d <= now + length, abs(px - x) < Self.halfWidth + sledHalf else { return false }
+        px = x - (x < 0 ? -1 : 1) * (Self.halfWidth + sledHalf + 0.25)
+        if didHit { return false }
+        didHit = true
+        return true
+    }
+
+    /// Seconds until the front reaches Pip (nil before the train starts and once the front is past him).
+    func secondsToMeet(d: Double, v: Double) -> Double? {
+        guard let f = front, !done, f > d else { return nil }
+        return (f - d) / (Self.speed + max(0, v))
+    }
+}
+
 enum LandingKind: Equatable { case clean, ok, hard }
 
 // MARK: - Common engine interface (v1 RideSim and v2 RideSimV2)
@@ -633,7 +792,7 @@ extension Level {
     static let flakesPerLevel = 4
 
     /// The bundled formatVersion 2 maps as level cards (the ride loads `CourseV2.forLevel`).
-    /// Numbered 1…4 in play order (the ids keep their original names so saves carry over).
+    /// Numbered 1…n in play order (the ids keep their original names so saves carry over).
     static let v2Levels: [Level] = CourseV2.maps.enumerated().compactMap { i, m in
         guard let c = CourseV2.forLevel(m.levelId) else { return nil }
         let theme = WorldTheme.of(world: m.world)
@@ -644,7 +803,7 @@ extension Level {
                      intendedSolution: "", hints: ["Steer onto the blue kickers: they always land you safely.",
                                                    "On long jumps, drag up for a front flip or down for a backflip. Let go before you land.",
                                                    "Land in the middle of the targets for 20 coins."],
-                     parSeconds: Int((c.length / 17.5).rounded()))
+                     parSeconds: m.par ?? Int((c.length / 17.5).rounded()))
     }
     static var summit: Level? { v2Levels.first { $0.id == TrackV2.summitId } }
 }

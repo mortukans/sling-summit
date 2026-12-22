@@ -11,7 +11,7 @@ final class LevelCatalog {
     let levels: [Level]
     private let byId: [String: Level]
 
-    /// The four big mountains, in play order: Level 1 Frostfield Summit … Level 4 Crystal Observatory.
+    /// The big mountains in play order (`CourseV2.maps`): Level 1 Frostfield Summit … Level 5 Runaway Express.
     init() {
         levels = Level.v2Levels
         byId = Dictionary(uniqueKeysWithValues: levels.map { ($0.id, $0) })
@@ -36,14 +36,16 @@ final class GameStore: ObservableObject {
 
     init(inMemory: Bool = false, seed: SaveData? = nil) {
         self.inMemory = inMemory
+        var migrated = false
         if let seed { save = seed }
-        else if !inMemory, let local = Self.readLocal() { save = local }
-        else if !inMemory, let cloud = Self.readCloud() { save = cloud }
-        else { save = SaveData() }
+        else if !inMemory, var local = Self.readLocal() { migrated = local.migrate(catalog: LevelCatalog.shared); save = local }
+        else if !inMemory, var cloud = Self.readCloud() { migrated = cloud.migrate(catalog: LevelCatalog.shared); save = cloud }
+        else { var fresh = SaveData(); fresh.migrate(catalog: LevelCatalog.shared); save = fresh }
         #if TESTER_MAX
         // TestFlight tester build: open everything (see SeedSaves.maxedForTesting)
         if seed == nil { save = SeedSaves.maxedForTesting(save, catalog: catalog) }
         #endif
+        if migrated { persist() }
         if !inMemory {
             NSUbiquitousKeyValueStore.default.synchronize()
             NotificationCenter.default.addObserver(forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: nil, queue: .main) { [weak self] _ in
@@ -77,7 +79,8 @@ final class GameStore: ObservableObject {
     }
     /// Another device saved: keep whichever save has more progress.
     private func mergeCloud() {
-        guard let cloud = Self.readCloud() else { return }
+        guard var cloud = Self.readCloud() else { return }
+        cloud.migrate(catalog: catalog)
         if cloud.totalStars > save.totalStars || (cloud.totalStars == save.totalStars && cloud.coins + cloud.gems * 20 > save.coins + save.gems * 20) {
             save = cloud
         }

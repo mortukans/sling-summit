@@ -122,6 +122,25 @@ struct SaveData: Codable, Equatable {
     var settings = Settings()
     /// TestFlight tester account: every level open (optional so older saves still decode).
     var allLevelsOpen: Bool? = nil
+    /// Build 12 rebuilt Timber Mill Run and Crystal Observatory: their best distances were reset once.
+    var rebuiltMapsReset: Bool? = nil
+
+    /// Level ids whose course changed length in build 12.
+    static let rebuiltMaps = ["2-11", "3-11"]
+
+    /// One-time save upgrades. Stars and unlocks stay; a rebuilt map's best distance starts over
+    /// (a finished one shows the new course as done). Returns true if anything changed.
+    @discardableResult
+    mutating func migrate(catalog: LevelCatalog) -> Bool {
+        guard rebuiltMapsReset != true else { return false }
+        for id in Self.rebuiltMaps {
+            guard var p = levels[id] else { continue }
+            p.bestDistance = p.finished ? (catalog.level(id)?.length ?? 0) : 0
+            levels[id] = p
+        }
+        rebuiltMapsReset = true
+        return true
+    }
 
     struct LevelProgress: Codable, Equatable {
         var bestDistance: Double = 0

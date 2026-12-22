@@ -21,10 +21,15 @@ final class GameRulesTests: XCTestCase {
         XCTAssertEqual(Launch.speed(slingLevel: 11, power: 0.5), 8.0 * 2.0 * 0.5, accuracy: 1e-9)
     }
 
-    func testFourLevelsInOrder() {
+    func testFiveLevelsInOrder() {
         let cat = LevelCatalog.shared
-        XCTAssertEqual(cat.levels.map(\.id), ["1-11", "1-12", "2-11", "3-11"])
-        XCTAssertEqual(cat.levels.map(\.index), [1, 2, 3, 4])
+        XCTAssertEqual(cat.levels.map(\.id), ["1-11", "1-12", "2-11", "3-11", "4-11"])
+        XCTAssertEqual(cat.levels.map(\.index), [1, 2, 3, 4, 5])
+        XCTAssertEqual(cat.level("4-11")?.name, "Runaway Express")
+        XCTAssertEqual(cat.next(of: "3-11")?.id, "4-11")
+        XCTAssertNil(cat.next(of: "4-11"))
+        // par times from the designer's table (tier 5 ride); the others keep length / 17.5 m/s
+        XCTAssertEqual(cat.levels.map(\.parSeconds), [70, 65, 96, 70, 90])
     }
 
     // MARK: flips

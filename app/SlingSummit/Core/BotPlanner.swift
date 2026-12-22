@@ -64,7 +64,8 @@ final class BotDriver {
     init(wantFlakes: Bool = true) { planner = BotPlanner(wantFlakes: wantFlakes) }
 
     /// Call once before every `sim.step()`.
-    /// Steers either engine: v2 courses follow their racing line (validate.py).
+    /// Steers either engine: v2 courses follow their racing line (validate.py), which keeps clear of the oncoming
+    /// trains; with `followLine` RideSimV2 also lets go of the Great Wheel at its perfect angle (`aBot`).
     func drive(_ e: RideEngine) {
         if let v1 = e as? RideSim { prepare(v1) } else if let v2 = e as? RideSimV2 { v2.followLine = true }
     }

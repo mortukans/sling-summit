@@ -82,6 +82,7 @@ private struct RideScreen: View {
                 }
                 if c.phase == .riding, tutorial == .steer { SteerTutorial().allowsHitTesting(false) }
                 if c.phase == .riding, c.flipHint { FlipHint().allowsHitTesting(false).transition(.opacity) }
+                RideMechanicsOverlay(c: c)
                 if c.stickVisible && c.phase == .riding { stick }
                 if let b = c.banner, c.phase == .riding || c.phase == .paused { BannerView(banner: b).allowsHitTesting(false) }
                 phaseCards(g)
