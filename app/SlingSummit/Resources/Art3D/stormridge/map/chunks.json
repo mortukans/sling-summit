@@ -1,0 +1,179 @@
+{
+ "chunks": [
+  {
+   "file": "map/stormridge_chunk_00.usdz",
+   "d0": 0.0,
+   "d1": 100.0,
+   "triangles": 21312
+  },
+  {
+   "file": "map/stormridge_chunk_01.usdz",
+   "d0": 100.0,
+   "d1": 200.0,
+   "triangles": 15665
+  },
+  {
+   "file": "map/stormridge_chunk_02.usdz",
+   "d0": 200.0,
+   "d1": 300.0,
+   "triangles": 15367
+  },
+  {
+   "file": "map/stormridge_chunk_03.usdz",
+   "d0": 300.0,
+   "d1": 400.0,
+   "triangles": 23055
+  },
+  {
+   "file": "map/stormridge_chunk_04.usdz",
+   "d0": 400.0,
+   "d1": 500.0,
+   "triangles": 18991
+  },
+  {
+   "file": "map/stormridge_chunk_05.usdz",
+   "d0": 500.0,
+   "d1": 600.0,
+   "triangles": 16376
+  },
+  {
+   "file": "map/stormridge_chunk_06.usdz",
+   "d0": 600.0,
+   "d1": 700.0,
+   "triangles": 16844
+  },
+  {
+   "file": "map/stormridge_chunk_07.usdz",
+   "d0": 700.0,
+   "d1": 800.0,
+   "triangles": 12999
+  },
+  {
+   "file": "map/stormridge_chunk_08.usdz",
+   "d0": 800.0,
+   "d1": 900.0,
+   "triangles": 14493
+  },
+  {
+   "file": "map/stormridge_chunk_09.usdz",
+   "d0": 900.0,
+   "d1": 1000.0,
+   "triangles": 14070
+  },
+  {
+   "file": "map/stormridge_chunk_10.usdz",
+   "d0": 1000.0,
+   "d1": 1100.0,
+   "triangles": 14945
+  },
+  {
+   "file": "map/stormridge_chunk_11.usdz",
+   "d0": 1100.0,
+   "d1": 1200.0,
+   "triangles": 13740
+  },
+  {
+   "file": "map/stormridge_chunk_12.usdz",
+   "d0": 1200.0,
+   "d1": 1300.0,
+   "triangles": 10119
+  },
+  {
+   "file": "map/stormridge_chunk_13.usdz",
+   "d0": 1300.0,
+   "d1": 1400.0,
+   "triangles": 9822
+  },
+  {
+   "file": "map/stormridge_chunk_14.usdz",
+   "d0": 1400.0,
+   "d1": 1500.0,
+   "triangles": 11990
+  },
+  {
+   "file": "map/stormridge_chunk_15.usdz",
+   "d0": 1500.0,
+   "d1": 1600.0,
+   "triangles": 12542
+  },
+  {
+   "file": "map/stormridge_chunk_16.usdz",
+   "d0": 1600.0,
+   "d1": 1700.0,
+   "triangles": 14020
+  },
+  {
+   "file": "map/stormridge_chunk_17.usdz",
+   "d0": 1700.0,
+   "d1": 1800.0,
+   "triangles": 17401
+  },
+  {
+   "file": "map/stormridge_chunk_18.usdz",
+   "d0": 1800.0,
+   "d1": 1900.0,
+   "triangles": 14551
+  },
+  {
+   "file": "map/stormridge_chunk_19.usdz",
+   "d0": 1900.0,
+   "d1": 2000.0,
+   "triangles": 12461
+  },
+  {
+   "file": "map/stormridge_chunk_20.usdz",
+   "d0": 2000.0,
+   "d1": 2100.0,
+   "triangles": 14485
+  },
+  {
+   "file": "map/stormridge_chunk_21.usdz",
+   "d0": 2100.0,
+   "d1": 2200.0,
+   "triangles": 15860
+  },
+  {
+   "file": "map/stormridge_chunk_22.usdz",
+   "d0": 2200.0,
+   "d1": 2300.0,
+   "triangles": 11660
+  },
+  {
+   "file": "map/stormridge_chunk_23.usdz",
+   "d0": 2300.0,
+   "d1": 2400.0,
+   "triangles": 14020
+  },
+  {
+   "file": "map/stormridge_chunk_24.usdz",
+   "d0": 2400.0,
+   "d1": 2500.0,
+   "triangles": 13254
+  },
+  {
+   "file": "map/stormridge_chunk_25.usdz",
+   "d0": 2500.0,
+   "d1": 2600.0,
+   "triangles": 14387
+  },
+  {
+   "file": "map/stormridge_chunk_26.usdz",
+   "d0": 2600.0,
+   "d1": 2700.0,
+   "triangles": 14105
+  },
+  {
+   "file": "map/stormridge_chunk_27.usdz",
+   "d0": 2700.0,
+   "d1": 2800.0,
+   "triangles": 13835
+  },
+  {
+   "file": "map/stormridge_chunk_28.usdz",
+   "d0": 2800.0,
+   "d1": 2862.25,
+   "triangles": 10984
+  }
+ ],
+ "coordinates": "world metres, Y up, downhill -Z; place every chunk at the origin"
+}

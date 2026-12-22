@@ -1,0 +1,350 @@
+{
+ "note": "sun and ambient: 1 = the normal daylight values of Frostfield (sun 3.3, ambient 0.6). sunDir points towards the light, Y up, downhill -Z. Blend neighbouring keys by d, colours in linear light. skyImage in textures/.",
+ "volcano": {
+  "bearing": -0.02,
+  "distance": 900,
+  "scale": [
+   0.48,
+   0.62
+  ],
+  "erupts": 2099
+ },
+ "keys": [
+  {
+   "d": 0,
+   "skyImage": null,
+   "skyTop": "#8FB6CC",
+   "skyHorizon": "#E2E8EA",
+   "fog": "#D9E3E9",
+   "fogStart": 60,
+   "fogEnd": 300,
+   "sun": 1.0,
+   "sunColor": "#FFF6E6",
+   "sunDir": [
+    -0.42,
+    0.72,
+    0.55
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#CFE0EC",
+   "ambientGround": "#CFE0EC",
+   "exposure": 1.0,
+   "extra": {
+    "smoke": 0.1,
+    "ash": 0
+   }
+  },
+  {
+   "d": 560,
+   "skyImage": null,
+   "skyTop": "#8FB4C8",
+   "skyHorizon": "#E2E6E4",
+   "fog": "#D8E2E6",
+   "fogStart": 60,
+   "fogEnd": 290,
+   "sun": 1.0,
+   "sunColor": "#FFF6E6",
+   "sunDir": [
+    -0.42,
+    0.72,
+    0.55
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#CFE0EA",
+   "ambientGround": "#CFE0EA",
+   "exposure": 1.0,
+   "extra": {
+    "smoke": 0.16,
+    "ash": 0
+   }
+  },
+  {
+   "d": 1000,
+   "skyImage": null,
+   "skyTop": "#86A3B4",
+   "skyHorizon": "#D6DADA",
+   "fog": "#CBD4D8",
+   "fogStart": 55,
+   "fogEnd": 280,
+   "sun": 0.95,
+   "sunColor": "#FFF2DE",
+   "sunDir": [
+    -0.42,
+    0.72,
+    0.55
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#C6D6E0",
+   "ambientGround": "#C6D6E0",
+   "exposure": 1.0,
+   "extra": {
+    "smoke": 0.26,
+    "ash": 0
+   }
+  },
+  {
+   "d": 1385,
+   "skyImage": null,
+   "skyTop": "#788F9E",
+   "skyHorizon": "#C6C9C8",
+   "fog": "#BBC3C7",
+   "fogStart": 50,
+   "fogEnd": 270,
+   "sun": 0.9,
+   "sunColor": "#FFEFD8",
+   "sunDir": [
+    -0.42,
+    0.72,
+    0.55
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#BCCBD6",
+   "ambientGround": "#BCCBD6",
+   "exposure": 1.0,
+   "extra": {
+    "smoke": 0.36,
+    "ash": 0
+   }
+  },
+  {
+   "d": 1418,
+   "skyImage": null,
+   "skyTop": "#54606A",
+   "skyHorizon": "#8E8F90",
+   "fog": "#6E7275",
+   "fogStart": 40,
+   "fogEnd": 210,
+   "sun": 0.55,
+   "sunColor": "#FFE8CC",
+   "sunDir": [
+    -0.42,
+    0.72,
+    0.55
+   ],
+   "ambient": 0.85,
+   "ambientSky": "#9CA9B4",
+   "ambientGround": "#9CA9B4",
+   "exposure": 1.0,
+   "extra": {
+    "smoke": 0.38,
+    "ash": 0
+   }
+  },
+  {
+   "d": 1440,
+   "skyImage": null,
+   "skyTop": "#1C1A1C",
+   "skyHorizon": "#2A2220",
+   "fog": "#241D1C",
+   "fogStart": 14,
+   "fogEnd": 120,
+   "sun": 0.1,
+   "sunColor": "#FFC79A",
+   "sunDir": [
+    -0.42,
+    0.72,
+    0.55
+   ],
+   "ambient": 0.62,
+   "ambientSky": "#8F8A92",
+   "ambientGround": "#8F8A92",
+   "exposure": 1.0,
+   "extra": {
+    "smoke": 0.4,
+    "ash": 0
+   }
+  },
+  {
+   "d": 1655,
+   "skyImage": null,
+   "skyTop": "#1C1A1C",
+   "skyHorizon": "#33302F",
+   "fog": "#2E2A2A",
+   "fogStart": 14,
+   "fogEnd": 130,
+   "sun": 0.1,
+   "sunColor": "#FFC79A",
+   "sunDir": [
+    -0.42,
+    0.72,
+    0.55
+   ],
+   "ambient": 0.62,
+   "ambientSky": "#8F8A92",
+   "ambientGround": "#8F8A92",
+   "exposure": 1.0,
+   "extra": {
+    "smoke": 0.45,
+    "ash": 0
+   }
+  },
+  {
+   "d": 1690,
+   "skyImage": null,
+   "skyTop": "#6B7C88",
+   "skyHorizon": "#B6B8B7",
+   "fog": "#AAB1B5",
+   "fogStart": 45,
+   "fogEnd": 260,
+   "sun": 0.85,
+   "sunColor": "#FFEBD2",
+   "sunDir": [
+    -0.42,
+    0.72,
+    0.55
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#B4C2CC",
+   "ambientGround": "#B4C2CC",
+   "exposure": 1.0,
+   "extra": {
+    "smoke": 0.5,
+    "ash": 0
+   }
+  },
+  {
+   "d": 1900,
+   "skyImage": null,
+   "skyTop": "#5A6670",
+   "skyHorizon": "#A19E9A",
+   "fog": "#969796",
+   "fogStart": 45,
+   "fogEnd": 260,
+   "sun": 0.78,
+   "sunColor": "#FFE4C6",
+   "sunDir": [
+    -0.42,
+    0.72,
+    0.55
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#A9B4BD",
+   "ambientGround": "#A9B4BD",
+   "exposure": 1.0,
+   "extra": {
+    "smoke": 0.62,
+    "ash": 0.1
+   }
+  },
+  {
+   "d": 2065,
+   "skyImage": null,
+   "skyTop": "#464E5A",
+   "skyHorizon": "#99908A",
+   "fog": "#807F82",
+   "fogStart": 45,
+   "fogEnd": 270,
+   "sun": 0.85,
+   "sunColor": "#FFD9B4",
+   "sunDir": [
+    -0.42,
+    0.72,
+    0.55
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#A3AFC0",
+   "ambientGround": "#A3AFC0",
+   "exposure": 1.0,
+   "extra": {
+    "smoke": 0.78,
+    "ash": 0.3
+   }
+  },
+  {
+   "d": 2130,
+   "skyImage": null,
+   "skyTop": "#2B2E38",
+   "skyHorizon": "#8A6758",
+   "fog": "#625C62",
+   "fogStart": 50,
+   "fogEnd": 290,
+   "sun": 1.0,
+   "sunColor": "#FFB88A",
+   "sunDir": [
+    -0.42,
+    0.72,
+    0.55
+   ],
+   "ambient": 0.95,
+   "ambientSky": "#96A4BE",
+   "ambientGround": "#96A4BE",
+   "exposure": 1.0,
+   "extra": {
+    "smoke": 1.0,
+    "ash": 0.9
+   }
+  },
+  {
+   "d": 2400,
+   "skyImage": null,
+   "skyTop": "#2B2E38",
+   "skyHorizon": "#8A6758",
+   "fog": "#625C62",
+   "fogStart": 50,
+   "fogEnd": 280,
+   "sun": 1.0,
+   "sunColor": "#FFB88A",
+   "sunDir": [
+    -0.42,
+    0.72,
+    0.55
+   ],
+   "ambient": 0.95,
+   "ambientSky": "#96A4BE",
+   "ambientGround": "#96A4BE",
+   "exposure": 1.0,
+   "extra": {
+    "smoke": 1.0,
+    "ash": 0.9
+   }
+  },
+  {
+   "d": 2470,
+   "skyImage": null,
+   "skyTop": "#3A414E",
+   "skyHorizon": "#9C8370",
+   "fog": "#77706E",
+   "fogStart": 45,
+   "fogEnd": 260,
+   "sun": 1.0,
+   "sunColor": "#FFC596",
+   "sunDir": [
+    -0.42,
+    0.72,
+    0.55
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#A2ABC0",
+   "ambientGround": "#A2ABC0",
+   "exposure": 1.0,
+   "extra": {
+    "smoke": 0.9,
+    "ash": 0.35
+   }
+  },
+  {
+   "d": 2560,
+   "skyImage": null,
+   "skyTop": "#3A414E",
+   "skyHorizon": "#9C8370",
+   "fog": "#77706E",
+   "fogStart": 45,
+   "fogEnd": 260,
+   "sun": 1.0,
+   "sunColor": "#FFC596",
+   "sunDir": [
+    -0.42,
+    0.72,
+    0.55
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#A2ABC0",
+   "ambientGround": "#A2ABC0",
+   "exposure": 1.0,
+   "extra": {
+    "smoke": 0.9,
+    "ash": 0.2
+   }
+  }
+ ]
+}

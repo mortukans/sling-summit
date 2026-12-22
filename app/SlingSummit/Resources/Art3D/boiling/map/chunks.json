@@ -1,0 +1,608 @@
+{
+ "chunkLength": 100,
+ "totalTriangles": 433219,
+ "chunks": [
+  {
+   "file": "boiling_chunk_00.usdz",
+   "d0": 0,
+   "d1": 100,
+   "triangles": 16119,
+   "drawCalls": 3,
+   "min": [
+    -62.0,
+    -25.0,
+    -100.0
+   ],
+   "max": [
+    62.0,
+    12.6,
+    22.0
+   ],
+   "textures": [
+    "atlas",
+    "ground_00_far",
+    "ground_00_near"
+   ]
+  },
+  {
+   "file": "boiling_chunk_01.usdz",
+   "d0": 100,
+   "d1": 200,
+   "triangles": 19302,
+   "drawCalls": 4,
+   "min": [
+    -62.0,
+    -56.7,
+    -200.6
+   ],
+   "max": [
+    62.0,
+    -12.3,
+    -99.0
+   ],
+   "textures": [
+    "atlas",
+    "ground_01_far",
+    "ground_01_near",
+    "snow"
+   ]
+  },
+  {
+   "file": "boiling_chunk_02.usdz",
+   "d0": 200,
+   "d1": 300,
+   "triangles": 19144,
+   "drawCalls": 4,
+   "min": [
+    -64.0,
+    -61.1,
+    -300.0
+   ],
+   "max": [
+    64.0,
+    -16.9,
+    -199.0
+   ],
+   "textures": [
+    "atlas",
+    "ground_02_far",
+    "ground_02_near",
+    "snow"
+   ]
+  },
+  {
+   "file": "boiling_chunk_03.usdz",
+   "d0": 300,
+   "d1": 400,
+   "triangles": 14296,
+   "drawCalls": 4,
+   "min": [
+    -64.0,
+    -56.6,
+    -401.5
+   ],
+   "max": [
+    64.0,
+    -37.3,
+    -299.0
+   ],
+   "textures": [
+    "atlas",
+    "ground_03_far",
+    "ground_03_near",
+    "snow"
+   ]
+  },
+  {
+   "file": "boiling_chunk_04.usdz",
+   "d0": 400,
+   "d1": 500,
+   "triangles": 14532,
+   "drawCalls": 3,
+   "min": [
+    -64.0,
+    -87.6,
+    -500.8
+   ],
+   "max": [
+    64.0,
+    -44.1,
+    -399.0
+   ],
+   "textures": [
+    "atlas",
+    "ground_04_far",
+    "ground_04_near"
+   ]
+  },
+  {
+   "file": "boiling_chunk_05.usdz",
+   "d0": 500,
+   "d1": 600,
+   "triangles": 23306,
+   "drawCalls": 5,
+   "min": [
+    -63.0,
+    -87.7,
+    -603.2
+   ],
+   "max": [
+    63.0,
+    -61.0,
+    -499.7
+   ],
+   "textures": [
+    "atlas",
+    "ground_05_far",
+    "ground_05_near",
+    "sinter",
+    "snow"
+   ]
+  },
+  {
+   "file": "boiling_chunk_06.usdz",
+   "d0": 600,
+   "d1": 700,
+   "triangles": 24468,
+   "drawCalls": 5,
+   "min": [
+    -63.0,
+    -101.1,
+    -703.1
+   ],
+   "max": [
+    63.0,
+    -78.4,
+    -599.3
+   ],
+   "textures": [
+    "atlas",
+    "ground_06_far",
+    "ground_06_near",
+    "sinter",
+    "snow"
+   ]
+  },
+  {
+   "file": "boiling_chunk_07.usdz",
+   "d0": 700,
+   "d1": 800,
+   "triangles": 24780,
+   "drawCalls": 5,
+   "min": [
+    -62.0,
+    -120.1,
+    -814.3
+   ],
+   "max": [
+    67.1,
+    -75.4,
+    -699.0
+   ],
+   "textures": [
+    "atlas",
+    "ground_07_far",
+    "ground_07_near",
+    "sinter",
+    "snow"
+   ]
+  },
+  {
+   "file": "boiling_chunk_08.usdz",
+   "d0": 800,
+   "d1": 900,
+   "triangles": 18594,
+   "drawCalls": 4,
+   "min": [
+    -53.2,
+    -120.4,
+    -911.3
+   ],
+   "max": [
+    91.3,
+    -78.1,
+    -784.3
+   ],
+   "textures": [
+    "atlas",
+    "ground_08_far",
+    "ground_08_near",
+    "snow"
+   ]
+  },
+  {
+   "file": "boiling_chunk_09.usdz",
+   "d0": 900,
+   "d1": 1000,
+   "triangles": 22516,
+   "drawCalls": 4,
+   "min": [
+    -29.1,
+    -145.5,
+    -1008.4
+   ],
+   "max": [
+    115.5,
+    -92.4,
+    -881.3
+   ],
+   "textures": [
+    "atlas",
+    "ground_09_far",
+    "ground_09_near",
+    "snow"
+   ]
+  },
+  {
+   "file": "boiling_chunk_10.usdz",
+   "d0": 1000,
+   "d1": 1100,
+   "triangles": 17440,
+   "drawCalls": 3,
+   "min": [
+    -4.9,
+    -145.0,
+    -1117.4
+   ],
+   "max": [
+    139.2,
+    -101.1,
+    -978.4
+   ],
+   "textures": [
+    "atlas",
+    "ground_10_far",
+    "ground_10_near"
+   ]
+  },
+  {
+   "file": "boiling_chunk_11.usdz",
+   "d0": 1100,
+   "d1": 1200,
+   "triangles": 15915,
+   "drawCalls": 3,
+   "min": [
+    26.4,
+    -158.7,
+    -1208.4
+   ],
+   "max": [
+    191.7,
+    -136.1,
+    -1061.3
+   ],
+   "textures": [
+    "atlas",
+    "ground_11_far",
+    "ground_11_near"
+   ]
+  },
+  {
+   "file": "boiling_chunk_12.usdz",
+   "d0": 1200,
+   "d1": 1300,
+   "triangles": 14559,
+   "drawCalls": 5,
+   "min": [
+    108.7,
+    -168.6,
+    -1275.8
+   ],
+   "max": [
+    267.3,
+    -149.0,
+    -1116.2
+   ],
+   "textures": [
+    "atlas",
+    "ground_12_far",
+    "ground_12_near",
+    "ice",
+    "sinter"
+   ]
+  },
+  {
+   "file": "boiling_chunk_13.usdz",
+   "d0": 1300,
+   "d1": 1400,
+   "triangles": 18112,
+   "drawCalls": 5,
+   "min": [
+    166.4,
+    -178.8,
+    -1353.8
+   ],
+   "max": [
+    327.7,
+    -152.2,
+    -1197.0
+   ],
+   "textures": [
+    "atlas",
+    "ground_13_far",
+    "ground_13_near",
+    "ice",
+    "sinter"
+   ]
+  },
+  {
+   "file": "boiling_chunk_14.usdz",
+   "d0": 1400,
+   "d1": 1500,
+   "triangles": 14076,
+   "drawCalls": 4,
+   "min": [
+    229.1,
+    -194.8,
+    -1427.7
+   ],
+   "max": [
+    391.0,
+    -159.3,
+    -1276.7
+   ],
+   "textures": [
+    "atlas",
+    "ground_14_far",
+    "ground_14_near",
+    "tube"
+   ]
+  },
+  {
+   "file": "boiling_chunk_15.usdz",
+   "d0": 1500,
+   "d1": 1600,
+   "triangles": 11456,
+   "drawCalls": 4,
+   "min": [
+    284.9,
+    -209.3,
+    -1495.5
+   ],
+   "max": [
+    431.7,
+    -181.9,
+    -1363.4
+   ],
+   "textures": [
+    "atlas",
+    "ground_15_far",
+    "ground_15_near",
+    "tube"
+   ]
+  },
+  {
+   "file": "boiling_chunk_16.usdz",
+   "d0": 1600,
+   "d1": 1700,
+   "triangles": 12358,
+   "drawCalls": 4,
+   "min": [
+    302.5,
+    -221.9,
+    -1597.5
+   ],
+   "max": [
+    433.2,
+    -192.3,
+    -1483.2
+   ],
+   "textures": [
+    "atlas",
+    "ground_16_far",
+    "ground_16_near",
+    "tube"
+   ]
+  },
+  {
+   "file": "boiling_chunk_17.usdz",
+   "d0": 1700,
+   "d1": 1800,
+   "triangles": 14294,
+   "drawCalls": 5,
+   "min": [
+    284.0,
+    -248.5,
+    -1697.4
+   ],
+   "max": [
+    425.3,
+    -208.2,
+    -1580.2
+   ],
+   "textures": [
+    "atlas",
+    "ground_17_far",
+    "ground_17_near",
+    "ice",
+    "snow"
+   ]
+  },
+  {
+   "file": "boiling_chunk_18.usdz",
+   "d0": 1800,
+   "d1": 1900,
+   "triangles": 13346,
+   "drawCalls": 5,
+   "min": [
+    273.8,
+    -248.5,
+    -1795.7
+   ],
+   "max": [
+    416.1,
+    -218.2,
+    -1677.7
+   ],
+   "textures": [
+    "atlas",
+    "ground_18_far",
+    "ground_18_near",
+    "ice",
+    "snow"
+   ]
+  },
+  {
+   "file": "boiling_chunk_19.usdz",
+   "d0": 1900,
+   "d1": 2000,
+   "triangles": 12080,
+   "drawCalls": 4,
+   "min": [
+    260.7,
+    -255.9,
+    -1894.6
+   ],
+   "max": [
+    398.3,
+    -234.9,
+    -1778.2
+   ],
+   "textures": [
+    "atlas",
+    "ground_19_far",
+    "ground_19_near",
+    "snow"
+   ]
+  },
+  {
+   "file": "boiling_chunk_20.usdz",
+   "d0": 2000,
+   "d1": 2100,
+   "triangles": 14206,
+   "drawCalls": 4,
+   "min": [
+    246.8,
+    -291.0,
+    -1993.6
+   ],
+   "max": [
+    383.5,
+    -242.2,
+    -1877.3
+   ],
+   "textures": [
+    "atlas",
+    "ground_20_far",
+    "ground_20_near",
+    "lava"
+   ]
+  },
+  {
+   "file": "boiling_chunk_21.usdz",
+   "d0": 2100,
+   "d1": 2200,
+   "triangles": 13042,
+   "drawCalls": 4,
+   "min": [
+    238.6,
+    -291.0,
+    -2092.9
+   ],
+   "max": [
+    369.6,
+    -255.7,
+    -1976.4
+   ],
+   "textures": [
+    "atlas",
+    "ground_21_far",
+    "ground_21_near",
+    "lava"
+   ]
+  },
+  {
+   "file": "boiling_chunk_22.usdz",
+   "d0": 2200,
+   "d1": 2300,
+   "triangles": 16592,
+   "drawCalls": 5,
+   "min": [
+    243.0,
+    -313.3,
+    -2191.9
+   ],
+   "max": [
+    379.7,
+    -272.8,
+    -2075.6
+   ],
+   "textures": [
+    "atlas",
+    "ground_22_far",
+    "ground_22_near",
+    "lava",
+    "snow"
+   ]
+  },
+  {
+   "file": "boiling_chunk_23.usdz",
+   "d0": 2300,
+   "d1": 2400,
+   "triangles": 19132,
+   "drawCalls": 5,
+   "min": [
+    256.9,
+    -319.2,
+    -2291.1
+   ],
+   "max": [
+    394.6,
+    -284.5,
+    -2174.7
+   ],
+   "textures": [
+    "atlas",
+    "ground_23_far",
+    "ground_23_near",
+    "lava",
+    "snow"
+   ]
+  },
+  {
+   "file": "boiling_chunk_24.usdz",
+   "d0": 2400,
+   "d1": 2500,
+   "triangles": 18244,
+   "drawCalls": 4,
+   "min": [
+    269.8,
+    -313.1,
+    -2390.0
+   ],
+   "max": [
+    407.5,
+    -296.4,
+    -2273.5
+   ],
+   "textures": [
+    "atlas",
+    "ground_24_far",
+    "ground_24_near",
+    "lava"
+   ]
+  },
+  {
+   "file": "boiling_chunk_25.usdz",
+   "d0": 2500,
+   "d1": 2555.0,
+   "triangles": 11310,
+   "drawCalls": 3,
+   "min": [
+    284.7,
+    -315.1,
+    -2444.4
+   ],
+   "max": [
+    415.2,
+    -304.8,
+    -2372.7
+   ],
+   "textures": [
+    "atlas",
+    "ground_25_far",
+    "ground_25_near"
+   ]
+  }
+ ]
+}
