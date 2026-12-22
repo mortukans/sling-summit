@@ -285,7 +285,7 @@ struct SettingsView: View {
                                 }
                             }.padding(.horizontal, 14).padding(.vertical, 4)
                         }
-                        #if TESTER_MAX
+                        #if TESTER_MAX || DEBUG
                         testerSection
                         #endif
                         Text("VERSION \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""))")
@@ -343,12 +343,13 @@ struct SettingsView: View {
         }
     }
 
-    #if TESTER_MAX
-    /// Tester builds only.
+    #if TESTER_MAX || DEBUG
+    /// Never in the App Store build. Debug builds only show the numbers.
     @ViewBuilder private var testerSection: some View {
         SectionLabel(text: "Tester")
         GlassPanel(radius: 20) {
             VStack(spacing: 0) {
+                #if TESTER_MAX
                 LinkRow(icon: "icon.lock", title: "Open all levels") { MenuPost.button(); store.testerOpenAll() }; Hairline()
                 LinkRow(icon: "icon.sling", title: "Max gear on this map", value: MapMenu.name(of: store.currentMap)) {
                     MenuPost.button()
@@ -356,7 +357,9 @@ struct SettingsView: View {
                 }
                 Hairline()
                 ToggleRow(icon: "icon.freebox", title: "Free box ready in 20 s", isOn: $fastBox).postsToggle(fastBox); Hairline()
-                LinkRow(icon: "icon.restart", title: "Reset progress") { MenuPost.button(); askReset = true }
+                LinkRow(icon: "icon.restart", title: "Reset progress") { MenuPost.button(); askReset = true }; Hairline()
+                #endif
+                NumbersRow()
             }.padding(.horizontal, 14).padding(.vertical, 4)
         }
     }
