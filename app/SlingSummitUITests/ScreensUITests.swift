@@ -77,6 +77,12 @@ final class ScreensUITests: XCTestCase {
     func test12_SecondPush() { shot("12", "second_push", ["-ride", "1-11"], wait: 3.5) }
     func test13_RunResults() { shot("13", "run_results", ["-ride", "1-11"], wait: 3.5) }
     func test13b_Wipeout() { shot("13b", "wipeout", ["-ride", "1-11"], wait: 3.5) }
+    /// Largest Dynamic Type: the card's content scrolls and TRY AGAIN / Home stay on screen.
+    func test13c_WipeoutLargestText() {
+        let app = shot("13b", "wipeout_largest_text", ["-ride", "1-11", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], wait: 3.5)
+        XCTAssertTrue(app.buttons["results.retry"].isHittable)
+        XCTAssertTrue(app.buttons["results.continue"].isHittable)
+    }
     func test14_LevelComplete() { shot("14", "level_complete", seed: "rich", ["-ride", "1-12"], wait: 4.0) }
     func test19_Shop() { shot("19", "shop", seed: "mid") }
     func test20_Wardrobe() { shot("20", "wardrobe", seed: "rich") }
