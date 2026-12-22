@@ -286,10 +286,12 @@ final class RideAtmosphere {
         for lat in lats {
             let a = lat * .pi / 180
             let k = lat <= -2 ? Float(1) : max(0, 1 - (lat + 2) / 16)
+            let ease: Float = k * k * (3 - 2 * k)
+            let v: Float = fogV.clear + (fogV.full - fogV.clear) * ease
             for j in 0...segs {
                 let b = Float(j) / Float(segs) * 2 * .pi
                 pos.append([radius * cos(a) * sin(b), radius * sin(a), radius * cos(a) * cos(b)])
-                uv.append([0.5, fogV.clear + (fogV.full - fogV.clear) * k * k * (3 - 2 * k)])
+                uv.append([0.5, v])
             }
         }
         let row = UInt32(segs + 1)

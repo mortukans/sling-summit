@@ -338,6 +338,8 @@ struct SettingsView: View {
         GameEvents.shared.post(.notifications(on: on))
         guard on else { return }
         Task {
+            // the player turned messages on here before the box ever asked: the switch is the yes
+            if await FreeBoxNotifications.permission() == .notAsked { _ = await FreeBoxNotifications.askSystem() }
             messagesBlocked = await Self.blocked()
             if messagesBlocked, let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
         }

@@ -74,6 +74,7 @@ extension RideController {
         let from = sim.state
         v2.pullOut(of: trap)
         v2.rescue.pull = RescueState.Pull(trap: trap, paid: paid, from: from)
+        GameEvents.shared.post(.rescued(id: trap.id, paid: paid))        // now, so the rope sounds while it pulls
         prevState = from
         renderAlpha = 0
         phase = .rescue                          // also when the card was up: the overlay looks again and goes away
@@ -92,7 +93,6 @@ extension RideController {
             prevState = sim.state
             acc = 0; renderAlpha = 0
             phase = .riding
-            GameEvents.shared.post(.rescued(id: pull.trap.id, paid: pull.paid))
             return
         }
         prevState = Self.onRope(from: pull.from, to: sim.state, k: reduceMotion ? 1 : k, course: v2.c)
