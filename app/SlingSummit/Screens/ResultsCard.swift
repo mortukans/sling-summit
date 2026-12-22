@@ -11,7 +11,6 @@ struct ResultsCard: View {
     var upgrade: (Gear) -> Void
     @EnvironmentObject var store: GameStore
     @StateObject var counter = CoinCounter()
-    @StateObject var offer = DoubleItOffer()
     @State private var details = false
     var body: some View {
         let s = c.summary
@@ -44,7 +43,6 @@ struct ResultsCard: View {
         // all fonts scale with Dynamic Type; above this size the button labels would truncate
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .task(id: s.total) { await counter.run(to: s.total) }
-        .task { await offer.watch() }
     }
 
     private func fraction(_ d: Double, _ s: RunSummary) -> Double { min(1, d / max(1, s.length)) }
@@ -127,8 +125,8 @@ struct ResultsCard: View {
     /// DOUBLE IT when it is available, then a small Home next to a wide TRY AGAIN.
     private var buttons: some View {
         VStack(spacing: 14) {
-            if offer.visible(c) {
-                DoubleItButton(c: c, offer: offer).accessibilityIdentifier("results.double")
+            if c.offersDouble {
+                DoubleItButton(c: c).accessibilityIdentifier("results.double")
             }
             HStack(spacing: 12) {
                 Button { GameEvents.shared.post(.button(.back)); done() } label: { Image("icon.home").resizable().scaledToFit().frame(width: 28, height: 28) }

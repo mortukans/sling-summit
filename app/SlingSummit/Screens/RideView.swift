@@ -243,9 +243,9 @@ private struct RideScreen: View {
     @ViewBuilder private func phaseCards(_ g: GeometryProxy) -> some View {
         switch c.phase {
         case .secondPushOffer: SecondPushCard(c: c).transition(.scale(scale: 0.9).combined(with: .opacity))
-        case .results: ResultsCard(c: c, done: { leave { router.go(.home) } }, retry: retry, upgrade: { k in router.go(.home); router.show(.upgrade(k)) })
+        case .results: ResultsCard(c: c, done: { leave(goingHome: true) { router.go(.home) } }, retry: retry, upgrade: { k in router.go(.home); router.show(.upgrade(k)) })
             .transition(.move(edge: .bottom).combined(with: .opacity))
-        case .levelComplete: LevelCompleteCard(c: c, next: nextLevel, home: { leave { router.go(.home) } })
+        case .levelComplete: LevelCompleteCard(c: c, next: nextLevel, home: { leave(goingHome: true) { router.go(.home) } })
             .transition(.opacity)
             .onAppear { if g.size.height >= SSMetrics.compactHeight { hideRider() } }
         default: EmptyView()
@@ -258,18 +258,18 @@ private struct RideScreen: View {
         stage.renderer?.shadow?.isEnabled = false
     }
 
-    /// Leaving a finished run: every 3rd run shows one full-screen ad first (Core/Ads.swift).
-    private func leave(_ go: @escaping () -> Void) {
-        AdService.shared.betweenRuns(store, then: go)
+    /// Leaving a finished run: a full-screen ad comes first when the rules allow one (Core/Ads.swift).
+    private func leave(goingHome: Bool, _ go: @escaping () -> Void) {
+        AdService.shared.betweenRuns(store, goingHome: goingHome, then: go)
     }
 
     /// Start over on the same level.
     private func retry() {
         guard case .level(let l) = c.mode else { return }
-        leave { router.play(.level(l)) }      // through the loading card, so the ride view is rebuilt
+        leave(goingHome: false) { router.play(.level(l)) }      // through the loading card, so the ride view is rebuilt
     }
 
-    private func nextLevel() { leave(goNext) }
+    private func nextLevel() { leave(goingHome: false, goNext) }
 
     private func goNext() {
         guard case .level(let l) = c.mode else { return }

@@ -11,7 +11,6 @@ struct LevelCompleteCard: View {
     @EnvironmentObject var store: GameStore
     @Environment(\.accessibilityReduceMotion) private var reduce
     @StateObject var counter = CoinCounter()
-    @StateObject var offer = DoubleItOffer()
     @State private var details = false
     @State private var shown = 0
 
@@ -55,7 +54,6 @@ struct LevelCompleteCard: View {
             await popStars(earned: s.starsAfter)
             await counter.run(to: s.total)
         }
-        .task { await offer.watch() }
     }
 
     /// Home, "LEVEL n OF 8" and all stars, both counted from `allMaps`.
@@ -122,8 +120,8 @@ struct LevelCompleteCard: View {
 
     private func buttons(compact: Bool) -> some View {
         VStack(spacing: 10) {
-            if offer.visible(c) {
-                DoubleItButton(c: c, offer: offer).accessibilityIdentifier("complete.double")
+            if c.offersDouble {
+                DoubleItButton(c: c).accessibilityIdentifier("complete.double")
             }
             if isLast {
                 HStack(spacing: 10) {

@@ -4,50 +4,26 @@
 
 import SwiftUI
 
-/// Whether DOUBLE IT can be shown: hidden without a loaded video. After a video that was closed early the button stays,
-/// greyed out until the next video is ready.
-@MainActor
-final class DoubleItOffer: ObservableObject {
-    @Published private(set) var ready = false
-    @Published private(set) var tried = false
-
-    func visible(_ c: RideController) -> Bool { c.canDouble && (ready || tried) }
-    func enabled(_ c: RideController) -> Bool { ready && c.summary.double == .open }
-
-    /// Runs while the card is open: a video may finish loading a moment later.
-    func watch() async {
-        while !Task.isCancelled {
-            let now = AppParts.videos.isReady(.doubleIt)
-            if now != ready { withAnimation(.easeOut(duration: 0.2)) { ready = now } }
-            try? await Task.sleep(nanoseconds: 1_000_000_000)
-        }
-    }
-
-    /// The task belongs to the ride, not to the card: closing the card never loses the coins.
-    func play(_ c: RideController) {
-        guard enabled(c) else { return }
-        tried = true
-        GameEvents.shared.post(.button(.normal))
-        Task { await c.doubleIt() }
-    }
-}
-
+/// DOUBLE IT. The cards show it only while `c.offersDouble`: with no loaded video there is no button.
 struct DoubleItButton: View {
     @ObservedObject var c: RideController
-    @ObservedObject var offer: DoubleItOffer
     var body: some View {
-        let on = offer.enabled(c)
-        Button { offer.play(c) } label: {
+        let coins = c.summary.earned * 2
+        Button {
+            GameEvents.shared.post(.button(.normal))
+            // the task belongs to the ride, not to the card: closing the card never loses the coins
+            Task { await c.doubleIt() }
+        } label: {
             HStack(spacing: 8) {
                 if !c.club { Image("icon.ad").resizable().frame(width: 24, height: 24) }
                 Text("DOUBLE IT")
-                CoinAmount(value: c.summary.earned * 2, size: 22)
+                CoinAmount(value: coins, size: 22)
             }
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(GemButtonStyle(style: on ? .gold : .disabled, size: .medium))
-        .disabled(!on)
-        .accessibilityLabel(c.club ? "Double it: \(c.summary.earned * 2) coins" : "Double it: \(c.summary.earned * 2) coins, watch a video")
+        .buttonStyle(GemButtonStyle(style: .gold, size: .medium))
+        .disabled(c.summary.double != .open)
+        .accessibilityLabel(c.club ? "Double it: \(coins) coins" : "Double it: \(coins) coins, watch a video")
     }
 }
 

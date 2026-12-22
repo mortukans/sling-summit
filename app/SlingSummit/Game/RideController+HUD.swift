@@ -95,10 +95,13 @@ extension RideController {
 
     // MARK: DOUBLE IT
 
-    /// This ride can still be doubled (from the 3rd ride after the last use). The button also needs a loaded video.
+    /// This ride can still be doubled (from the 3rd ride after the last use). See `offersDouble` for the button.
     var canDouble: Bool {
         paid && summary.earned > 0 && summary.double != .done && DoubleIt.available(store.map(mapID))
     }
+
+    /// Shows the button. Read it in a view's body: it updates by itself when a video arrives or the phone goes offline.
+    var offersDouble: Bool { canDouble && AppParts.videos.isReady(.doubleIt) }
 
     /// Plays the video, then pays the ride's coins once more. The coins go straight into the save, so they also arrive
     /// if the card was closed in the meantime. False: no reward, the offer stays.
