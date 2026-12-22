@@ -200,7 +200,7 @@ struct ChestOpenView: View {
         }
         .onAppear {
             // in the save before the animation starts: nothing is lost if the app closes now
-            store.openChest(forLevel: levelId)
+            store.openChest(level: levelId)
             if LaunchConfig.shared.uiTest || UIAccessibility.isReduceMotionEnabled { openNow() }
             else { fillThenOpen(quick: false) }
         }

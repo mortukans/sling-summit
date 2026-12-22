@@ -55,7 +55,11 @@ struct LevelsView: View {
             .accessibilityIdentifier("map.comingSoon")
     }
 
-    private func play(_ l: Level) { MenuPost.button(.play); router.play(.level(l)) }
+    private func play(_ l: Level) {
+        MenuPost.button(.play)
+        store.select(level: l.id)                    // finished or not, this is the map the player is on now
+        router.play(.level(l))
+    }
 
     @ViewBuilder private func card(_ row: MapMenu.Row, _ l: Level) -> some View {
         let p = store.progress(l.id)
@@ -173,7 +177,7 @@ struct LevelCardView: View {
                             chip("icon.flag", String(format: "%.1f km", l.length / 1000))
                             if !store.save.chestsOpened.contains(l.id) { chip("icon.chest", "First finish") }
                         }
-                        Button { MenuPost.button(.play); router.play(.level(l)) } label: {
+                        Button { MenuPost.button(.play); store.select(level: l.id); router.play(.level(l)) } label: {
                             HStack(spacing: 10) { Image("icon.play").resizable().frame(width: 22, height: 22); Text("PLAY").font(SSFont.display(30)) }.frame(maxWidth: .infinity)
                         }
                         .buttonStyle(GemButtonStyle(style: .primary, size: .large))

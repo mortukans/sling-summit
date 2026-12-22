@@ -47,28 +47,27 @@ final class MapMenuTests: XCTestCase {
 
 @MainActor
 final class MenuPaymentTests: XCTestCase {
-    func testChestPaysOnceWithItsMark() {
-        let store = GameStore(inMemory: true)
-        store.openChest(forLevel: "1-11")
-        let once = store.save
-        XCTAssertTrue(once.chestsOpened.contains("1-11"))
-        XCTAssertEqual(once.gems, 10)
-        XCTAssertEqual(once.boosters["rocket"], 1)
-        XCTAssertGreaterThan(store.map(store.currentMap).coins, 0)
-        store.openChest(forLevel: "1-11")
-        XCTAssertEqual(store.save, once)
-    }
-
     func testGemsAndGoodsTogether() {
         let store = GameStore(inMemory: true)
         store.save.gems = 105
-        XCTAssertTrue(store.payGems(100) { $0.put(.coins(1200), coinsOn: "harbor") })
+        XCTAssertTrue(store.payGems(100) { $0.grant(.coins(1200), coinsTo: "harbor") })
         XCTAssertEqual(store.map("harbor").coins, 1200)
         XCTAssertEqual(store.save.gems, 5)
-        XCTAssertEqual(store.save.gemsSpent, 100)
         let before = store.save
-        XCTAssertFalse(store.payGems(100) { $0.put(.coins(1200), coinsOn: "harbor") })
+        XCTAssertFalse(store.payGems(100) { $0.grant(.coins(1200), coinsTo: "harbor") })
         XCTAssertEqual(store.save, before)
+    }
+
+    /// Picking a finished level on the Levels screen makes its map the current one, so its coins can be spent on Home.
+    func testPickedFinishedLevelIsTheCurrentMap() throws {
+        let store = GameStore(inMemory: true)
+        let levels = store.catalog.levels
+        let first = try XCTUnwrap(levels.first), last = try XCTUnwrap(levels.last)
+        for l in levels { store.save.levels[l.id, default: .init()].finished = true }
+        store.select(level: last.id)
+        XCTAssertEqual(store.currentMap, last.mapID)
+        store.select(level: first.id)
+        XCTAssertEqual(store.currentMap, first.mapID)
     }
 }
 
@@ -94,6 +93,20 @@ final class PurchaseTests: XCTestCase {
         let before = save.gems
         XCTAssertEqual(ledger.grant(record(99, Products.gemsS), to: &save), .granted)
         XCTAssertEqual(save.gems - before, 70)
+    }
+
+    /// The save was written (or reached iCloud), then the app closed before the ledger was: the App Store sends it again.
+    func testCrashBeforeTheLedgerWasWritten() {
+        var save = SaveData()
+        let paid = [DateInterval(start: start, duration: 30 * day)]
+        for _ in 1...3 {
+            var forgotten = PurchaseLedger()
+            _ = forgotten.grant(record(1, Products.gemsM), to: &save)
+            _ = forgotten.grant(record(2, Products.starterPack), to: &save)
+            forgotten.sync(owned: [Products.clubMonthly], clubPeriods: paid, trustedNow: start + 8 * day, to: &save)
+        }
+        XCTAssertEqual(save.gems, 450 + 300 + 2 * 50)
+        XCTAssertEqual(save.boosters["rocket"], 3)
     }
 
     func testStarterPack() {

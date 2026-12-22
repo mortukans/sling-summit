@@ -33,6 +33,8 @@ struct PurchaseLedger: Codable, Equatable {
     // MARK: one-time purchases
 
     /// Puts what was bought into the save, once per transaction. Finish the transaction only after the save is written.
+    /// Gems and Rockets go in with the transaction as their receipt, so the save itself refuses a second helping, also when
+    /// the app closed before this ledger was written.
     mutating func grant(_ r: PurchaseRecord, to save: inout SaveData) -> Outcome {
         guard Products.all.contains(r.productID) else { return .unknownProduct }
         if r.revoked {
@@ -45,13 +47,15 @@ struct PurchaseLedger: Codable, Equatable {
         guard !granted.contains(key) else { return .alreadyGranted }
         granted.insert(key)
 
-        if let pack = Products.gemPacks.first(where: { $0.id == r.productID }) { save.gems += pack.gems * max(1, r.quantity) }
+        if let pack = Products.gemPacks.first(where: { $0.id == r.productID }) {
+            save.credit("gems", pack.gems * max(1, r.quantity), receipt: key)
+        }
         if r.productID == Products.noAds { save.purchasedNoAds = true }
         if r.productID == Products.starterPack {
             save.purchasedStarter = true
-            save.gems += Self.starterGems
+            save.credit("gems", Self.starterGems, receipt: key)
             save.ownedSkins.insert(Self.starterSled)
-            save.boosters["rocket", default: 0] += Self.starterRockets
+            save.credit("rocket", Self.starterRockets, receipt: key)
         }
         return .granted
     }
@@ -67,7 +71,7 @@ struct PurchaseLedger: Codable, Equatable {
         save.clubActive = !owned.isDisjoint(with: Products.club)
         guard let trustedNow else { return }
         let due = Self.clubWeeks(after: clubPaidWeek, periods: clubPeriods, trustedNow: trustedNow)
-        save.gems += due.count * Self.clubGems
+        for w in due { save.credit("gems", Self.clubGems, receipt: "club-\(Int(w.timeIntervalSince1970))") }
         clubPaidWeek = due.last ?? clubPaidWeek
     }
 

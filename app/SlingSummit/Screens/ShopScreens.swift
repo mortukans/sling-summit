@@ -173,7 +173,7 @@ struct ShopView: View {
                 Spacer(minLength: 0)
                 Button {
                     MenuPost.button()
-                    if store.payGems(GemPrices.coinBundle, for: { $0.put(.coins(coins), coinsOn: map) }) { GameEvents.shared.post(.purchase) }
+                    if store.payGems(GemPrices.coinBundle, for: { $0.grant(.coins(coins), coinsTo: map) }) { GameEvents.shared.post(.purchase) }
                     else { router.show(.error(ErrorInfo(title: "Not enough gems", message: "You need \(GemPrices.coinBundle) gems.", retryTitle: "Close", actionTitle: "OK"))) }
                 } label: { GemAmount(value: GemPrices.coinBundle, size: 16) }
                     .buttonStyle(GemButtonStyle(style: .violet, size: .small))
