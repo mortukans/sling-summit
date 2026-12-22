@@ -10,8 +10,8 @@ struct ResultsCard: View {
     var retry: () -> Void
     var upgrade: (Gear) -> Void
     @EnvironmentObject var store: GameStore
-    @StateObject private var counter = CoinCounter()
-    @StateObject private var offer = DoubleItOffer()
+    @StateObject var counter = CoinCounter()
+    @StateObject var offer = DoubleItOffer()
     @State private var details = false
     var body: some View {
         let s = c.summary

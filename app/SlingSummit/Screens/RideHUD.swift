@@ -37,7 +37,7 @@ struct TopBarLayout: Layout {
 /// The speed dial with the glide ring around it: ice blue, orange below 20 %. A refill flashes and shows a small "+".
 struct SpeedGauge: View {
     let kmh: Double
-    @ObservedObject private var glide = GlideHUD.shared
+    @ObservedObject var glide = GlideHUD.shared
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var flash = 0.0
 

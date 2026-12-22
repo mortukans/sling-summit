@@ -10,8 +10,8 @@ struct LevelCompleteCard: View {
     var home: () -> Void
     @EnvironmentObject var store: GameStore
     @Environment(\.accessibilityReduceMotion) private var reduce
-    @StateObject private var counter = CoinCounter()
-    @StateObject private var offer = DoubleItOffer()
+    @StateObject var counter = CoinCounter()
+    @StateObject var offer = DoubleItOffer()
     @State private var details = false
     @State private var shown = 0
 
