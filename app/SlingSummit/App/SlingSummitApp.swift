@@ -161,7 +161,7 @@ enum ScreenJump {
         router.route = .home
         switch code {
         case "01": router.route = .splash
-        case "02", "03", "08", "09", "10", "11", "12", "13", "13b", "14": router.route = .ride(.level(lvl))
+        case "02", "03", "08", "09", "10", "10a", "10c", "11", "12", "13", "13b", "14": router.route = .ride(.level(lvl))
         case "04": break
         case "05": router.overlay = .upgrade(.sled)
         case "06": router.route = .levels

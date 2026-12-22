@@ -345,14 +345,19 @@ final class RideController: ObservableObject {
         case .flipLanded(let n):
             Haptic.success(); Sound.shared.play(.target)
             UserDefaults.standard.set(UserDefaults.standard.integer(forKey: Self.flipsLandedKey) + abs(n), forKey: Self.flipsLandedKey)
-            let turns = abs(n), word = n > 0 ? "FRONTFLIP!" : "BACKFLIP!"
-            let title = turns == 1 ? word : turns == 2 ? "DOUBLE\n\(word)" : turns == 3 ? "TRIPLE\n\(word)" : "\(turns)×\n\(word)"
-            let coins = Int((Double(turns * TrackV2.flipCoins * Rewards.coinValue) * incomeMult).rounded())
-            show(.init(title: title, subtitle: nil, style: .trick, coins: coins, speedKmh: Int((Double(turns) * Ramps.trickBonus * 3.6).rounded())), for: 0.9)
+            show(flipBanner(n), for: 0.9)
         case .crash:
             Haptic.hit(); Sound.shared.play(.hardLand)
         default: break
         }
+    }
+
+    /// 10c: FRONTFLIP / BACKFLIP / DOUBLE … with the coins (income bonus included) and speed the landing earned.
+    private func flipBanner(_ n: Int) -> Banner {
+        let turns = abs(n), word = n > 0 ? "FRONTFLIP!" : "BACKFLIP!"
+        let title = turns == 1 ? word : turns == 2 ? "DOUBLE\n\(word)" : turns == 3 ? "TRIPLE\n\(word)" : "\(turns)×\n\(word)"
+        let coins = Int((Double(turns * TrackV2.flipCoins * Rewards.coinValue) * incomeMult).rounded())
+        return Banner(title: title, subtitle: nil, style: .trick, coins: coins, speedKmh: Int((Double(turns) * Ramps.trickBonus * 3.6).rounded()))
     }
 
     private func show(_ b: Banner, for seconds: Double = 1.4) {
@@ -488,6 +493,8 @@ final class RideController: ObservableObject {
     func previewBanner(_ title: String, _ sub: String?) { banner = .init(title: title, subtitle: sub, style: .trick) }
     /// UI tests: the rider frozen mid-flip with the flip hint showing.
     func previewFlip(_ angle: Double) { simV2?.previewFlip(angle); prevState = sim.state; flipHint = true }
+    /// UI tests: the banner of a landed flip (n turns, + = front).
+    func previewFlipBanner(_ n: Int) { banner = flipBanner(n) }
 
     /// Hint for the results card after 2 failed runs in a row.
     var hint: String? {

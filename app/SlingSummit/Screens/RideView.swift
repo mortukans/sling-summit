@@ -120,6 +120,12 @@ private struct RideScreen: View {
         case "10":
             c.previewFreeze(at: cfg.rideAt ?? 238)
             c.previewFlip(-2.3)
+        case "10a":
+            c.previewFreeze(at: cfg.rideAt ?? 238)
+            c.previewFlip(0)
+        case "10c":
+            c.previewFreeze(at: cfg.rideAt ?? 271)
+            c.previewFlipBanner(2)
         case "11": c.previewFreeze(at: cfg.rideAt ?? 212, pausing: true)
         case "12": c.previewRun(sling: 1, sled: 1, secondPushOffer: true, stopAt: 0.7)
         case "13": c.previewRun(sling: 1, sled: 1, stopAt: 0.62)
