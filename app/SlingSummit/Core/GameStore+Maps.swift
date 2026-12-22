@@ -37,8 +37,8 @@ extension GameStore: Saves {
     /// coins. nil: every open map is fully upgraded.
     var coinMap: String? {
         let current = currentMap
-        if !map(current).fullyUpgraded { return current }
-        return catalog.levels.last { unlocked($0.id) && !map($0.mapID).fullyUpgraded }?.mapID
+        if !map(current).isMaxed { return current }
+        return catalog.levels.last { unlocked($0.id) && !map($0.mapID).isMaxed }?.mapID
     }
     private func giftCoins(_ rides: Double) -> Int { coins(forRides: rides, on: coinMap ?? currentMap) }
     /// The seven daily gifts, with the coin amounts for the current map.

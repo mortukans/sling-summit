@@ -75,7 +75,7 @@ struct MapSave: Codable, Equatable {
         if !finished { ridesBeforeFirstFinish += 1; if let p = fellAt { failsAtSpot[Int(p * 20), default: 0] += 1 } }
     }
 
-    var fullyUpgraded: Bool { Gear.allCases.allSatisfy { gear[$0, default: 1] >= Self.maxGear } }
+    var isMaxed: Bool { Gear.allCases.allSatisfy { gear[$0, default: 1] >= Self.maxGear } }
     mutating func maxOut() { for g in Gear.allCases { gear[g] = Self.maxGear } }
 
     /// Rewards from other places (daily gift, chests, packs): rides x the average of the last 3 rides. 300 a ride before the first one.

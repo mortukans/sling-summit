@@ -5,7 +5,7 @@
 import Foundation
 
 enum SeedSaves {
-    static let names = ["new", "early", "waiting", "mid", "rich", "late", "max"]
+    static let names = ["new", "early", "mid", "rich", "late", "max"]
 
     static func make(_ name: String?, catalog: LevelCatalog) -> SaveData {
         var s = SaveData()
@@ -40,14 +40,11 @@ enum SeedSaves {
         }
 
         switch name {
-        case "early", "waiting":   // Level 1, half-way down. Income can be bought, Sling and Sled not yet.
+        case "early":   // Level 1, half-way down. Income can be bought, Sling and Sled not yet.
             partial(0, 0.52, rides: 8, fails: 2, sling: 4, sled: 3, income: 2, coins: 640, rewards: [380, 415, 440])
             s.gems = 85
             s.boosters = ["rocket": 2, "magnet": 0]; s.armedRocket = true
             s.sessions = 3; s.tutorialDone = true; s.minutesPlayed = 8
-            if name == "waiting" {      // the free box was just taken: Home shows its countdown (screen 04b)
-                s.freeBox.taken = 1; s.freeBox.lastTaken = Date(timeIntervalSinceNow: -3 * 60)
-            }
         case "mid":     // Level 1 done, on Level 2. The next Sled can be bought.
             finish(0, stars: 2, sling: 8, sled: 9, income: 7, coins: 340, rewards: [790, 815, 860])
             partial(1, 0.55, rides: 9, sling: 3, sled: 4, income: 3, coins: 1_240, rewards: [420, 455, 480])
