@@ -73,12 +73,13 @@ extension GameStore {
 /// Tester builds only (Settings › Tester): the box is ready after 20 seconds instead of 15 minutes.
 @MainActor
 enum FreeBoxTester {
-    private static let key = "tester.freeBox20s"
-    static var fast: Bool {
-        get { UserDefaults.standard.bool(forKey: key) }
-        set { UserDefaults.standard.set(newValue, forKey: key); apply(); FreeBoxNotifications.plan() }
+    /// The switch writes this key (@AppStorage in SettingsView).
+    static let key = "tester.fastBox"
+    /// At app start and whenever a setting changes. True: the time changed, plan the message again.
+    static func apply() -> Bool {
+        let wanted: TimeInterval = UserDefaults.standard.bool(forKey: key) ? 20 : FreeBox.normalInterval
+        defer { FreeBox.interval = wanted }
+        return FreeBox.interval != wanted
     }
-    /// Called at app start.
-    static func apply() { FreeBox.interval = fast ? 20 : FreeBox.normalInterval }
 }
 #endif

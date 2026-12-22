@@ -2,8 +2,10 @@
 // Sling Summit — one local message per taken box: "Your free box is ready." Quiet from 21:00 to 9:00 (FreeBox.fireDate).
 // The sound notify.caf is in the main folder of the app. Owner: agent 4 (docs/OWNERS.md)
 //
-// App start: FreeBoxNotifications.start(store:). After every change of `freeBox.messagesOn` or a taken box: plan().
+// App start: FreeBoxNotifications.start(store:). From then on it follows the save by itself: a taken box, the switch in
+// Settings (`freeBox.messagesOn`), a reset. Nothing else has to call it.
 
+import Combine
 import UIKit
 import UserNotifications
 
@@ -17,16 +19,22 @@ enum FreeBoxNotifications {
     private static let delegate = FreeBoxNotificationDelegate()
     private static weak var store: GameStore?
     private static var planning: Task<Void, Never>?
-    private static var started = false
+    private static var following: AnyCancellable?
 
-    /// Once at app start. It also listens for the app becoming active, so nothing else has to call it.
+    /// Once at app start.
     static func start(store: GameStore) {
         self.store = store
-        guard !started else { return }
-        started = true
+        guard following == nil else { return }
         #if TESTER_MAX
-        FreeBoxTester.apply()
+        _ = FreeBoxTester.apply()
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { if FreeBoxTester.apply() { plan() } }
+        }
         #endif
+        // @Published tells before the change; one step later on the main queue the store has the new value
+        following = store.$save.map(\.freeBox).removeDuplicates().dropFirst().receive(on: DispatchQueue.main).sink { _ in
+            MainActor.assumeIsolated { plan() }
+        }
         UNUserNotificationCenter.current().delegate = delegate
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { wake() }
@@ -45,7 +53,7 @@ enum FreeBoxNotifications {
     }
 
     /// Plans the one message for the last taken box, or removes it. Safe to call as often as you like.
-    static func plan() {
+    private static func plan() {
         guard let box = store?.freeBox, !LaunchConfig.shared.uiTest else { return }
         planning?.cancel()
         planning = Task { await schedule(box) }

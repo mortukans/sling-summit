@@ -45,7 +45,8 @@ final class HomeDiorama: ObservableObject {
 
     static let pipScale: Float = 1.25
 
-    init(sledKey: String, riderKey: String? = nil, slingLevel: Int = 1) {
+    /// The sling and the map's sled come with showGear, which Home calls when it appears.
+    init(sledKey: String, riderKey: String? = nil) {
         self.sledKey = sledKey
         self.riderKey = riderKey
         view = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
@@ -68,7 +69,6 @@ final class HomeDiorama: ObservableObject {
         ready = baseCamp || buildFallback()
         addBox()
         if ready {
-            setSlingLevel(slingLevel)
             placeRider()
             for (n, l) in [("idle_home", true), ("finish_cheer", false), ("upgrade_cheer", false),
                            ("idle_home_2", false), ("idle_home_3", false), ("idle_home_4", false)] { _ = Art3D.shared.clip(n, loops: l) }

@@ -174,7 +174,6 @@ struct HomeView: View {
             return
         }
         GameEvents.shared.post(.boxOpened(number: g.number, coins: g.coins))
-        FreeBoxNotifications.plan()
         withAnimation(.easeOut(duration: 0.2)) { gift = g }
     }
 
