@@ -91,7 +91,6 @@ extension RideController {
             v2.rescue.pull = nil
             prevState = sim.state
             acc = 0; renderAlpha = 0
-            releaseStick()
             phase = .riding
             GameEvents.shared.post(.rescued(id: pull.trap.id, paid: pull.paid))
             return
