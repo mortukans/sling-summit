@@ -20,6 +20,8 @@ private final class RideStage: ObservableObject {
     let controller: RideController
     let renderer: Ride3DRenderer?
     private var relay: AnyCancellable?
+    /// The 3D scene is on the screen. Until then the picture of the loading screen stays, or the player sees an empty sky.
+    @Published private(set) var shown = false
 
     init(mode: RideMode, store: GameStore) {
         let ctrl = RideController(mode: mode, store: store)
@@ -27,6 +29,7 @@ private final class RideStage: ObservableObject {
         let reduce = UIAccessibility.isReduceMotionEnabled
         renderer = Ride3DRenderer(controller: ctrl, reduceMotion: reduce)
         relay = ctrl.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+        renderer?.onShown = { [weak self] in withAnimation(.easeOut(duration: 0.25)) { self?.shown = true } }
     }
 }
 
@@ -73,6 +76,11 @@ private struct RideScreen: View {
                 if let b = c.banner, c.phase == .riding || c.phase == .paused { RideBannerView(banner: b).allowsHitTesting(false).dynamicTypeSize(...DynamicTypeSize.xLarge) }
                 RescueOverlay(c: c)
                 phaseCards(g)
+                if stage.renderer != nil && !stage.shown {
+                    SceneBackground(name: "key.port.\(c.mapID)", alignment: .bottom)
+                        .accessibilityElement(children: .ignore).accessibilityLabel("Loading").accessibilityIdentifier("ride.cover")
+                        .transition(.opacity)
+                }
             }
         }
         .onAppear(perform: start)

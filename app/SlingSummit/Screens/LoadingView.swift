@@ -13,7 +13,7 @@ struct LoadingView: View {
     var body: some View {
         GeometryReader { g in
             ZStack {
-                SceneBackground(name: keyArt)
+                SceneBackground(name: keyArt, alignment: .bottom)          // on an iPhone SE Pip's face moves up, clear of the title
                 // a dark fade behind the text so it reads over bright snow
                 LinearGradient(stops: [.init(color: SSColor.ink.opacity(0), location: 0.5),
                                        .init(color: SSColor.ink.opacity(0.78), location: 0.7),
