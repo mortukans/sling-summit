@@ -45,6 +45,33 @@ final class MapMenuTests: XCTestCase {
     }
 }
 
+@MainActor
+final class MenuPaymentTests: XCTestCase {
+    func testChestPaysOnceWithItsMark() {
+        let store = GameStore(inMemory: true)
+        store.openChest(forLevel: "1-11")
+        let once = store.save
+        XCTAssertTrue(once.chestsOpened.contains("1-11"))
+        XCTAssertEqual(once.gems, 10)
+        XCTAssertEqual(once.boosters["rocket"], 1)
+        XCTAssertGreaterThan(store.map(store.currentMap).coins, 0)
+        store.openChest(forLevel: "1-11")
+        XCTAssertEqual(store.save, once)
+    }
+
+    func testGemsAndGoodsTogether() {
+        let store = GameStore(inMemory: true)
+        store.save.gems = 105
+        XCTAssertTrue(store.payGems(100) { $0.put(.coins(1200), coinsOn: "harbor") })
+        XCTAssertEqual(store.map("harbor").coins, 1200)
+        XCTAssertEqual(store.save.gems, 5)
+        XCTAssertEqual(store.save.gemsSpent, 100)
+        let before = store.save
+        XCTAssertFalse(store.payGems(100) { $0.put(.coins(1200), coinsOn: "harbor") })
+        XCTAssertEqual(store.save, before)
+    }
+}
+
 final class PurchaseTests: XCTestCase {
     private let day: TimeInterval = 24 * 3600
     private let start = Date(timeIntervalSince1970: 1_800_000_000)
@@ -82,7 +109,7 @@ final class PurchaseTests: XCTestCase {
 
     func testRestoreAfterReinstallBringsBackWhatIsOwned() {
         var ledger = PurchaseLedger(), save = SaveData()
-        ledger.sync(owned: [Products.noAds, Products.starterPack], clubPeriods: [], to: &save, now: start)
+        ledger.sync(owned: [Products.noAds, Products.starterPack], clubPeriods: [], trustedNow: nil, to: &save)
         XCTAssertTrue(save.purchasedNoAds && save.purchasedStarter && save.ownedSkins.contains("sled.mint"))
         XCTAssertEqual(save.gems, 0)
         XCTAssertEqual(save.boosters["rocket"], 0)
@@ -103,49 +130,66 @@ final class PurchaseTests: XCTestCase {
         var ledger = PurchaseLedger(), save = SaveData()
         let paid = [DateInterval(start: start, duration: 30 * day)]
         XCTAssertEqual(ledger.grant(record(1, Products.clubMonthly), to: &save), .nothingToGrant)
-        ledger.sync(owned: [Products.clubMonthly], clubPeriods: paid, to: &save, now: start)
+        ledger.sync(owned: [Products.clubMonthly], clubPeriods: paid, trustedNow: start, to: &save)
         XCTAssertTrue(save.clubActive)
         XCTAssertEqual(save.gems, 50)
-        ledger.sync(owned: [], clubPeriods: [], to: &save, now: start + 31 * day)
+        // never opened again until long after the end: the five weeks that were paid for, and no more
+        ledger.sync(owned: [], clubPeriods: paid, trustedNow: start + 300 * day, to: &save)
         XCTAssertFalse(save.clubActive)
-        XCTAssertEqual(save.gems, 50)
+        XCTAssertEqual(save.gems, 250)
     }
 
     func testClubGemsEveryWeek() {
         var ledger = PurchaseLedger(), save = SaveData()
         let paid = [DateInterval(start: start, duration: 365 * day)]
-        func visit(_ d: Double) { ledger.sync(owned: [Products.clubYearly], clubPeriods: paid, to: &save, now: start + d * day) }
+        func visit(_ d: Double) { ledger.sync(owned: [Products.clubYearly], clubPeriods: paid, trustedNow: start + d * day, to: &save) }
         visit(0); XCTAssertEqual(save.gems, 50)
         visit(0); visit(6.9); XCTAssertEqual(save.gems, 50)
         visit(7); XCTAssertEqual(save.gems, 100)
         visit(8); XCTAssertEqual(save.gems, 100)
         visit(29); XCTAssertEqual(save.gems, 250)                    // away for three weeks: they are paid too
-        XCTAssertEqual(ledger.lastClubGems, start + 28 * day)
+        XCTAssertEqual(ledger.clubPaidWeek, start + 28 * day)
     }
 
-    func testClubGemsAfterABreak() {
+    /// The phone's clock is not an input any more: on day one Apple's date says day one, however often the clock moves.
+    func testMovingTheClockGivesNothing() {
+        var ledger = PurchaseLedger(), save = SaveData()
+        let paid = [DateInterval(start: start, duration: 365 * day)]
+        for _ in 1...6 { ledger.sync(owned: [Products.clubYearly], clubPeriods: paid, trustedNow: start + 60, to: &save) }
+        XCTAssertEqual(save.gems, 50)
+        // even an older signed date after a newer one pays no week twice
+        for d in [50.0, 0, 50, 0, 50] { ledger.sync(owned: [Products.clubYearly], clubPeriods: paid, trustedNow: start + d * day, to: &save) }
+        XCTAssertEqual(save.gems, 8 * 50)                            // days 0, 7 … 49
+        // nothing signed, nothing paid
+        ledger.sync(owned: [Products.clubYearly], clubPeriods: paid, trustedNow: nil, to: &save)
+        XCTAssertEqual(save.gems, 8 * 50)
+    }
+
+    func testClubWeeksOverRenewalsAndBreaks() {
+        func weeks(_ periods: [DateInterval], _ d: Double, after paid: Date? = nil) -> [Double] {
+            PurchaseLedger.clubWeeks(after: paid, periods: periods, trustedNow: start + d * day).map { $0.timeIntervalSince(start) / day }
+        }
         let first = DateInterval(start: start, duration: 30 * day)
-        let second = DateInterval(start: start + 80 * day, duration: 30 * day)
-        // last paid on day 28, back on day 80: only the first gems of the new subscription
-        let back = PurchaseLedger.clubWeeks(last: start + 28 * day, periods: [first, second], now: start + 80 * day)
-        XCTAssertEqual(back.weeks, 1)
-        XCTAssertEqual(back.last, start + 80 * day)
-        // cancelled and bought again within the week: no second helping
-        XCTAssertEqual(PurchaseLedger.clubWeeks(last: start, periods: [first], now: start + 3 * day).weeks, 0)
-        // the clock was set back: nothing now, and the week starts again
-        let clock = PurchaseLedger.clubWeeks(last: start + 5 * day, periods: [first], now: start)
-        XCTAssertEqual(clock.weeks, 0)
-        XCTAssertEqual(clock.last, start)
+        // a renewal goes on in the same rhythm, in any order of the list
+        let renewal = DateInterval(start: start + 30 * day, duration: 30 * day)
+        XCTAssertEqual(weeks([renewal, first], 45), [0, 7, 14, 21, 28, 35, 42])
+        // a change of plan overlaps: every week once
+        XCTAssertEqual(weeks([first, DateInterval(start: start + 10 * day, duration: 365 * day)], 22), [0, 7, 14, 21])
+        // back after a break: the new subscription starts with its gems, the break pays nothing
+        XCTAssertEqual(weeks([first, DateInterval(start: start + 80 * day, duration: 30 * day)], 88), [0, 7, 14, 21, 28, 80, 87])
+        // cancelled and bought again two days after the last gems: no second helping within the week
+        XCTAssertEqual(weeks([DateInterval(start: start + 30 * day, duration: 30 * day)], 36, after: start + 28 * day), [35])
+        XCTAssertEqual(weeks([first], -1), [])
     }
 
     func testLedgerCopiesMerge() throws {
         var phone = PurchaseLedger(), cloud = PurchaseLedger(), save = SaveData()
         _ = phone.grant(record(1, Products.gemsS), to: &save)
         _ = cloud.grant(record(2, Products.gemsS), to: &save)
-        phone.lastClubGems = start; cloud.lastClubGems = start + day
+        phone.clubPaidWeek = start; cloud.clubPaidWeek = start + day
         var both = phone.merged(with: cloud)
         XCTAssertEqual(both.granted, ["1", "2"])
-        XCTAssertEqual(both.lastClubGems, start + day)
+        XCTAssertEqual(both.clubPaidWeek, start + day)
         XCTAssertEqual(try JSONDecoder().decode(PurchaseLedger.self, from: JSONEncoder().encode(both)), both)
         XCTAssertEqual(both.grant(record(2, Products.gemsS), to: &save), .alreadyGranted)
     }

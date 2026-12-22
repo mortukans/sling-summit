@@ -118,7 +118,7 @@ struct LevelsView: View {
                         if !unlocked {
                             Text("Finish level \(row.number - 1) to open").font(SSFont.body(16, weight: .heavy)).foregroundStyle(.white)
                                 .lineLimit(1).minimumScaleFactor(0.7)
-                        } else if p.finished && !current {
+                        } else if p.finished {
                             HStack(spacing: 10) {
                                 StarsView(earned: p.stars, size: 22)
                                 HStack(spacing: 3) {

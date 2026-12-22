@@ -65,6 +65,42 @@ extension GameStore {
     }
 }
 
+// MARK: - One payment, one write
+
+extension SaveData {
+    mutating func put(_ r: DailyRewards.Reward, coinsOn map: String) {
+        switch r {
+        case .coins(let n): maps[map, default: MapSave()].coins += n
+        case .gems(let n): gems += n
+        case .rocket(let n): boosters["rocket", default: 0] += n
+        case .magnet(let n): boosters["magnet", default: 0] += n
+        case .skin(let id): ownedSkins.insert(id)
+        }
+    }
+}
+
+extension GameStore {
+    /// The gems go and the goods come in the same write. false: not enough gems, nothing changed.
+    func payGems(_ price: Int, for goods: (inout SaveData) -> Void) -> Bool {
+        guard save.gems >= price else { return false }
+        pay { s in
+            s.gems -= price
+            s.gemsSpent += price
+            goods(&s)
+        }
+        return true
+    }
+    /// A level's chest: the mark that it was opened and everything in it, once.
+    func openChest(forLevel id: String) {
+        guard !save.chestsOpened.contains(id) else { return }
+        let items = chest(forLevel: id), map = coinMap ?? currentMap
+        pay { s in
+            s.chestsOpened.insert(id)
+            for r in items { s.put(r, coinsOn: map) }
+        }
+    }
+}
+
 // MARK: - Events
 
 /// The menus only post what happened; sound, haptics and tracking listen.

@@ -27,7 +27,8 @@ struct PurchaseLedger: Codable, Equatable {
 
     /// Transactions that already gave their items.
     var granted: Set<String> = []
-    var lastClubGems: Date? = nil
+    /// Start of the last subscription week whose gems were paid. An App Store date, never this phone's clock.
+    var clubPaidWeek: Date? = nil
 
     // MARK: one-time purchases
 
@@ -59,29 +60,31 @@ struct PurchaseLedger: Codable, Equatable {
 
     /// Brings the save in line with the App Store: No Ads and the Starter Pack's sled come back after a reinstall (its gems
     /// and Rockets don't), the Club ends when the subscription does, and its weekly gems arrive.
-    mutating func sync(owned: Set<String>, clubPeriods: [DateInterval], to save: inout SaveData, now: Date = .now) {
+    /// `clubPeriods` and `trustedNow` come from what Apple signed; without a signed time no gems are due.
+    mutating func sync(owned: Set<String>, clubPeriods: [DateInterval], trustedNow: Date?, to save: inout SaveData) {
         if owned.contains(Products.noAds) { save.purchasedNoAds = true }
         if owned.contains(Products.starterPack) { save.purchasedStarter = true; save.ownedSkins.insert(Self.starterSled) }
         save.clubActive = !owned.isDisjoint(with: Products.club)
-        guard save.clubActive else { return }
-        let due = Self.clubWeeks(last: lastClubGems, periods: clubPeriods, now: now)
-        save.gems += due.weeks * Self.clubGems
-        lastClubGems = due.last
+        guard let trustedNow else { return }
+        let due = Self.clubWeeks(after: clubPaidWeek, periods: clubPeriods, trustedNow: trustedNow)
+        save.gems += due.count * Self.clubGems
+        clubPaidWeek = due.last ?? clubPaidWeek
     }
 
-    /// Weeks to pay now, for a player whose Club is active: the first at once, then one every 7 days, also for weeks in which
-    /// the game wasn't opened. Weeks without a subscription pay nothing. `last` is the date to remember.
-    static func clubWeeks(last: Date?, periods: [DateInterval], now: Date) -> (weeks: Int, last: Date) {
-        guard let last else { return (1, now) }
-        guard last <= now else { return (0, now) }                   // the clock was set back
-        let passed = Int(now.timeIntervalSince(last) / week)
-        guard passed > 0 else { return (0, last) }
-        let paid = (1...passed).filter { n in
-            let due = last.addingTimeInterval(Double(n) * week)
-            return periods.contains { $0.contains(due) }
-        }.count
-        // back after a break: the new subscription starts with its gems
-        return paid > 0 ? (paid, last.addingTimeInterval(Double(passed) * week)) : (1, now)
+    /// The weeks to pay now, by their start: the first when the subscription starts, then one every 7 days of paid time that
+    /// has really passed, also if the game wasn't opened. Two paid weeks never start less than 7 days apart, so nothing is
+    /// paid twice, whatever the periods look like (renewals, a change of plan, a break).
+    static func clubWeeks(after paid: Date?, periods: [DateInterval], trustedNow: Date) -> [Date] {
+        var weeks: [Date] = [], last = paid
+        for p in periods.sorted(by: { $0.start < $1.start }) {
+            var start = max(p.start, last?.addingTimeInterval(week) ?? p.start)
+            while start < p.end, start <= trustedNow {
+                weeks.append(start)
+                last = start
+                start = start.addingTimeInterval(week)
+            }
+        }
+        return weeks
     }
 
     // MARK: two copies
@@ -89,7 +92,7 @@ struct PurchaseLedger: Codable, Equatable {
     func merged(with other: PurchaseLedger) -> PurchaseLedger {
         var m = self
         m.granted.formUnion(other.granted)
-        m.lastClubGems = [lastClubGems, other.lastClubGems].compactMap { $0 }.max()
+        m.clubPaidWeek = [clubPaidWeek, other.clubPaidWeek].compactMap { $0 }.max()
         return m
     }
 }

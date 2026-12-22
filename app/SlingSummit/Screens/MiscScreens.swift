@@ -200,10 +200,7 @@ struct ChestOpenView: View {
         }
         .onAppear {
             // in the save before the animation starts: nothing is lost if the app closes now
-            if !store.save.chestsOpened.contains(levelId) {
-                store.save.chestsOpened.insert(levelId)
-                for r in items { store.grant(r) }
-            }
+            store.openChest(forLevel: levelId)
             if LaunchConfig.shared.uiTest || UIAccessibility.isReduceMotionEnabled { openNow() }
             else { fillThenOpen(quick: false) }
         }
@@ -300,9 +297,9 @@ struct SettingsView: View {
         .task { messagesBlocked = await Self.blocked() }
         #if TESTER_MAX
         .confirmationDialog("Reset progress?", isPresented: $askReset, titleVisibility: .visible) {
-            Button("Reset everything", role: .destructive) { MenuPost.button(); store.testerReset(); router.go(.splash) }
+            Button("Reset everything", role: .destructive) { MenuPost.button(); store.testerReset(); Tracking.reset(); router.go(.splash) }
         } message: {
-            Text("Levels, stars, coins, gems and upgrades start from zero. Purchases and settings stay. This can't be undone.")
+            Text("Levels, stars, coins, gems, upgrades and the numbers page start from zero. Purchases and settings stay. This can't be undone.")
         }
         #endif
     }
