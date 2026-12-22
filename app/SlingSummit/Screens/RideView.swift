@@ -122,7 +122,7 @@ private struct RideScreen: View {
             c.previewFlip(-2.3)
         case "11": c.previewFreeze(at: cfg.rideAt ?? 212, pausing: true)
         case "12": c.previewRun(sling: 1, sled: 1, secondPushOffer: true, stopAt: 0.7)
-        case "13": c.previewRun(sling: 1, sled: 1, stopAt: 0.62)
+        case "13": c.previewRun(sling: 1, sled: 1, stopAt: 0.7)       // past the "early" seed's 62 % best: NEW BEST
         case "13b": c.previewRun(sling: 1, sled: 1, crash: true, stopAt: 0.42)
         case "14": c.previewRun()
         default: break
@@ -603,7 +603,6 @@ private struct PauseCard: View {
                         .foregroundStyle(SSColor.textSecondary).lineLimit(1).minimumScaleFactor(0.7)
                     HStack(spacing: 22) {
                         PauseToggle(icon: "icon.sound", title: "SOUND", on: $store.save.settings.sound)
-                        PauseToggle(icon: "icon.music", title: "MUSIC", on: $store.save.settings.music)
                         PauseToggle(icon: "icon.haptic", title: "HAPTICS", on: $store.save.settings.haptics)
                     }
                     Button { c.resume() } label: { Label { Text("RESUME") } icon: { Image("icon.play").resizable().frame(width: 22, height: 22) } .frame(maxWidth: .infinity) }
@@ -707,7 +706,7 @@ private struct SecondPushCard: View {
     private func stop() { timer?.invalidate(); timer = nil }
 }
 
-// MARK: - 13 Run results
+// MARK: - 13 Run results / 13b Wipeout (one card)
 
 private struct ResultsCard: View {
     @ObservedObject var c: RideController
@@ -720,88 +719,156 @@ private struct ResultsCard: View {
     var body: some View {
         let s = c.summary
         ZStack {
-            // light dim: the run's last moment stays visible behind the card
-            SSColor.ink.opacity(0.12).ignoresSafeArea()
+            // light dim: the run's last moment stays visible above the card
+            LinearGradient(colors: [SSColor.ink.opacity(0.05), SSColor.ink.opacity(0.5)], startPoint: .center, endPoint: .bottom).ignoresSafeArea()
             CoinShower(count: min(24, 6 + s.earned / 60)).allowsHitTesting(false)
-            ScrollView(showsIndicators: false) {
-                GlassPanel(radius: 26) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text("DISTANCE").font(SSFont.caption).tracking(1).foregroundStyle(SSColor.textSecondary)
-                                Text("\(Int(s.distance).formatted()) m").font(SSFont.display(40)).monospacedDigit()
-                                    .accessibilityIdentifier("results.distance")
-                            }
-                            Spacer()
-                            if s.newBest {
-                                Label { Text("NEW BEST") } icon: { Image("icon.trophy").resizable().frame(width: 16, height: 16) }
-                                    .font(SSFont.body(13, weight: .black)).foregroundStyle(SSColor.ink)
-                                    .padding(.horizontal, 12).padding(.vertical, 6).background(Capsule().fill(GemStyle.gold.gradient))
-                            }
+            VStack(spacing: 0) {
+                Spacer(minLength: 40)       // room for the ribbon
+                GlassPanel(radius: 28) {
+                    VStack(spacing: 14) {
+                        // the content shrinks into a scroll view, so the buttons never leave the screen
+                        ViewThatFits(in: .vertical) {
+                            info(s)
+                            ScrollView(showsIndicators: false) { info(s) }
                         }
-                        ProgressBarView(value: s.distance / max(1, s.length), mark: s.oldBest > 0 ? s.oldBest / s.length : nil)
-                        HStack {
-                            Text("\(Int(s.distance / max(1, s.length) * 100))% OF \(Int(s.length)) M")
-                            Spacer()
-                            if s.oldBest > 0 { Text("OLD BEST \(Int(s.oldBest / s.length * 100))%").foregroundStyle(SSColor.gold) }
-                        }.font(SSFont.caption).tracking(0.6).foregroundStyle(SSColor.textSecondary)
-                        if s.crashed {
-                            TipBox(icon: "icon.info", text: "You were still flipping when you landed. Let go of the screen before touchdown and you straighten up.")
-                        }
-                        if details {
-                        Hairline()
-                        ResultRow(icon: "icon.coin", label: "Coins collected", text: "\(s.coinsCollected) × 2")
-                        Hairline()
-                        ResultRow(icon: "icon.flag", label: "Distance bonus", text: "\(s.distanceBonus)")
-                        Hairline()
-                        ResultRow(icon: "icon.income", label: "Income ×\(String(format: "%.1f", 1 + 0.1 * Double(store.level(.income) - 1)))", text: "+\(s.incomeBonus)")
-                        Hairline()
-                        ResultRow(icon: "icon.flake", label: "Golden flakes", text: "\(s.flakes) / \(c.flakeTotal)")
-                        if s.flips > 0 {
-                            Hairline()
-                            ResultRow(icon: "icon.star", label: "Flips landed", text: "\(s.flips)")
-                        }
-                        } else {
-                            Button { withAnimation(.easeOut(duration: 0.2)) { details = true } } label: {
-                                Text("SHOW DETAILS").font(SSFont.caption).tracking(1).foregroundStyle(SSColor.textSecondary).frame(maxWidth: .infinity)
-                            }.buttonStyle(.plain).accessibilityIdentifier("results.details")
-                        }
-                        TotalBox(label: s.tripled ? "You earned ×3" : "You earned", value: s.tripled ? s.earned * 3 : s.earned).padding(.top, 4)
-                        if !s.tripled {
-                            Button(action: triple) {
-                                HStack(spacing: 8) { Image("icon.ad").resizable().frame(width: 22, height: 22); Text("TRIPLE IT"); CoinAmount(value: s.earned * 3, size: 20).font(SSFont.display(18)) }
-                                    .frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(GemButtonStyle(style: .gold, size: .large)).accessibilityIdentifier("results.triple")
-                        }
-                        if let hint = c.hint {
-                            TipBox(icon: "icon.info", text: hint)
-                        } else if let k = c.suggestedUpgrade, !s.crashed {
-                            HStack(spacing: 10) {
-                                Image(k.icon).resizable().scaledToFit().frame(width: 34, height: 34)
-                                Text(k == .sled ? "Flats and uphills stop you. One more **Sled** level should get you further." : "You need more launch speed. One more **Sling** level should help.")
-                                    .font(SSFont.body(13, relativeTo: .footnote)).foregroundStyle(.white)
-                                Spacer(minLength: 0)
-                                Button { upgrade(k) } label: { CoinAmount(value: store.cost(k), size: 18) }
-                                    .buttonStyle(GemButtonStyle(style: store.canBuy(k) ? .gold : .disabled, size: .small))
-                            }
-                            .padding(12).background(RoundedRectangle(cornerRadius: 16).fill(SSColor.mint.opacity(0.12)).overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(SSColor.mint.opacity(0.4), lineWidth: 1.2)))
-                        }
-                        HStack(spacing: 10) {
-                            Button(action: done) { Text("HOME").frame(maxWidth: .infinity) }
-                                .buttonStyle(GemButtonStyle(style: .glass, size: .medium)).accessibilityIdentifier("results.continue")
-                            Button(action: retry) {
-                                HStack(spacing: 8) { Image("icon.restart").resizable().frame(width: 20, height: 20); Text("TRY AGAIN") }.frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(GemButtonStyle(style: .primary, size: .medium)).accessibilityIdentifier("results.retry")
-                        }
+                        buttons(s).layoutPriority(1).fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(16).padding(.top, 18)
+                    .padding(16).padding(.top, 22)
                 }
-                .overlay(alignment: .top) { Ribbon(text: s.crashed ? "WIPEOUT!" : (s.distance / max(1, s.length) > 0.85 ? "SO CLOSE!" : "OUT OF STEAM"), style: s.crashed ? .gold : .blue).offset(y: -26) }
-                .padding(.horizontal, SSMetrics.screenMargin).padding(.bottom, 20)
-                // sit low on the screen, like a sheet over the live scene
-                .padding(.top, details ? 60 : max(60, UIScreen.main.bounds.height * 0.38))
+                .overlay(alignment: .top) {
+                    Ribbon(text: s.crashed ? "WIPEOUT!" : (fraction(s.distance, s) > 0.85 ? "SO CLOSE!" : "OUT OF STEAM"),
+                           style: s.crashed ? .violet : .blue, size: 28, icon: s.crashed ? "icon.wipeout" : nil)
+                        .offset(y: -28)
+                }
+                .layoutPriority(1)
+            }
+            .padding(.horizontal, SSMetrics.screenMargin).padding(.bottom, 8)
+        }
+    }
+
+    private func fraction(_ d: Double, _ s: RunSummary) -> Double { min(1, d / max(1, s.length)) }
+    private func percent(_ d: Double, _ s: RunSummary) -> Int { Int(fraction(d, s) * 100) }
+    private var riderName: String { Skin.byId(store.save.equipped["rider"] ?? "")?.name ?? "Pip" }
+
+    private func info(_ s: RunSummary) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("DISTANCE").font(SSFont.caption).tracking(1).foregroundStyle(SSColor.textSecondary)
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text(Int(s.distance).formatted()).font(SSFont.display(56))
+                        Text("m").font(SSFont.display(30))
+                    }
+                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6).titleShadow()
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("results.distance")
+                }
+                Spacer(minLength: 8)
+                VStack(alignment: .trailing, spacing: 8) {
+                    if s.newBest {
+                        Label { Text("NEW BEST") } icon: { Image("icon.trophy").resizable().frame(width: 20, height: 20) }
+                            .font(SSFont.display(18)).foregroundStyle(SSColor.ink)
+                            .padding(.horizontal, 14).padding(.vertical, 6).background(Capsule().fill(GemStyle.gold.gradient))
+                    }
+                    if s.flips > 0 {
+                        HStack(spacing: 6) {
+                            Image("icon.flip").resizable().scaledToFit().frame(width: 28, height: 28)
+                            Text(s.flips == 1 ? "1 flip" : "\(s.flips) flips").font(SSFont.display(22))
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+            ProgressBarView(value: fraction(s.distance, s), mark: s.oldBest > 0 ? fraction(s.oldBest, s) : nil, height: 14)
+            HStack {
+                Text("\(percent(s.distance, s))% of \(Int(s.length).formatted()) m")
+                Spacer(minLength: 8)
+                if s.oldBest > 0 {
+                    Text("\(s.newBest ? "Old best" : "Best") \(percent(s.oldBest, s))%").foregroundStyle(SSColor.gold)
+                }
+            }
+            .font(SSFont.body(15, weight: .black, relativeTo: .subheadline)).foregroundStyle(.white)
+            tip(s)
+            earned(s)
+        }
+    }
+
+    /// One tip at most: the wipeout reason, else the level hint, else an upgrade.
+    @ViewBuilder private func tip(_ s: RunSummary) -> some View {
+        if s.crashed {
+            TipBox(icon: "icon.flip", text: "Almost! Let go a little earlier so \(riderName) lands upright.")
+        } else if let hint = c.hint {
+            TipBox(icon: "icon.info", text: hint)
+        } else if let k = c.suggestedUpgrade {
+            HStack(spacing: 10) {
+                Image(k.icon).resizable().scaledToFit().frame(width: 34, height: 34)
+                Text(k == .sled ? "Flats and uphills stop you. One more **Sled** level should get you further." : "You need more launch speed. One more **Sling** level should help.")
+                    .font(SSFont.body(13, relativeTo: .footnote)).foregroundStyle(.white)
+                Spacer(minLength: 0)
+                Button { upgrade(k) } label: { CoinAmount(value: store.cost(k), size: 18) }
+                    .buttonStyle(GemButtonStyle(style: store.canBuy(k) ? .gold : .disabled, size: .small))
+            }
+            .padding(12).background(RoundedRectangle(cornerRadius: 16).fill(SSColor.mint.opacity(0.12)).overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(SSColor.mint.opacity(0.4), lineWidth: 1.2)))
+        }
+    }
+
+    private func earned(_ s: RunSummary) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(s.tripled ? "You earned ×3" : "You earned").font(SSFont.body(18, weight: .black, relativeTo: .headline))
+                    Button { withAnimation(.easeOut(duration: 0.2)) { details.toggle() } } label: {
+                        HStack(spacing: 4) {
+                            Text(details ? "Hide details" : "See details")
+                            Image(systemName: "chevron.down").rotationEffect(.degrees(details ? 180 : 0))
+                        }
+                        .font(SSFont.body(15, weight: .black, relativeTo: .subheadline)).foregroundStyle(SSColor.ice)
+                    }
+                    .buttonStyle(.plain).accessibilityIdentifier("results.details")
+                }
+                Spacer(minLength: 8)
+                Image("icon.coin").resizable().frame(width: 30, height: 30)
+                Text((s.tripled ? s.earned * 3 : s.earned).formatted()).font(SSFont.display(34)).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.6).contentTransition(.numericText())
+            }
+            if details {
+                VStack(spacing: 0) {
+                    Hairline().padding(.vertical, 6)
+                    // coin rows add up to the total above (RunSummary.setCoins)
+                    ResultRow(icon: "icon.coin", label: "\(s.coinsCollected.formatted()) coins × \(Rewards.coinValue)", text: s.coinValue.formatted())
+                    ResultRow(icon: "icon.flag", label: "Distance bonus", text: s.distanceBonus.formatted())
+                    ResultRow(icon: "icon.income", label: "Income ×\(String(format: "%.1f", 1 + 0.1 * Double(store.level(.income) - 1)))", text: "+\(s.incomeBonus.formatted())")
+                    Hairline().padding(.vertical, 6)
+                    ResultRow(icon: "icon.flake", label: "Golden flakes", text: "\(s.flakes) / \(c.flakeTotal)")
+                    if s.flips > 0 { ResultRow(icon: "icon.flip", label: "Flips landed", text: "\(s.flips)") }
+                }
+                .transition(.opacity)
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .background(RoundedRectangle(cornerRadius: 18).fill(SSColor.ink.opacity(0.7))
+            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.white.opacity(0.12), lineWidth: 1.2)))
+    }
+
+    /// TRIPLE IT, then a small Home next to a wide TRY AGAIN.
+    private func buttons(_ s: RunSummary) -> some View {
+        VStack(spacing: 14) {
+            if !s.tripled {
+                Button(action: triple) {
+                    HStack(spacing: 8) { Image("icon.ad").resizable().frame(width: 24, height: 24); Text("TRIPLE IT"); CoinAmount(value: s.earned * 3, size: 22) }
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(GemButtonStyle(style: .gold, size: .medium)).accessibilityIdentifier("results.triple")
+            }
+            HStack(spacing: 12) {
+                Button(action: done) { Image("icon.home").resizable().scaledToFit().frame(width: 28, height: 28) }
+                    .buttonStyle(GemButtonStyle(style: .glass, size: .large))
+                    .accessibilityLabel(A11y.home).accessibilityIdentifier("results.continue")
+                Button(action: retry) {
+                    HStack(spacing: 10) { Image("icon.restart").resizable().frame(width: 26, height: 26); Text("TRY AGAIN") }.frame(maxWidth: .infinity)
+                }
+                .buttonStyle(GemButtonStyle(style: .primary, size: .large)).accessibilityIdentifier("results.retry")
             }
         }
     }
@@ -844,39 +911,23 @@ private struct LevelCompleteCard: View {
                         GlassIconButton(asset: "icon.home", label: A11y.home, action: home)
                         Spacer()
                     }
-                    Ribbon(text: "LEVEL COMPLETE!", style: .gold, size: 26)
-                    HStack(spacing: 4) {
-                        ForEach(0..<3, id: \.self) { i in
-                            Image(i < s.starsAfter ? "icon.star" : "icon.star.empty").resizable()
-                                .frame(width: i == 1 ? 64 : 52, height: i == 1 ? 64 : 52)
-                                .offset(y: i == 1 ? -10 : 0)
-                                .scaleEffect(shown > i || reduce ? 1 : 0.2).opacity(shown > i || reduce ? 1 : 0)
-                        }
+                    // the content scrolls when it can't fit (small phones, large text); the buttons stay
+                    ViewThatFits(in: .vertical) {
+                        content(s, g: g, compact: compact)
+                        ScrollView(showsIndicators: false) { content(s, g: g, compact: compact) }
                     }
-                    .accessibilityElement().accessibilityLabel("\(s.starsAfter) of 3 stars")
-                    if !compact { Image(store.save.pipFrontAsset == "pip.beanie" ? "pip.beanie" : "pip.cheer").resizable().scaledToFit().frame(height: g.size.height * 0.17) }
-                    GlassPanel(radius: 24) {
-                        VStack(spacing: 0) {
-                            ResultRow(icon: "icon.flag", label: "Finish bonus", text: "\(s.finishBonus)")
-                            Hairline()
-                            ResultRow(icon: "icon.coin", label: "Coins and distance", text: "\(s.coinValue + s.distanceBonus)")
-                            Hairline()
-                            ResultRow(icon: "icon.income", label: "Income ×\(String(format: "%.1f", 1 + 0.1 * Double(store.level(.income) - 1)))", text: "+\(s.incomeBonus)")
-                            Hairline()
-                            ResultRow(icon: "icon.flake", label: "Golden flakes \(s.flakes)/\(c.flakeTotal)") { Image(s.flakes >= 3 ? "icon.star" : "icon.star.empty").resizable().frame(width: 22, height: 22) }
-                            Hairline()
-                            ResultRow(icon: s.hits == 0 ? "icon.check.mint" : "icon.cleanrun", label: s.hits == 0 ? "Clean run · no hits" : "Clean run · hit \(s.hits)") { Image(s.hits == 0 ? "icon.star" : "icon.star.empty").resizable().frame(width: 22, height: 22) }
-                            TotalBox(label: s.tripled ? "Total ×3" : "Total", value: s.tripled ? s.earned * 3 : s.earned).padding(.top, 8)
-                        }.padding(14)
-                    }
+                    .layoutPriority(1)
                     Spacer(minLength: 0)
-                    if !s.tripled {
-                        Button(action: triple) {
-                            HStack(spacing: 8) { Image("icon.ad").resizable().frame(width: 22, height: 22); Text("TRIPLE IT"); CoinAmount(value: s.earned * 3, size: 20).font(SSFont.display(18)) }.frame(maxWidth: .infinity)
-                        }.buttonStyle(GemButtonStyle(style: .gold, size: compact ? .medium : .large)).accessibilityIdentifier("complete.triple")
+                    VStack(spacing: 10) {
+                        if !s.tripled {
+                            Button(action: triple) {
+                                HStack(spacing: 8) { Image("icon.ad").resizable().frame(width: 22, height: 22); Text("TRIPLE IT"); CoinAmount(value: s.earned * 3, size: 20).font(SSFont.display(18)) }.frame(maxWidth: .infinity)
+                            }.buttonStyle(GemButtonStyle(style: .gold, size: compact ? .medium : .large)).accessibilityIdentifier("complete.triple")
+                        }
+                        Button(action: next) { HStack { Text("NEXT LEVEL"); Image("icon.play").resizable().frame(width: 18, height: 18) }.frame(maxWidth: .infinity) }
+                            .buttonStyle(GemButtonStyle(style: .primary, size: compact ? .medium : .large)).accessibilityIdentifier("complete.next")
                     }
-                    Button(action: next) { HStack { Text("NEXT LEVEL"); Image("icon.play").resizable().frame(width: 18, height: 18) }.frame(maxWidth: .infinity) }
-                        .buttonStyle(GemButtonStyle(style: .primary, size: compact ? .medium : .large)).accessibilityIdentifier("complete.next")
+                    .layoutPriority(1).fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.horizontal, SSMetrics.screenMargin).padding(.vertical, 8)
             }
@@ -886,6 +937,45 @@ private struct LevelCompleteCard: View {
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.5)) { shown = i + 1 }
                 if i < s.starsAfter { Haptic.tap() }
             } }
+        }
+    }
+
+    private func content(_ s: RunSummary, g: GeometryProxy, compact: Bool) -> some View {
+        VStack(spacing: 10) {
+            Ribbon(text: "LEVEL COMPLETE!", style: .gold, size: 26)
+            HStack(spacing: 4) {
+                ForEach(0..<3, id: \.self) { i in
+                    Image(i < s.starsAfter ? "icon.star" : "icon.star.empty").resizable()
+                        .frame(width: i == 1 ? 64 : 52, height: i == 1 ? 64 : 52)
+                        .offset(y: i == 1 ? -10 : 0)
+                        .scaleEffect(shown > i || reduce ? 1 : 0.2).opacity(shown > i || reduce ? 1 : 0)
+                }
+            }
+            .accessibilityElement().accessibilityLabel("\(s.starsAfter) of 3 stars")
+            // the equipped rider (3D render), not the 2D Pip
+            if !compact {
+                Image(store.save.riderKey.map { "rider.\($0)" } ?? "rider.pip").resizable().scaledToFit().frame(height: g.size.height * 0.2)
+                    .accessibilityHidden(true)
+            }
+            GlassPanel(radius: 24) {
+                VStack(spacing: 0) {
+                    // coin rows add up to the total (RunSummary.setCoins)
+                    ResultRow(icon: "icon.flag", label: "Finish bonus", text: s.finishBonus.formatted())
+                    Hairline()
+                    ResultRow(icon: "icon.coin", label: "Coins and distance", text: (s.coinValue + s.distanceBonus).formatted())
+                    Hairline()
+                    ResultRow(icon: "icon.income", label: "Income ×\(String(format: "%.1f", 1 + 0.1 * Double(store.level(.income) - 1)))", text: "+\(s.incomeBonus.formatted())")
+                    Hairline()
+                    ResultRow(icon: "icon.flake", label: "Golden flakes \(s.flakes)/\(c.flakeTotal)") { Image(s.flakes >= Level.flakesPerLevel ? "icon.star" : "icon.star.empty").resizable().frame(width: 22, height: 22) }
+                    Hairline()
+                    ResultRow(icon: s.hits == 0 ? "icon.check.mint" : "icon.cleanrun", label: s.hits == 0 ? "Clean run · no hits" : "Clean run · hit \(s.hits)") { Image(s.hits == 0 ? "icon.star" : "icon.star.empty").resizable().frame(width: 22, height: 22) }
+                    if s.flips > 0 {
+                        Hairline()
+                        ResultRow(icon: "icon.flip", label: "Flips landed", text: "\(s.flips)")
+                    }
+                    TotalBox(label: s.tripled ? "Total ×3" : "Total", value: s.tripled ? s.earned * 3 : s.earned).padding(.top, 8)
+                }.padding(14)
+            }
         }
     }
 }

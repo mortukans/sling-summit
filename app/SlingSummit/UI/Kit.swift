@@ -98,9 +98,13 @@ struct Ribbon: View {
     let text: String
     var style: GemStyle = .gold
     var size: CGFloat = 24
+    var icon: String? = nil
     var body: some View {
-        Text(text).font(SSFont.display(size)).foregroundStyle(style.text)
-            .lineLimit(1).minimumScaleFactor(0.7)
+        HStack(spacing: size * 0.4) {
+            if let icon { Image(icon).resizable().scaledToFit().frame(width: size * 1.4, height: size * 1.4).accessibilityHidden(true) }
+            Text(text).font(SSFont.display(size)).foregroundStyle(style.text)
+                .lineLimit(1).minimumScaleFactor(0.7)
+        }
             .padding(.horizontal, 22).padding(.vertical, 8)
             .background(
                 ZStack {
