@@ -3,7 +3,7 @@
 import Foundation
 
 /// Saved once for the whole game (not per map).
-struct FreeBoxSave: Codable {
+struct FreeBoxSave: Codable, Equatable {
     var lastTaken: Date?                 // nil = never taken
     var taken = 0                        // free boxes only, extra boxes don't count
     var extraAvailable = false           // true from taking a free box until DONE or the extra box

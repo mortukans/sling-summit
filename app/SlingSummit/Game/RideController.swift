@@ -1,7 +1,8 @@
 // RideController.swift
-// Sling Summit — one run from launch to result. Owns the course and the RideSim,
+// Sling Summit — one run from launch to result. Owns the course and the simulation,
 // turns touches into launch power and steering, steps the sim at a fixed 60 Hz from
 // the scene's frame callback, and publishes HUD values for the SwiftUI overlay.
+// Owner: agent 2 (docs/OWNERS.md); RideController+HUD.swift belongs to agent 3.
 
 import Foundation
 import SwiftUI
@@ -12,53 +13,13 @@ enum RideMode: Equatable {
     var level: Level? { if case .level(let l) = self { l } else { nil } }
 }
 
-struct RunSummary: Equatable {
-    var finished = false
-    var distance: Double = 0
-    var length: Double = 0
-    var coinsCollected = 0
-    var coinValue = 0           // coins × 2
-    var distanceBonus = 0
-    var incomeBonus = 0
-    var finishBonus = 0
-    var flakes = 0
-    var hits = 0
-    var earned = 0              // before Triple it
-    var flips = 0
-    var crashed = false
-    var newBest = false
-    var oldBest: Double = 0
-    var starsBefore = 0
-    var starsAfter = 0
-    var gems = 0
-    var tripled = false
-
-    /// Coin rows: each row is rounded on its own and `earned` is their sum, so the card always adds up.
-    mutating func setCoins(collected: Int, distance: Double, finishBonus: Int, incomeLevel: Int) {
-        coinsCollected = collected
-        coinValue = collected * Rewards.coinValue
-        distanceBonus = Int((distance * Rewards.coinsPerMetre).rounded())
-        self.finishBonus = finishBonus
-        let base = coinValue + distanceBonus + finishBonus
-        incomeBonus = Int((Double(base) * 0.10 * Double(incomeLevel - 1)).rounded())
-        earned = base + incomeBonus
-    }
-
-    /// `previous` is the best saved before this run. NEW BEST needs a longer distance in whole
-    /// metres (what the card shows); a first run is never a new best.
-    mutating func setBest(distance: Double, previous: Double) {
-        oldBest = previous
-        newBest = previous > 0 && Int(distance) > Int(previous)
-    }
-}
-
 @MainActor
 final class RideController: ObservableObject {
-    enum Phase: Equatable { case launch, riding, paused, secondPushOffer, results, levelComplete }
+    enum Phase: Equatable { case launch, riding, paused, rescue, secondPushOffer, results, levelComplete }
 
     let mode: RideMode
     let course: Course
-    private unowned let store: GameStore
+    unowned let store: GameStore
     let sky: WorldTheme
 
     @Published var phase: Phase = .launch
@@ -92,35 +53,41 @@ final class RideController: ObservableObject {
     var pipScreen: CGPoint? = nil
     /// The landing ring around Pip while he flips (10b).
     let ring = FlipRing()
-    private var ringSinceLanding: Double? = nil
+    var ringSinceLanding: Double? = nil
 
-    private(set) var sim: RideEngine
+    var sim: RideEngine
     /// Set for formatVersion 2 courses (Frostfield Summit).
     let courseV2: CourseV2?
     var simV2: RideSimV2? { sim as? RideSimV2 }
     var flakeTotal: Int { courseV2 != nil ? 4 : 3 }
-    private var bot: BotDriver? = nil
-    private var freezeAt: Double? = nil
-    private var acc: Double = 0
-    private var hudTimer: Double = 0
-    private(set) var prevState = RideState()
-    private(set) var renderAlpha: Double = 0
-    private var stickTarget: Double = 0
-    private var stickSmoothed: Double = 0
+    var bot: BotDriver? = nil
+    var freezeAt: Double? = nil
+    var acc: Double = 0
+    var hudTimer: Double = 0
+    var prevState = RideState()
+    var renderAlpha: Double = 0
+    var stickTarget: Double = 0
+    var stickSmoothed: Double = 0
     // flips: vertical drag since takeoff (or since the touch began in the air)
-    private var dragDY: Double = 0
-    private var flipOriginDY: Double? = nil
-    private var touching = false
-    private var wasAirborne = false
-    private static let flipsLandedKey = "slingsummit.flipsLanded"
-    private var needlePhase: Double = 0
-    private var lastTickPower = 0
-    private var pullTicks = 0
-    private var wasOnWheel = false
-    private var warnedTrains = Set<Int>()
-    private var magnetThisRun = false
-    private var rocketUsedThisRun = false
-    private(set) var launched = false
+    var dragDY: Double = 0
+    var flipOriginDY: Double? = nil
+    var touching = false
+    var wasAirborne = false
+    static let flipsLandedKey = "slingsummit.flipsLanded"
+    var needlePhase: Double = 0
+    var lastTickPower = 0
+    var pullTicks = 0
+    var wasOnWheel = false
+    var warnedTrains = Set<Int>()
+    var magnetThisRun = false
+    var rocketUsedThisRun = false
+    var launched = false
+    /// The last frame posted to GameEvents (map extras read it while drawing).
+    var lastFrame: RideFrame? = nil
+    /// This ride has been paid and saved. finishRide() runs once.
+    var paid = false
+    /// UI tests (screen 10): the posed flip keeps its ring even where the frozen frame is not airborne.
+    var ringPinned: Double?
     /// Scene hooks for one-shot effects.
     var onEvent: ((RideEvent) -> Void)? = nil
     let bestBefore: Double
@@ -140,13 +107,14 @@ final class RideController: ObservableObject {
         if let at = LaunchConfig.shared.rideAt { freezeAt = at }
     }
 
+    /// Map id for saves, economy, gear and sounds: "summit", "harbor", …
+    var mapID: String { mode.level?.mapID ?? "summit" }
+
     static func makeSim(course: Course, v2: CourseV2?, sling: Int, sled: Int, income: Int, power: Double) -> RideEngine {
-        if let v2 {
-            let e = RideSimV2(course: v2, sling: sling, sled: sled, income: income, power: power)
-            e.finishBonus = course.finishBonus
-            return e
-        }
-        return RideSim(course: course, sling: sling, sled: sled, income: income, power: power)
+        guard let v2 else { fatalError("no course") }      // levels without a course file never get into LevelCatalog
+        let e = RideSimV2(course: v2, sling: sling, sled: sled, income: income, power: power)
+        e.finishBonus = course.finishBonus
+        return e
     }
 
     var levelTitle: String {
@@ -240,10 +208,10 @@ final class RideController: ObservableObject {
         if phase == .riding, simV2?.wheel != nil { simV2?.wheelLetGo = true }
         releaseStick()
     }
-    private func releaseStick() { stickTarget = 0; stickOffset = 0; stickVisible = false; touching = false; dragDY = 0; flipOriginDY = nil; sim.flipInput = 0 }
+    func releaseStick() { stickTarget = 0; stickOffset = 0; stickVisible = false; touching = false; dragDY = 0; flipOriginDY = nil; sim.flipInput = 0 }
 
     /// Drag up = front flip (+), down = backflip (−), measured from where the finger was at takeoff.
-    private func updateFlipInput() {
+    func updateFlipInput() {
         let st = sim.state
         let airborne = st.air > 0
         if airborne && !wasAirborne { flipOriginDY = touching ? dragDY : nil }
@@ -304,13 +272,25 @@ final class RideController: ObservableObject {
         updateRing(dt)
         Sound.shared.setWind(speed: sim.state.v, airborne: sim.state.air > 0, active: phase == .riding)
         if rocketActive && sim.state.rocketLeft <= 0 { rocketActive = false }
+        postFrame(dt)
         hudTimer += dt
         if hudTimer >= 0.05 { hudTimer = 0; publishHUD() }
         if sim.state.ended { endOfRun() }
     }
 
+    /// Once per frame, after the ride steps: sound, trail, speed dial and map extras read it.
+    func postFrame(_ dt: Double) {
+        guard let v2 = simV2 else { return }
+        let s = v2.s
+        let f = RideFrame(map: mapID, time: s.t, dt: dt, d: s.d, x: s.x, y: s.y, speed: s.v, inAir: s.air,
+                          surface: v2.c.surface(s.d, s.x), platform: s.on.flatMap { id in v2.c.platforms.first { $0.id == id }?.kind },
+                          progress: v2.progress, glide: 1)      // agent 2: glide = GlideMeter.remaining
+        lastFrame = f
+        GameEvents.shared.post(f)
+    }
+
     /// Great Wheel catch: a thump. Oncoming train: horn and a warning buzz, once per train.
-    private func mechanicsFeedback() {
+    func mechanicsFeedback() {
         guard let v2 = simV2 else { return }
         let onWheel = v2.wheel != nil
         if onWheel && !wasOnWheel { Haptic.loaded(); Sound.shared.play(.land) }
@@ -321,52 +301,7 @@ final class RideController: ObservableObject {
         }
     }
 
-    private func publishHUD() {
-        let s = sim.state
-        hudDistance = sim.distance
-        hudSpeedKmh = max(0, s.v) * 3.6
-        hudCoins = coinsSoFar
-        hudFlakes = s.flakes
-        hudProgress = sim.progress
-    }
-
-    /// Appears when a flip starts, follows Pip, fades 0.2 s after touchdown; a light tick when the dot enters the green.
-    /// UI tests (screen 10): the posed flip keeps its ring even where the frozen frame is not airborne.
-    private var ringPinned: Double?
-
-    private func updateRing(_ dt: Double) {
-        if let a = ringPinned {
-            ring.shown = true
-            ring.degrees = remainder(a, 2 * .pi) * 180 / .pi
-            if ring.centre != pipScreen { ring.centre = pipScreen }
-            return
-        }
-        let p = prevState, s = sim.state
-        if s.air > 0 && s.flipArmed {
-            let flip = p.air > 0 ? p.flip + (s.flip - p.flip) * renderAlpha : s.flip     // the angle Pip is drawn at
-            guard ring.shown || abs(flip) > 0.09 else { return }
-            let wasSafe = !ring.shown || ring.safe
-            if !ring.shown { withAnimation(.easeOut(duration: 0.15)) { ring.shown = true } }
-            ring.degrees = remainder(flip, 2 * .pi) * 180 / .pi
-            if !wasSafe && ring.safe { Haptic.tap() }
-            ringSinceLanding = nil
-        } else if ring.shown {
-            // keep the angle he landed at on the dial while it fades
-            let t = (ringSinceLanding ?? 0) + dt
-            ringSinceLanding = t
-            if t >= 0.2 { withAnimation(.easeOut(duration: 0.2)) { ring.shown = false }; ringSinceLanding = nil }
-        }
-        if ring.shown && ring.centre != pipScreen { ring.centre = pipScreen }
-    }
-
-    private var incomeMult: Double { 1 + 0.10 * Double(sim.income - 1) }
-
-    private var coinsSoFar: Int {
-        var c = (Double(sim.state.coins * Rewards.coinValue) + sim.distance * Rewards.coinsPerMetre) * incomeMult
-        return Int(c.rounded())
-    }
-
-    private func handle(_ e: RideEvent) {
+    func handle(_ e: RideEvent) {
         onEvent?(e)
         switch e {
         case .coin: Haptic.coin(); Sound.shared.play(.coin)
@@ -400,22 +335,6 @@ final class RideController: ObservableObject {
         }
     }
 
-    /// 10c: FRONTFLIP / BACKFLIP / DOUBLE … with the coins (income bonus included) and speed the landing earned.
-    private func flipBanner(_ n: Int) -> Banner {
-        let turns = abs(n), word = n > 0 ? "FRONTFLIP!" : "BACKFLIP!"
-        let title = turns == 1 ? word : turns == 2 ? "DOUBLE\n\(word)" : turns == 3 ? "TRIPLE\n\(word)" : "\(turns)×\n\(word)"
-        let coins = Int((Double(turns * TrackV2.flipCoins * Rewards.coinValue) * incomeMult).rounded())
-        return Banner(title: title, subtitle: nil, style: .trick, coins: coins, speedKmh: Int((Double(turns) * Ramps.trickBonus * 3.6).rounded()))
-    }
-
-    private func show(_ b: Banner, for seconds: Double = 1.4) {
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { banner = b }
-        let id = b.id
-        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
-            if self?.banner?.id == id { withAnimation(.easeOut(duration: 0.25)) { self?.banner = nil } }
-        }
-    }
-
     // MARK: - Pause
 
     func pause() { guard phase == .riding else { return }; phase = .paused; releaseStick(); Sound.shared.setWind(speed: 0, airborne: false, active: false) }
@@ -423,7 +342,7 @@ final class RideController: ObservableObject {
 
     // MARK: - End of run
 
-    private func endOfRun() {
+    func endOfRun() {
         Sound.shared.setWind(speed: 0, airborne: false, active: false)
         publishHUD()
         releaseStick()
@@ -432,12 +351,12 @@ final class RideController: ObservableObject {
             phase = .secondPushOffer
             return
         }
-        finishRun()
+        finishRide()
     }
 
     func acceptSecondPush() {
         AdService.shared.showRewarded(.secondPush, club: club) { [weak self] ok in
-            guard let self else { return }
+            guard let self, self.phase == .secondPushOffer else { return }
             if ok {
                 self.usedSecondPush = true
                 self.sim.secondPush(power: 1.0)
@@ -447,10 +366,15 @@ final class RideController: ObservableObject {
             } else { self.declineSecondPush() }
         }
     }
-    func declineSecondPush() { usedSecondPush = true; finishRun() }
+    func declineSecondPush() { guard phase == .secondPushOffer else { return }; usedSecondPush = true; finishRide() }
 
-    /// Applies the run to the save and opens the right result screen.
-    private func finishRun() {
+    /// Left from Pause (restart, home): the ride counts and its coins are kept, but no result card.
+    func quitRide() { if launched { finishRide(showCard: false) } }
+
+    /// The ONE place where a ride ends: applies it to the save and opens the right result screen. Runs once per ride.
+    func finishRide(showCard: Bool = true) {
+        guard !paid else { return }
+        paid = true
         let s = sim.state
         var sum = RunSummary()
         sum.finished = s.finished
@@ -477,7 +401,7 @@ final class RideController: ObservableObject {
             if store.save.tutorialDone { AdService.shared.countRun(store) }   // the tutorial ride never counts
             store.save.tutorialDone = true
         }
-        phase = s.finished ? .levelComplete : .results
+        if showCard { phase = s.finished ? .levelComplete : .results }
     }
 
     func tripleIt(completion: @escaping (Bool) -> Void) {
@@ -508,7 +432,7 @@ final class RideController: ObservableObject {
         renderAlpha = 1
         publishHUD()
         if secondPushOffer && !sim.state.finished { phase = .secondPushOffer; return }
-        finishRun()
+        finishRide()
         if crash { simV2?.previewCrash(); summary.crashed = true; summary.finished = false; phase = .results }
     }
 
@@ -538,30 +462,4 @@ final class RideController: ObservableObject {
     /// UI tests: the banner of a landed flip (n turns, + = front).
     func previewFlipBanner(_ n: Int) { banner = flipBanner(n) }
 
-    /// Hint for the results card after 2 failed runs in a row.
-    var hint: String? {
-        guard case .level(let l) = mode else { return nil }
-        let p = store.progress(l.id)
-        guard p.failedRunsInARow >= 2, !l.hints.isEmpty else { return nil }
-        return l.hints[(p.failedRunsInARow - 2) % l.hints.count]
-    }
-
-    /// Cheapest upgrade that should help (results card suggestion).
-    var suggestedUpgrade: UpgradeKind? {
-        guard !summary.finished, !summary.crashed else { return nil }
-        let sling = store.level(.sling), sled = store.level(.sled)
-        if sling >= UpgradeKind.maxLevel && sled >= UpgradeKind.maxLevel { return nil }
-        return sling <= sled ? .sling : .sled
-    }
-}
-
-/// The landing ring's state. Its own object: it changes every frame while Pip flips, and only the ring should redraw.
-@MainActor
-final class FlipRing: ObservableObject {
-    @Published var shown = false
-    /// Pip's flip, −180…180°: 0 = upright, + = front flip = clockwise on the dial (rider seen from his right, riding left to right).
-    @Published var degrees = 0.0
-    /// Pip's body centre in screen points; nil = not known (2D fallback).
-    @Published var centre: CGPoint? = nil
-    var safe: Bool { abs(degrees) <= TrackV2.flipLandDeg }
 }

@@ -98,6 +98,7 @@ struct RootView: View {
             Sound.shared.enabled = store.save.settings.sound
             Sound.shared.start()
             PurchaseService.shared.start()
+            AppParts.start(store: store)
             store.startSession()
             ScreenJump.apply(store: store, router: router)
         }

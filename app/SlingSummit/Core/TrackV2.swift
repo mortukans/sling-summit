@@ -41,193 +41,6 @@ enum TrackV2 {
     static let trainWarnSeconds = 1.5                // horn, headlight and banner this long before a train meets Pip
 }
 
-// MARK: - Course file
-
-struct CourseV2Data: Decodable {
-    struct Centreline: Decodable {
-        let res: Double
-        let count: Int
-        let X: [Double], Z: [Double], y: [Double], heading: [Double], bank: [Double]
-        let halfWidth: [Double], flatHalfWidth: [Double], wallHeight: [Double]
-        let section: [String]
-        let line: [Double]
-        let lowLine: [Double]?
-    }
-    struct Platform: Decodable, Hashable {
-        let id: String, kind: String
-        let d0: Double, d1: Double, x0: Double, x1: Double, y0: Double, y1: Double
-        let pushX: Double?
-        func top(_ d: Double) -> Double { y0 + (y1 - y0) * (d - d0) / (d1 - d0) }
-    }
-    struct Surf: Decodable {
-        let id: String, type: String
-        let from: Double, to: Double, x0: Double, x1: Double
-    }
-    struct Object: Decodable, Identifiable {
-        let id: String, type: String
-        let tint: String?
-        let d: Double, x: Double, y: Double
-        let x0: Double?, x1: Double?
-        let exitSpeed: Double?, angle: Double?, lipHeight: Double?, rampLength: Double?, width: Double?
-        let style: String?
-        // wheel: hub (course distance, height), radius, start angle, spin w0 → w1 over `ramp` s, release angles
-        let cd: Double?, cy: Double?, R: Double?, a0: Double?, w0: Double?, w1: Double?, ramp: Double?
-        let aMin: Double?, aBot: Double?, aMax: Double?
-    }
-    struct Zone: Decodable { let id: String, name: String, teaches: String?, d0: Double, d1: Double }
-    struct LevelStretch: Decodable { let id: String, name: String, finish: Double, targetTier: Int }
-    struct Scenery: Decodable { let asset: String, pos: [Double], yaw: Double, scale: Double, d: Double }
-
-    let formatVersion: Int
-    let id: String, name: String, theme: String
-    let length: Double, courseEnd: Double
-    let marks: [String: Double]
-    let zones: [Zone]
-    let centreline: Centreline
-    let platforms: [Platform]
-    let surfaces: [Surf]
-    let objects: [Object]
-    let levels: [LevelStretch]
-    let scenery: [Scenery]
-}
-
-final class CourseV2 {
-    let data: CourseV2Data
-    let res: Double
-    let length: Double
-    let objects: [CourseV2Data.Object]      // stable-sorted by d (as Python's sorted)
-    private let od: [Double]
-    var platforms: [CourseV2Data.Platform] { data.platforms }
-    private var c: CourseV2Data.Centreline { data.centreline }
-    /// Great Wheels (Timber) and the oncoming trains' meeting points (Express, marks meetA / meetB).
-    let wheels: [GreatWheel]
-    let trainMeets: (a: Double, b: Double)?
-
-    init(data: CourseV2Data) {
-        self.data = data
-        res = data.centreline.res
-        length = data.length
-        objects = data.objects.enumerated().sorted { a, b in a.element.d != b.element.d ? a.element.d < b.element.d : a.offset < b.offset }.map(\.element)
-        od = objects.map(\.d)
-        wheels = objects.compactMap(GreatWheel.init)
-        if let a = data.marks["meetA"], let b = data.marks["meetB"] { trainMeets = (a, b) } else { trainMeets = nil }
-    }
-
-    /// Where this course's art lives under Art3D (`<dir>/map/<chunkPrefix>NN.usdz`, `<dir>/assets`, `<dir>/objects`).
-    private(set) var artDir = "summit"
-    private(set) var chunkPrefix = "frostfield_summit_chunk_"
-    /// Sky texture of its own (`<dir>/tex_<dir>_sky.png`), if the map ships one.
-    var customSky: String? = nil
-
-    /// The bundled formatVersion 2 maps in play order: level id → (art folder, JSON name, chunk prefix, world, index, blurb,
-    /// par time in s; nil = length / 17.5 m/s).
-    struct MapInfo {
-        let levelId: String; let dir: String; let json: String; let chunkPrefix: String; let world: Int; let index: Int; let teaches: String; let sky: String?
-        var par: Int? = nil
-    }
-    static let maps: [MapInfo] = [
-        .init(levelId: "1-11", dir: "summit", json: "frostfield_summit", chunkPrefix: "frostfield_summit_chunk_", world: 1, index: 11,
-              teaches: "The whole mountain: jumps, ice pillars, rooftops, a halfpipe and the big ski jump.", sky: nil),
-        .init(levelId: "1-12", dir: "harbor", json: "harbor", chunkPrefix: "harbor_chunk_", world: 1, index: 12,
-              teaches: "Town stairs, container hops, a crane launch, an icebreaker and the lighthouse leap.", sky: nil),
-        .init(levelId: "2-11", dir: "timber", json: "timber", chunkPrefix: "timber_chunk_", world: 2, index: 11,
-              teaches: "The log flume, the sawmill roofs, the broken trestle and the Great Wheel: hold on, let go in the green!", sky: nil, par: 96),
-        .init(levelId: "3-11", dir: "aurora", json: "aurora", chunkPrefix: "aurora_chunk_", world: 3, index: 11,
-              teaches: "A crystal cave, spire hops, an ice bridge, the observatory and the telescope launch. Fly through the aurora rings!", sky: "tex_aurora_sky", par: 70),
-        .init(levelId: "4-11", dir: "express", json: "express", chunkPrefix: "express_chunk_", world: 4, index: 11,
-              teaches: "Dodge the oncoming trains in the tunnel, then the falling viaduct, the ice flume, the snow shed and the station leap.", sky: nil, par: 90),
-    ]
-
-    private static var cache: [String: CourseV2] = [:]
-    static func forLevel(_ id: String) -> CourseV2? {
-        if let c = cache[id] { return c }
-        guard let m = maps.first(where: { $0.levelId == id }),
-              let url = Bundle.main.url(forResource: m.json, withExtension: "json", subdirectory: "Art3D/\(m.dir)"),
-              let d = try? Data(contentsOf: url), let data = try? JSONDecoder().decode(CourseV2Data.self, from: d) else { return nil }
-        let c = CourseV2(data: data)
-        c.artDir = m.dir; c.chunkPrefix = m.chunkPrefix; c.customSky = m.sky
-        cache[id] = c
-        return c
-    }
-    /// The bundled Frostfield Summit (nil if the 3D art is missing).
-    static var summit: CourseV2? { forLevel(TrackV2.summitId) }
-
-    // ground ------------------------------------------------------------------------------
-    func interp(_ arr: [Double], _ d: Double) -> Double {
-        let f = max(0.0, min(d / res, Double(arr.count) - 1.000001))
-        let i = Int(f)
-        return arr[i] + (arr[i + 1] - arr[i]) * (f - Double(i))
-    }
-    func baseY(_ d: Double) -> Double { interp(c.y, d) }
-    func halfWidth(_ d: Double) -> Double { interp(c.halfWidth, d) }
-    func flatHalfWidth(_ d: Double) -> Double { interp(c.flatHalfWidth, d) }
-    func heading(_ d: Double) -> Double { interp(c.heading, d) }
-    func bank(_ d: Double) -> Double { interp(c.bank, d) }
-    func centre(_ d: Double) -> (x: Double, z: Double) { (interp(c.X, d), interp(c.Z, d)) }
-    func racingLine(_ d: Double) -> Double {
-        let i = min(c.line.count - 1, max(0, Int((d / res).rounded(.toNearestOrEven))))
-        return c.line[i]
-    }
-    func section(_ d: Double) -> String { c.section[min(c.section.count - 1, max(0, Int(d / res)))] }
-
-    /// Highest platform covering (d, x) whose top is not above `below` (nil = any).
-    func platformAt(_ d: Double, _ x: Double, below: Double? = nil) -> (top: Double, p: CourseV2Data.Platform)? {
-        var best: (Double, CourseV2Data.Platform)? = nil
-        for p in data.platforms where p.d0 <= d && d <= p.d1 && p.x0 <= x && x <= p.x1 {
-            let top = p.top(d)
-            if let below, top > below { continue }
-            if best == nil || top > best!.0 { best = (top, p) }
-        }
-        return best.map { (top: $0.0, p: $0.1) }
-    }
-
-    func ground(_ d: Double, _ x: Double, below: Double? = nil) -> (y: Double, p: CourseV2Data.Platform?) {
-        let b = baseY(d)
-        if let p = platformAt(d, x, below: below), p.top >= b { return (p.top, p.p) }
-        return (b, nil)
-    }
-
-    func wallPlatform(_ d: Double, _ x: Double, _ h: Double) -> CourseV2Data.Platform? {
-        if let p = platformAt(d, x), p.top > h + TrackV2.stepUp { return p.p }
-        return nil
-    }
-
-    func wallLift(_ d: Double, _ x: Double) -> Double {
-        let f = interp(c.flatHalfWidth, d), h = interp(c.halfWidth, d), w = interp(c.wallHeight, d)
-        if w <= 0 || abs(x) <= f || h <= f { return 0 }
-        let u = min(1.0, (abs(x) - f) / (h - f))
-        return w * u * u
-    }
-    /// Wall slope dy/d|x| at x (for rolling Pip on the halfpipe walls).
-    func wallAngle(_ d: Double, _ x: Double) -> Double {
-        let f = interp(c.flatHalfWidth, d), h = interp(c.halfWidth, d), w = interp(c.wallHeight, d)
-        if w <= 0 || abs(x) <= f || h <= f { return 0 }
-        let u = min(1.0, (abs(x) - f) / (h - f))
-        return atan(2 * w * u / (h - f)) * (x < 0 ? -1 : 1)
-    }
-
-    func vis(_ d: Double, _ x: Double) -> Double { wallLift(d, x) - x * tan(bank(d)) }
-
-    func surface(_ d: Double, _ x: Double) -> String {
-        for s in data.surfaces where s.from <= d && d <= s.to && s.x0 <= x && x <= s.x1 { return s.type }
-        return "snow"
-    }
-
-    func objects(between d0: Double, _ d1: Double) -> ArraySlice<CourseV2Data.Object> {
-        var lo = 0, hi = od.count
-        while lo < hi { let m = (lo + hi) / 2; if od[m] < d0 { lo = m + 1 } else { hi = m } }   // bisect_left
-        var a = lo, b = od.count
-        while a < b { let m = (a + b) / 2; if od[m] <= d1 { a = m + 1 } else { b = m } }        // bisect_right
-        return objects[lo..<max(lo, a)]
-    }
-
-    /// World position of (d, x) at height y. Downhill at heading 0 is −Z.
-    func world(_ d: Double, _ x: Double, _ y: Double) -> SIMD3<Float> {
-        let (cx, cz) = centre(d), h = heading(d)
-        return SIMD3(Float(cx + x * cos(h)), Float(y), Float(cz + x * sin(h)))
-    }
-}
-
 // MARK: - Simulation
 
 struct RideStateV2 {
@@ -256,10 +69,10 @@ final class RideSimV2 {
     let sling: Int, sled: Int, income: Int
     let finish: Double
     var finishBonus = 0
-    private(set) var s = RideStateV2()
-    private(set) var taken = Set<String>()
-    private var passing: [(id: String, p: CourseV2Data.Platform)] = []
-    private var plat: CourseV2Data.Platform? = nil
+    var s = RideStateV2()
+    var taken = Set<String>()
+    var passing: [(id: String, p: CourseV2Data.Platform)] = []
+    var plat: CourseV2Data.Platform? = nil
     /// Bot: follow the racing line (validate.py `racing`). Player: `stick`.
     var followLine = false
     var stick = 0.0
@@ -271,15 +84,17 @@ final class RideSimV2 {
     var botTricks = true
     /// Player flip input −1…+1 (+ = front flip). Only works on jumps long enough for a trick.
     var flipInput = 0.0
-    private(set) var events: [V2Event] = []
+    var events: [V2Event] = []
     var recordEvents = false
-    private var pending: [RideEvent] = []
+    var pending: [RideEvent] = []
     /// Riding the Great Wheel (Timber). The player lets go by lifting the finger (`wheelLetGo`); the bot at `aBot`.
-    private(set) var wheel: WheelRide? = nil
+    var wheel: WheelRide? = nil
     var wheelLetGo = false
     /// Oncoming trains in Express's first tunnel; `speedAvg` times their start.
-    private(set) var trains: [OncomingTrain]
-    private var speedAvg: Double
+    var trains: [OncomingTrain]
+    /// Rules of levels 6–8 (SummitRules/HardRide.swift): moving hazards, geysers, sliding platforms, wind, traps. nil on 1–5.
+    var hardRide: HardRide? = nil
+    var speedAvg: Double
 
     init(course: CourseV2, sling: Int, sled: Int, income: Int = 1, power: Double, finish: Double? = nil) {
         c = course
@@ -297,7 +112,7 @@ final class RideSimV2 {
         trains.firstIndex { t in t.secondsToMeet(d: s.d, v: s.v).map { $0 <= TrackV2.trainWarnSeconds } ?? false }
     }
 
-    private static let mu: [String: Double] = ["snow": Physics.Friction.snow, "ice": Physics.Friction.ice, "deep": Physics.Friction.deep]
+    static let mu: [String: Double] = ["snow": Physics.Friction.snow, "ice": Physics.Friction.ice, "deep": Physics.Friction.deep]
 
     // MARK: input
     func tap() {
@@ -320,11 +135,11 @@ final class RideSimV2 {
         if !s.air { s.v = Launch.speed(slingLevel: sling, power: power) }
     }
 
-    private func ev(_ name: String, id: String? = nil, on: String? = nil) {
+    func ev(_ name: String, id: String? = nil, on: String? = nil) {
         if recordEvents { events.append(V2Event(name: name, d: (s.d * 100).rounded() / 100, id: id, on: on)) }
     }
 
-    private func steer(_ rate0: Double) {
+    func steer(_ rate0: Double) {
         let dt = Physics.fixedStep
         var rate = rate0
         if followLine {
@@ -344,13 +159,13 @@ final class RideSimV2 {
         }
     }
 
-    private func slope(_ d: Double, _ p: CourseV2Data.Platform?) -> Double {
+    func slope(_ d: Double, _ p: CourseV2Data.Platform?) -> Double {
         if let p { return (p.y1 - p.y0) / (p.d1 - p.d0) }
         let e = 0.5
         return (c.baseY(d + e) - c.baseY(d - e)) / (2 * e)
     }
 
-    private func isPassing(_ id: String) -> Bool { passing.contains { $0.id == id } }
+    func isPassing(_ id: String) -> Bool { passing.contains { $0.id == id } }
 
     @discardableResult
     func step() -> [RideEvent] {
@@ -359,6 +174,7 @@ final class RideSimV2 {
         if wheel != nil { wheelStep(); return pending }
         let dt = Physics.fixedStep, g = Physics.gravity
         let d0 = s.d
+        hardBefore(dt)
         if s.air {
             s.airT += dt
             steer(Steering.rate * TrackV2.airSteer)
@@ -428,12 +244,13 @@ final class RideSimV2 {
         if s.t > 600 { s.ended = true }
         s.wobble = max(0, s.wobble - dt)
         mechanics()
+        hardAfter(from: d0)
         return pending
     }
 
     // MARK: map mechanics (after the base step, as the reference: catch the wheel, run the trains)
 
-    private func mechanics() {
+    func mechanics() {
         if s.air && !s.ended, let w = c.wheels.first(where: { !taken.contains($0.id) && WheelRide.catches($0, d: s.d, y: s.y) }) {
             taken.insert(w.id)
             wheel = WheelRide(w); wheelLetGo = false
@@ -456,7 +273,7 @@ final class RideSimV2 {
 
     /// On the wheel Pip goes round with the paddle (steering at half rate, pickups as usual) until he lets go
     /// (not before `aMin`) or the wheel throws him at `aMax`; the flight after that is a normal jump.
-    private func wheelStep() {
+    func wheelStep() {
         guard var w = wheel else { return }
         let d0 = s.d
         steer(Steering.rate * TrackV2.wheelSteer)
@@ -480,7 +297,7 @@ final class RideSimV2 {
     /// The player's flip: the spin follows the finger. Let go and the rider turns to the nearest
     /// upright (carrying the spin's momentum into it), timed to be straight before touchdown.
     /// Short hops (no trick window) never spin.
-    private func spin(_ dt: Double) {
+    func spin(_ dt: Double) {
         guard !followLine else { return }
         guard s.trickArmed else { s.flipRate = 0; s.flip *= max(0, 1 - 10 * dt); return }
         let input = max(-1, min(1, flipInput))
@@ -499,7 +316,7 @@ final class RideSimV2 {
         s.flip += s.flipRate * dt
     }
 
-    private func takeoff(vd: Double, vy: Double, d: Double, y: Double, kicker: String?) {
+    func takeoff(vd: Double, vy: Double, d: Double, y: Double, kicker: String?) {
         s.air = true; s.vd = vd; s.vy = vy; s.d = d; s.y = y; s.airT = 0; s.on = nil
         let T = Self.predictAir(c, d: d, x: s.x, y: y, vd: vd, vy: vy)
         s.airPredicted = T
@@ -509,7 +326,7 @@ final class RideSimV2 {
         pending.append(kicker != nil ? .kicker : .jump(airTime: T))
     }
 
-    private func land(_ gy: Double, _ p: CourseV2Data.Platform?) {
+    func land(_ gy: Double, _ p: CourseV2Data.Platform?) {
         let k = slope(s.d, p)
         plat = p
         let phi = atan(-k)
@@ -559,7 +376,7 @@ final class RideSimV2 {
         pending.append(.landed(kind, airTime: s.airT))
     }
 
-    private func bonk(_ p: CourseV2Data.Platform) {
+    func bonk(_ p: CourseV2Data.Platform) {
         passing.append((p.id, p))
         s.x = (p.pushX ?? 1) > 0 ? p.x1 + Physics.sledHalfWidth + 0.1 : p.x0 - Physics.sledHalfWidth - 0.1
         let lim = c.halfWidth(s.d) - Physics.sledHalfWidth
@@ -571,7 +388,7 @@ final class RideSimV2 {
     }
 
     // MARK: objects
-    private func objects(_ d0: Double) {
+    func objects(_ d0: Double) {
         let reach = magnet ? Boosters.magnetRadius : steerAssist ? Boosters.assistAttractRadius : Obstacles.pickupRadius
         for o in c.objects(between: d0 - 4, s.d + 4) {
             if taken.contains(o.id) { continue }
@@ -622,7 +439,7 @@ final class RideSimV2 {
 
     /// Aurora rings (maps/aurora/sim_ext.py): in the air, crossing a ring's d within 1.2 m sideways and
     /// 1.2 m in height (Pip's centre = y + 0.5) adds 2 m/s along the flight direction and 5 coins, once.
-    private func rings(_ d0: Double) {
+    func rings(_ d0: Double) {
         guard s.air else { return }
         for o in c.objects(between: d0, s.d) where o.type == "ring" && !taken.contains(o.id) {
             if d0 <= o.d && o.d <= s.d && abs(s.x - o.x) <= TrackV2.ringReach && abs(s.y + 0.5 - o.y) <= TrackV2.ringReach {
@@ -674,7 +491,7 @@ struct GreatWheel {
 
 struct WheelRide {
     let w: GreatWheel
-    private(set) var a: Double, t = 0.0, omega: Double
+    var a: Double, t = 0.0, omega: Double
     init(_ w: GreatWheel) { self.w = w; a = w.a0; omega = w.w0 }
 
     /// Pip is in the air within 3 m past the catch point and 7 m of its height (once per run).
@@ -697,8 +514,8 @@ struct WheelRide {
 /// Touching one counts as a hit and pushes Pip clear.
 struct OncomingTrain {
     let x: Double, meet: Double, length: Double, trigger: Double
-    private(set) var front: Double? = nil
-    private(set) var done = false, didHit = false
+    var front: Double? = nil
+    var done = false, didHit = false
     static let speed = 27.0, halfWidth = 1.65
 
     init(x: Double, meet: Double, length: Double, trigger: Double) { self.x = x; self.meet = meet; self.length = length; self.trigger = trigger }
@@ -736,7 +553,7 @@ struct OncomingTrain {
 
 enum LandingKind: Equatable { case clean, ok, hard }
 
-// MARK: - Common engine interface (v1 RideSim and v2 RideSimV2)
+// MARK: - Engine interface
 
 /// What RideController and the renderers need from a ride simulation.
 protocol RideEngine: AnyObject {
@@ -750,15 +567,12 @@ protocol RideEngine: AnyObject {
     var sling: Int { get }
     var income: Int { get }
     var distance: Double { get }
-    var earnedCoins: Int { get }
     var progress: Double { get }
     func tap()
     @discardableResult func fireRocket() -> Bool
     func secondPush(power: Double)
     @discardableResult func step() -> [RideEvent]
 }
-
-extension RideSim: RideEngine {}
 
 extension RideSimV2: RideEngine {
     /// v1-shaped view of the v2 state for the HUD, results and the shared renderer code.
@@ -779,31 +593,4 @@ extension RideSimV2: RideEngine {
     }
     var distance: Double { min(s.d, finish) }
     var progress: Double { min(1, s.d / finish) }
-    var earnedCoins: Int {
-        let incomeMult = 1 + 0.10 * Double(income - 1)
-        var earned = Int(((Double((s.coins + s.targetCoins + s.ringCoins + s.flipCoins) * Rewards.coinValue) + distance * Rewards.coinsPerMetre) * incomeMult).rounded())
-        if s.finished { earned += Int((Double(finishBonus) * incomeMult).rounded()) }
-        return earned
-    }
-}
-
-extension Level {
-    /// Golden flakes hidden on every level (the flake star needs all of them).
-    static let flakesPerLevel = 4
-
-    /// The bundled formatVersion 2 maps as level cards (the ride loads `CourseV2.forLevel`).
-    /// Numbered 1…n in play order (the ids keep their original names so saves carry over).
-    static let v2Levels: [Level] = CourseV2.maps.enumerated().compactMap { i, m in
-        guard let c = CourseV2.forLevel(m.levelId) else { return nil }
-        let theme = WorldTheme.of(world: m.world)
-        return Level(formatVersion: 2, id: m.levelId, world: m.world, worldName: theme.title, index: i + 1,
-                     name: c.data.name, teaches: m.teaches,
-                     length: c.length, targetTier: 1, firstRunFinish: true, finishBonus: 600, trackHalfWidth: 6,
-                     theme: theme, profile: [], surfaces: [], checkpoints: [], objects: [],
-                     intendedSolution: "", hints: ["Steer onto the blue kickers: they always land you safely.",
-                                                   "On long jumps, drag up for a front flip or down for a backflip. Let go before you land.",
-                                                   "Land in the middle of the targets for 20 coins."],
-                     parSeconds: m.par ?? Int((c.length / 17.5).rounded()))
-    }
-    static var summit: Level? { v2Levels.first { $0.id == TrackV2.summitId } }
 }

@@ -2,6 +2,8 @@
 import Foundation
 
 enum Gear: String, Codable, CaseIterable { case sling, sled, income }
+/// Without this a [Gear: Int] is written as an array in random order instead of {"sling": 1, ...}.
+extension Gear: CodingKeyRepresentable {}
 
 /// One file per map: economy/<map>.json, made by kit/economy.py. Load it from the map's own download, never hard-code it.
 struct MapEconomy: Codable {
@@ -12,7 +14,7 @@ struct MapEconomy: Codable {
 }
 
 /// Saved once per map id. Going back to an old map restores exactly this.
-struct MapSave: Codable {
+struct MapSave: Codable, Equatable {
     var gear: [Gear: Int] = [.sling: 1, .sled: 1, .income: 1]
     var coins = 0
     var ridesBeforeFirstFinish = 0

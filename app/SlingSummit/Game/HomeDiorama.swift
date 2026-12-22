@@ -3,6 +3,7 @@
 // on the deck, three friends wait by the lodge, the chimney smokes and the lights sway.
 // Art: Resources/Art3D/basecamp/basecamp.usdz (camera `homeCam`, locators `slingSpot`, `pipSpot`,
 // `chestSpot`, `riderSpot_1…3`, a 4 s ambient loop). The sling tier follows the Sling level.
+// Owner: agent 4; sling, sled and rider: HomeDiorama+Gear.swift, agent 5 (docs/OWNERS.md).
 // If the Base Camp file is missing, a simple set is built from the World 1 kit instead.
 
 import SwiftUI
@@ -12,27 +13,27 @@ import Combine
 @MainActor
 final class HomeDiorama: ObservableObject {
     let view: ARView
-    private let root = AnchorEntity(world: .zero)
-    private let camera = PerspectiveCamera()
-    private let rig = Entity()           // holds the rider, at pipSpot
-    private let slingHolder = Entity()   // holds the sling tier, at slingSpot
-    private var pip: Entity?
-    private var friends: [Entity] = []
-    private var friendSpots: [Transform] = []
-    private var sledKey: String
-    private var riderKey: String?
-    private var slingTier = 0
-    private var baseCamp = false
-    private var clip = ""
-    private var busyUntil: Double = 0
-    private var nextIdle: Double = 9
-    private var time: Double = 0
-    private var updateSub: Cancellable?
-    private let bursts = Entity()
-    private var coin: Entity?
-    private var camPos: SIMD3<Float> = [0.9, 3.6, -12.4]
-    private var camLook: SIMD3<Float> = [0, 0.377, 1.0]
-    private(set) var ready = false
+    let root = AnchorEntity(world: .zero)
+    let camera = PerspectiveCamera()
+    let rig = Entity()           // holds the rider, at pipSpot
+    let slingHolder = Entity()   // holds the sling tier, at slingSpot
+    var pip: Entity?
+    var friends: [Entity] = []
+    var friendSpots: [Transform] = []
+    var sledKey: String
+    var riderKey: String?
+    var slingTier = 0
+    var baseCamp = false
+    var clip = ""
+    var busyUntil: Double = 0
+    var nextIdle: Double = 9
+    var time: Double = 0
+    var updateSub: Cancellable?
+    let bursts = Entity()
+    var coin: Entity?
+    var camPos: SIMD3<Float> = [0.9, 3.6, -12.4]
+    var camLook: SIMD3<Float> = [0, 0.377, 1.0]
+    var ready = false
 
     static let pipScale: Float = 1.25
 
@@ -78,34 +79,6 @@ final class HomeDiorama: ObservableObject {
 
     func stop() { updateSub?.cancel(); updateSub = nil }
 
-    /// The equipped sled changed in the Wardrobe.
-    func setSled(_ key: String) {
-        guard key != sledKey, let p = pip else { return }
-        sledKey = key
-        p.children.filter { $0.name == "homeSled" }.forEach { $0.removeFromParent() }
-        attachSled(to: p)
-    }
-
-    /// The equipped rider changed in the Wardrobe (nil = Pip).
-    func setRider(_ key: String?) {
-        guard ready, key != riderKey else { return }
-        riderKey = key
-        placeRider()
-        play("idle_home", loops: true)
-        placeFriends()
-    }
-
-    /// The sling tier follows the Sling upgrade level (t1 1–7, t2 8–15, t3 16–23, t4 24–31, t5 32+).
-    func setSlingLevel(_ level: Int) {
-        let t = Art3D.slingTier(level)
-        guard t != slingTier else { return }
-        slingTier = t
-        slingHolder.children.removeAll()
-        guard let s = Art3D.shared.instance("sling", "obj_sling_t\(t)") ?? Art3D.shared.instance("objects", "obj_sling") else { return }
-        if !baseCamp { s.scale = SIMD3(repeating: Self.pipScale) }
-        slingHolder.addChild(s)
-    }
-
     /// Tap on the rider: a cheer.
     func poke() { play("finish_cheer", loops: false); busyUntil = time + 1.8 }
 
@@ -120,7 +93,7 @@ final class HomeDiorama: ObservableObject {
 
     // MARK: set
 
-    private func buildBaseCamp() -> Bool {
+    func buildBaseCamp() -> Bool {
         let a = Art3D.shared
         guard let scene = a.instance("basecamp", "basecamp") else { return false }
         root.addChild(scene)
@@ -151,7 +124,7 @@ final class HomeDiorama: ObservableObject {
 
     /// Sky and far mountains: the Summit backdrop (a 300 m shell) centred on homeCam and turned 180° to face the lodge.
     /// Unlit and not tone mapped, so it keeps the colours of backdrop_summit.jpg.
-    private func addBackdrop() {
+    func addBackdrop() {
         guard let shell = Art3D.shared.instance("summit", "backdrop_summit"),
               let url = Bundle.main.url(forResource: "backdrop_summit", withExtension: "jpg", subdirectory: "Art3D/summit"),
               let tex = try? TextureResource.load(contentsOf: url, withName: nil, options: .init(semantic: .color)) else { return }
@@ -164,7 +137,7 @@ final class HomeDiorama: ObservableObject {
         root.addChild(shell)
     }
 
-    private static func setMaterial(_ m: UnlitMaterial, on e: Entity) {
+    static func setMaterial(_ m: UnlitMaterial, on e: Entity) {
         if var model = e.components[ModelComponent.self] {
             model.materials = Array(repeating: m, count: max(1, model.materials.count))
             e.components.set(model)
@@ -173,7 +146,7 @@ final class HomeDiorama: ObservableObject {
     }
 
     /// Three riders the player isn't wearing hang out by the lodge.
-    private func placeFriends() {
+    func placeFriends() {
         friends.forEach { $0.removeFromParent() }
         friends = []
         let keys = Skin.riderKeys.filter { $0 != riderKey }
@@ -193,18 +166,8 @@ final class HomeDiorama: ObservableObject {
         }
     }
 
-    private func placeRider() {
-        rig.children.removeAll()
-        guard let p = Art3D.shared.rider(riderKey) else { pip = nil; return }
-        p.scale = SIMD3(repeating: Self.pipScale)
-        rig.addChild(p)
-        pip = p
-        attachSled(to: p)
-        clip = ""
-    }
-
     /// A simple set from the World 1 kit, for when basecamp.usdz is missing.
-    private func buildFallback() -> Bool {
+    func buildFallback() -> Bool {
         let a = Art3D.shared
         let tex = "worlds/world1/textures"
         let sky = ModelEntity(mesh: .generateSphere(radius: 900), materials: [Art3D.unlit(a.texture(tex, "tex_world1_sky"), twoSided: true)])
@@ -223,13 +186,7 @@ final class HomeDiorama: ObservableObject {
         return a.rider(nil) != nil
     }
 
-    private func attachSled(to p: Entity) {
-        guard let s = Art3D.shared.instance("pip", "sled_\(sledKey)") ?? Art3D.shared.instance("pip", "sled_classic") else { return }
-        s.name = "homeSled"
-        p.addChild(s)
-    }
-
-    private func addSnowfall() {
+    func addSnowfall() {
         var s = ParticleEmitterComponent()
         s.emitterShape = .box
         s.emitterShapeSize = [16, 0.2, 18]
@@ -252,18 +209,18 @@ final class HomeDiorama: ObservableObject {
     }
 
     /// Plays every animation found in the tree, looping (the Base Camp ambient loop).
-    private func playAll(_ e: Entity) {
+    func playAll(_ e: Entity) {
         for a in e.availableAnimations { e.playAnimation(a.repeat(), transitionDuration: 0, startsPaused: false) }
         for c in e.children { playAll(c) }
     }
 
     // MARK: animation
 
-    private func aimCamera(sway: Float = 0) {
+    func aimCamera(sway: Float = 0) {
         camera.look(at: camLook, from: camPos + [sway, sway * 0.3, 0], relativeTo: nil)
     }
 
-    private func frame(_ dt: Double) {
+    func frame(_ dt: Double) {
         time += dt
         if time > busyUntil {
             if clip != "idle_home" { play("idle_home", loops: true) }
@@ -279,7 +236,7 @@ final class HomeDiorama: ObservableObject {
         if !UIAccessibility.isReduceMotionEnabled { aimCamera(sway: Float(sin(time * 0.25)) * 0.1) }
     }
 
-    private static func find(_ e: Entity, path: [String]) -> Entity? {
+    static func find(_ e: Entity, path: [String]) -> Entity? {
         var cur = e
         for name in path {
             guard let next = cur.children.first(where: { $0.name == name }) else { return nil }
@@ -288,14 +245,14 @@ final class HomeDiorama: ObservableObject {
         return cur
     }
 
-    private func play(_ name: String, loops: Bool) {
+    func play(_ name: String, loops: Bool) {
         guard let p = pip, let c = Art3D.shared.clip(name, loops: loops) else { return }
         (Self.find(p, path: c.path) ?? p).playAnimation(c.anim, transitionDuration: 0.25, startsPaused: false)
         clip = name
     }
 
     /// fx_upgrade_burst: a flash behind the sling that grows and fades.
-    private func flashBurst() {
+    func flashBurst() {
         guard !UIAccessibility.isReduceMotionEnabled, let t = Art3D.shared.texture("effects", "fx_upgrade_burst") else { return }
         let e = ModelEntity(mesh: .generatePlane(width: 4, height: 4), materials: [Art3D.unlit(t, transparent: true, twoSided: true)])
         let at = rig.position + [0, 1.6, 1.2]
@@ -311,7 +268,7 @@ final class HomeDiorama: ObservableObject {
         }
     }
 
-    private func burst(image: String, count: Int, size: Float, colors: [UIColor]) {
+    func burst(image: String, count: Int, size: Float, colors: [UIColor]) {
         guard !UIAccessibility.isReduceMotionEnabled else { return }
         var p = ParticleEmitterComponent()
         p.emitterShape = .sphere

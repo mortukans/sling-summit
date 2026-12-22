@@ -21,3 +21,7 @@ design-review/*/screens/
 handoff/
 tools/art/.tmp/
 app/SummitRules/.build/
+
+# local work: hand-offs to the designer, screenshots, agent worktrees (this repo is public)
+design-review/
+.claude/

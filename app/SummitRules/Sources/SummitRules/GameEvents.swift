@@ -1,4 +1,4 @@
-// GameEvents.swift - THE CONTRACT between the agents. Only the lead changes this file. Pure logic, NOT compiled.
+// GameEvents.swift - THE CONTRACT between the agents. Only the lead changes this file.
 //
 // Whoever builds a feature POSTS what happened. Sound, haptics and tracking LISTEN. So the sound agent never has to edit
 // the ride or a menu, and the ride agent never has to know that sound exists.
@@ -25,13 +25,18 @@ enum GameEvent {
     case pullStarted, pulled(Double), pullCancelled                                     // 0...1, every change
     case launched(power: Double, perfect: Bool)
     // ride
-    case coin, target(coins: Int), flake(index: Int)
+    case coin, target(coins: Int), flake(index: Int), gem
+    case takeoff(airTime: Double, kicker: Bool)                                         // airTime = predicted seconds in the air
+    case flipStarted, flipReady                                                         // turning over; upright enough to land
+    case boost(crystal: Bool), ring, bonk                                               // pad; aurora ring; ran into a platform's wall
+    case wheel(caught: Bool)                                                            // Great Wheel: caught, let go
     case landed(airTime: Double, hard: Bool, onTarget: Bool, platform: String?)         // exactly one per landing
     case flip, glideRefilled, glideLow, glideEmpty
     case hit(id: String?), hazardWarning(kind: String, x: Double), hazardPassed(kind: String, x: Double, lastOfSeries: Bool)
+    case wipeout                                                                        // landed off balance; rideEnded follows
     case trapFell(id: String), rescued(id: String, paid: Bool)
     case magnet(on: Bool), rocket(on: Bool)
-    case bigMoment(String)                                                              // "clockFace", "eruption", "sunshine"
+    case bigMoment(String)                                                              // "clockFace", "eruption", "sunshine", "train"
     case rideEnded(RideResult)
     // menus
     case button(Button), card(open: Bool), notEnoughCoins
@@ -41,6 +46,7 @@ enum GameEvent {
     case notificationQuestion(box: Int, yes: Bool), notifications(on: Bool)
     case mapOpened(String), purchase, wear, chestOpened
     case screen(String)                                                                 // "home", "levels", "ride", ...
+    case paused(Bool)                                                                   // the ride pauses / goes on
     case videoStarted, videoEnded                                                       // sound fades out and in
 
     enum Button { case normal, play, back, toggle(on: Bool) }
@@ -56,7 +62,7 @@ enum GameEvent {
 }
 
 /// Videos the player chooses. The ads agent writes the real one; everyone else uses FakeVideos until it is merged.
-enum VideoPlace: String { case doubleIt, secondBox, rescue, freeRocket, dailyDouble }
+enum VideoPlace: String { case doubleIt, secondBox, rescue, freeRocket, dailyDouble, secondPush }
 @MainActor protocol RewardVideos: AnyObject {
     func isReady(_ place: VideoPlace) -> Bool                  // false: hide the button
     func play(_ place: VideoPlace) async -> Bool               // true only when the reward is confirmed

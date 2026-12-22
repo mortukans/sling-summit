@@ -1,11 +1,9 @@
 // RideView.swift
 // Sling Summit — screens 02/03 (tutorials), 08 Launch, 09/16 Ride HUD, 10 Trick,
-// 11 Pause, 12 Second Push, 13 Run results, 14 Level complete, 17 New record.
-// Ride3DRenderer (RealityKit) draws the world, or the SpriteKit RideScene as a fallback;
-// everything here is SwiftUI on top.
+// 12 Second Push, 13 Run results, 14 Level complete. Ride3DRenderer (RealityKit) draws the world;
+// everything here is SwiftUI on top. Owner: agent 3 (docs/OWNERS.md)
 
 import SwiftUI
-import SpriteKit
 import Combine
 
 struct RideView: View {
@@ -20,28 +18,13 @@ struct RideView: View {
 private final class RideStage: ObservableObject {
     let controller: RideController
     let renderer: Ride3DRenderer?
-    let scene: RideScene?
     private var relay: AnyCancellable?
 
     init(mode: RideMode, store: GameStore) {
         let ctrl = RideController(mode: mode, store: store)
         controller = ctrl
         let reduce = UIAccessibility.isReduceMotionEnabled
-        var r: Ride3DRenderer? = nil
-        // 3D ride when the art is bundled; the 2.5D SpriteKit scene otherwise
-        if Art3D.available && !LaunchConfig.shared.force2D {
-            let candidate = Ride3DRenderer(controller: ctrl, reduceMotion: reduce)
-            if candidate.ready { r = candidate } else { candidate.stop() }
-        }
-        renderer = r
-        if r == nil {
-            let s = RideScene(size: CGSize(width: 393, height: 852), course: ctrl.course, skyTheme: ctrl.sky,
-                              pipAsset: store.save.pipBackAsset, reduceMotion: reduce)
-            s.controller = ctrl
-            scene = s
-        } else {
-            scene = nil
-        }
+        renderer = Ride3DRenderer(controller: ctrl, reduceMotion: reduce)
         relay = ctrl.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
     }
 }
@@ -69,15 +52,13 @@ private struct RideScreen: View {
                     Ride3DView(renderer: renderer)
                         .ignoresSafeArea()
                         .accessibilityHidden(true)
-                } else if let scene = stage.scene {
-                    SpriteView(scene: scene, preferredFramesPerSecond: 60, options: [.ignoresSiblingOrder])
-                        .ignoresSafeArea()
-                        .accessibilityHidden(true)
+                } else {
+                    MapMissingCard { router.go(.home) }
                 }
                 touchLayer(g)
                 switch c.phase {
-                case .launch: LaunchOverlay(c: c, size: g.size, tutorial: tutorial == .pull, flatSling: stage.renderer == nil, back: { router.go(.home) })
-                case .riding, .paused: hud(g)
+                case .launch: LaunchOverlay(c: c, size: g.size, tutorial: tutorial == .pull, back: { router.go(.home) })
+                case .riding, .paused, .rescue: hud(g)
                 default: EmptyView()
                 }
                 if c.phase == .riding, tutorial == .steer { SteerTutorial().allowsHitTesting(false) }
@@ -85,6 +66,7 @@ private struct RideScreen: View {
                 RideMechanicsOverlay(c: c)
                 if c.stickVisible && c.phase == .riding { stick }
                 if let b = c.banner, c.phase == .riding || c.phase == .paused { BannerView(banner: b).allowsHitTesting(false) }
+                RescueOverlay(c: c)
                 phaseCards(g)
                 if let e = showError { ErrorCard(info: e, retry: { showError = nil; triple() }, other: { showError = nil }) }
             }
@@ -290,13 +272,10 @@ private struct LaunchOverlay: View {
     @ObservedObject var c: RideController
     let size: CGSize
     let tutorial: Bool
-    /// The 2D posts only for the SpriteKit fallback; the 3D ride draws a real sling.
-    var flatSling = true
     var back: () -> Void
 
     var body: some View {
         ZStack {
-            if flatSling { SlingPosts(pull: c.pull, size: size).allowsHitTesting(false) }
             if c.pull > 4 || c.loaded {
                 PowerArc(power: c.power, loaded: c.loaded)
                     .frame(width: size.width * 0.62, height: size.width * 0.62)
@@ -357,44 +336,6 @@ private struct CurrencyChip: View {
         }
         .padding(.horizontal, 10).frame(height: 40)
         .background(Capsule().fill(SSColor.ink.opacity(0.86)).overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1.5)))
-    }
-}
-
-/// The two wooden posts and the orange band, stretched by the pull.
-private struct SlingPosts: View {
-    let pull: CGFloat
-    let size: CGSize
-    var body: some View {
-        let w = size.width, h = size.height
-        let postW = w * 0.075
-        let postTop = h * 0.43
-        let pipY = h * 0.66 + pull * 0.4
-        ZStack {
-            Canvas { ctx, _ in
-                let band = Path { p in
-                    p.move(to: CGPoint(x: postW * 0.9, y: postTop + h * 0.07))
-                    p.addQuadCurve(to: CGPoint(x: w / 2 - w * 0.17, y: pipY + h * 0.0), control: CGPoint(x: w * 0.17, y: pipY - h * 0.02))
-                    p.move(to: CGPoint(x: w - postW * 0.9, y: postTop + h * 0.07))
-                    p.addQuadCurve(to: CGPoint(x: w / 2 + w * 0.17, y: pipY + h * 0.0), control: CGPoint(x: w * 0.83, y: pipY - h * 0.02))
-                }
-                ctx.stroke(band, with: .color(SSColor.emberEdge), style: StrokeStyle(lineWidth: 9, lineCap: .round))
-                ctx.stroke(band, with: .color(SSColor.ember), style: StrokeStyle(lineWidth: 6, lineCap: .round))
-            }
-            ForEach([0, 1], id: \.self) { i in
-                VStack(spacing: 0) {
-                    Ellipse().fill(.white).frame(width: postW * 1.3, height: postW * 0.45)
-                    ZStack(alignment: .top) {
-                        Rectangle().fill(LinearGradient(colors: [Color(hex: 0x6B4022), Color(hex: 0xA8703F), Color(hex: 0x6B4022)], startPoint: .leading, endPoint: .trailing))
-                        VStack(spacing: 2) { ForEach(0..<3, id: \.self) { _ in Rectangle().fill(Color(hex: 0xE9CF95)).frame(height: 3) } }
-                            .padding(.top, h * 0.06)
-                    }
-                    .frame(width: postW)
-                }
-                .frame(width: postW * 1.3, height: h - postTop + 20)
-                .position(x: i == 0 ? postW * 0.7 : w - postW * 0.7, y: postTop + (h - postTop) / 2)
-            }
-        }
-        .accessibilityHidden(true)
     }
 }
 
@@ -698,60 +639,6 @@ private struct BannerView: View {
     }
 }
 
-// MARK: - 11 Pause
-
-private struct PauseCard: View {
-    @ObservedObject var c: RideController
-    @EnvironmentObject var store: GameStore
-    @EnvironmentObject var router: Router
-    var body: some View {
-        ZStack {
-            SSColor.ink.opacity(0.45).ignoresSafeArea()
-            GlassPanel(radius: 26) {
-                VStack(spacing: 14) {
-                    Ribbon(text: "PAUSED", style: .blue, size: 26).padding(.top, -34)
-                    Text(c.levelTitle.uppercased() + " · \(Int(c.hudDistance)) M").font(SSFont.caption).tracking(0.8)
-                        .foregroundStyle(SSColor.textSecondary).lineLimit(1).minimumScaleFactor(0.7)
-                    HStack(spacing: 22) {
-                        PauseToggle(icon: "icon.sound", title: "SOUND", on: $store.save.settings.sound)
-                        PauseToggle(icon: "icon.haptic", title: "HAPTICS", on: $store.save.settings.haptics)
-                    }
-                    Button { c.resume() } label: { Label { Text("RESUME") } icon: { Image("icon.play").resizable().frame(width: 22, height: 22) } .frame(maxWidth: .infinity) }
-                        .buttonStyle(GemButtonStyle(style: .primary, size: .large)).accessibilityIdentifier("pause.resume")
-                    HStack(spacing: 10) {
-                        Button { router.go(.loading(c.mode)) } label: { Label { Text("RESTART") } icon: { Image("icon.restart").resizable().frame(width: 18, height: 18) }.frame(maxWidth: .infinity) }
-                            .buttonStyle(GemButtonStyle(style: .blue, size: .medium))
-                        Button { router.go(.home) } label: { Label { Text("HOME") } icon: { Image("icon.home").resizable().frame(width: 18, height: 18) }.frame(maxWidth: .infinity) }
-                            .buttonStyle(GemButtonStyle(style: .glass, size: .medium))
-                    }
-                    Text("Restart ends this run. Coins from it are kept.").font(SSFont.body(13, relativeTo: .footnote)).foregroundStyle(SSColor.textSecondary)
-                }
-                .padding(.horizontal, 18).padding(.vertical, 18)
-            }
-            .padding(.horizontal, 24)
-        }
-    }
-}
-
-private struct PauseToggle: View {
-    let icon: String
-    let title: String
-    @Binding var on: Bool
-    var body: some View {
-        Button { on.toggle() } label: {
-            VStack(spacing: 6) {
-                Image(icon).resizable().scaledToFit().frame(width: 22, height: 22)
-                    .frame(width: 46, height: 46)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(on ? SSColor.navy : SSColor.ink).overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.white.opacity(on ? 0.5 : 0.2), lineWidth: 1.5)))
-                    .opacity(on ? 1 : 0.5)
-                Text("\(title) \(on ? "ON" : "OFF")").font(SSFont.body(11, weight: .black)).foregroundStyle(.white)
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title.capitalized).accessibilityValue(on ? "On" : "Off")
-    }
-}
-
 // MARK: - 12 Second Push
 
 private struct SecondPushCard: View {
@@ -987,20 +874,6 @@ private struct ResultsCard: View {
     }
 }
 
-struct TipBox: View {
-    let icon: String
-    let text: String
-    var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(icon).resizable().frame(width: 22, height: 22)
-            Text(text).font(SSFont.body(14, relativeTo: .footnote)).foregroundStyle(.white)
-            Spacer(minLength: 0)
-        }
-        .padding(12)
-        .background(RoundedRectangle(cornerRadius: 16).fill(SSColor.mint.opacity(0.12)).overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(SSColor.mint.opacity(0.45), lineWidth: 1.2)))
-    }
-}
-
 // MARK: - 14 Level complete
 
 private struct LevelCompleteCard: View {
@@ -1092,39 +965,6 @@ private struct LevelCompleteCard: View {
         }
     }
 }
-
-struct ErrorCard: View {
-    let info: ErrorInfo
-    var retry: () -> Void
-    var other: () -> Void
-    var body: some View {
-        VStack {
-            Spacer()
-            GlassPanel(radius: 24) {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(spacing: 12) {
-                        Image("icon.ad").resizable().frame(width: 26, height: 26).frame(width: 52, height: 52)
-                            .background(Circle().fill(SSColor.ink).overlay(Circle().strokeBorder(SSColor.alert.opacity(0.7), lineWidth: 1.5)))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(info.title).font(SSFont.display(22))
-                            Text(info.message).font(SSFont.body(14, relativeTo: .footnote)).foregroundStyle(SSColor.textSecondary)
-                        }
-                    }
-                    HStack(spacing: 10) {
-                        Button(action: retry) { Label { Text(info.retryTitle.uppercased()) } icon: { Image("icon.restart").resizable().frame(width: 18, height: 18) }.frame(maxWidth: .infinity) }
-                            .buttonStyle(GemButtonStyle(style: .glass, size: .medium))
-                        Button(action: other) { Text(info.actionTitle.uppercased()).frame(maxWidth: .infinity) }
-                            .buttonStyle(GemButtonStyle(style: .primary, size: .medium))
-                    }
-                }.padding(16)
-            }
-            .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(SSColor.alert.opacity(0.6), lineWidth: 1.5))
-            .padding(.horizontal, SSMetrics.screenMargin).padding(.bottom, 24)
-        }
-        .transition(.move(edge: .bottom))
-    }
-}
-
 
 // MARK: - Coin shower (results)
 

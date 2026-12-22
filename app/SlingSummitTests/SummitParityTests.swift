@@ -26,7 +26,7 @@ final class SummitParityTests: XCTestCase {
         XCTAssertEqual(c.data.formatVersion, 2)
         XCTAssertEqual(c.length, 1223.25, accuracy: 0.01)
         XCTAssertEqual(c.data.objects.count, 213)
-        XCTAssertEqual(c.data.scenery.count, 1194)
+        XCTAssertEqual(c.data.scenery?.count, 1194)
         XCTAssertEqual(Level.v2Levels.map(\.id), ["1-11", "1-12", "2-11", "3-11", "4-11"])
         for m in CourseV2.maps { XCTAssertNotNil(CourseV2.forLevel(m.levelId), m.levelId) }
         // build 12: rebuilt Timber and Aurora, new Express
@@ -48,7 +48,7 @@ final class SummitParityTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(Double(chunks) * 100, c.data.courseEnd, id)
         }
         // the rebuilt Timber has no separate props any more (they are baked into its chunks)
-        XCTAssertTrue(timber.data.scenery.isEmpty)
+        XCTAssertEqual(timber.data.scenery?.isEmpty, true)
     }
 
     func testSummitMatchesPython() throws { try check("1-11", "summit_parity") }

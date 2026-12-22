@@ -3,52 +3,6 @@
 
 import SwiftUI
 
-// MARK: - 01 Splash
-
-struct SplashView: View {
-    @EnvironmentObject var store: GameStore
-    @EnvironmentObject var router: Router
-    @State private var progress = 0.0
-    var body: some View {
-        GeometryReader { g in
-            ZStack {
-                SceneBackground(name: "bg.home")
-                Image("logo").resizable().scaledToFit().frame(width: g.size.width * 0.72)
-                    .position(x: g.size.width / 2, y: g.size.height * 0.27)
-                    .accessibilityLabel("Sling Summit")
-                Image(store.save.pipTubeAsset).resizable().scaledToFit().frame(width: g.size.width * 0.52)
-                    .position(x: g.size.width / 2, y: g.size.height * 0.56)
-                    .accessibilityHidden(true)
-                VStack {
-                    Spacer()
-                    GlassPanel(radius: 24) {
-                        VStack(spacing: 10) {
-                            ProgressBarView(value: progress, color: SSColor.glacier, height: 14)
-                            Text("LOADING THE MOUNTAIN…").font(SSFont.caption).tracking(1.2)
-                        }.padding(18)
-                    }
-                    .frame(width: g.size.width * 0.56)
-                    .padding(.bottom, 40)
-                }
-            }
-        }
-        .onAppear {
-            let quick = LaunchConfig.shared.uiTest
-            withAnimation(.easeInOut(duration: quick ? 0.3 : 1.2)) { progress = 1 }
-            guard LaunchConfig.shared.screen == nil else { return }       // UI tests open their screen directly
-            DispatchQueue.main.asyncAfter(deadline: .now() + (quick ? 0.4 : 1.5)) {
-                guard router.route == .splash else { return }              // something else already navigated
-                if !store.save.tutorialDone, let first = store.catalog.levels.first {
-                    router.go(.ride(.level(first)))
-                } else {
-                    router.go(.home)
-                    if store.dailyAvailable { router.show(.daily) }
-                }
-            }
-        }
-    }
-}
-
 // MARK: - 04 Home
 
 struct HomeView: View {
@@ -449,63 +403,5 @@ struct UpgradeSheet: View {
         let l = store.currentLevel
         let best = Int(min(1, store.progress(l.id).bestDistance / max(1, l.length)) * 100)
         return "Level \(l.index) \(l.name): your best run reached \(best)% of the way down."
-    }
-}
-
-// MARK: - 27 Loading
-
-struct LoadingView: View {
-    let mode: RideMode
-    @EnvironmentObject var router: Router
-    @State private var progress = 0.0
-    var body: some View {
-        GeometryReader { g in
-            ZStack {
-                SceneBackground(name: keyArt)
-                // a dark fade behind the text so it reads over bright snow
-                LinearGradient(stops: [.init(color: SSColor.ink.opacity(0), location: 0.5),
-                                       .init(color: SSColor.ink.opacity(0.78), location: 0.7),
-                                       .init(color: SSColor.ink.opacity(0.96), location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-                    .ignoresSafeArea()
-                VStack(spacing: 8) {
-                    Image("logo").resizable().scaledToFit().frame(width: g.size.width * 0.36).padding(.top, g.size.height * 0.03)
-                    Spacer()
-                    Text(kicker).font(SSFont.body(15, weight: .black)).tracking(1.2).foregroundStyle(SSColor.ice)
-                    Text(title).font(SSFont.hero).foregroundStyle(.white).titleShadow().multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.5)
-                    Text(subtitle).font(SSFont.body(17, weight: .heavy)).foregroundStyle(.white).multilineTextAlignment(.center)
-                    HStack(spacing: 14) {
-                        Image(tip.icon).resizable().scaledToFit().frame(width: 30, height: 30)
-                        Text(tip.text).font(SSFont.body(15, weight: .heavy, relativeTo: .footnote)).foregroundStyle(.white)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.horizontal, 16).padding(.vertical, 12)
-                    .background(RoundedRectangle(cornerRadius: 18).fill(SSColor.ink.opacity(0.85)).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.white.opacity(0.12), lineWidth: 1)))
-                    .padding(.top, 12)
-                    ProgressBarView(value: progress, color: SSColor.glacier, height: 12).padding(.top, 14)
-                        .accessibilityLabel("Loading")
-                }
-                .padding(.horizontal, 24).padding(.bottom, 30)
-            }
-        }
-        .onAppear {
-            withAnimation(.easeInOut(duration: 0.9)) { progress = 1 }
-            guard LaunchConfig.shared.screen != "27" else { return }
-            DispatchQueue.main.asyncAfter(deadline: .now() + (LaunchConfig.shared.uiTest ? 0.3 : 1.0)) { router.go(.ride(mode)) }
-        }
-    }
-    private var level: Level { switch mode { case .level(let l): l } }
-    /// Key art of the level's map folder (summit, harbor, timber, aurora, express).
-    private var keyArt: String { "key.port.\(CourseV2.maps.first { $0.levelId == level.id }?.dir ?? "summit")" }
-    private var kicker: String { "LEVEL \(level.index) OF \(LevelCatalog.shared.levels.count)" }
-    private var title: String { level.name }
-    private var subtitle: String { level.teaches }
-    private var tip: (icon: String, text: String) {
-        let tips = [("icon.info.blue", "Release in the green zone for a Perfect launch: +8 % speed."),
-                    ("icon.flip", "On long jumps, drag up or down to flip. Let go in the green to land."),
-                    ("icon.flip", "Each landed flip pays coins and adds speed."),
-                    ("icon.info.blue", "Blue pads add speed. Hitting a tree keeps only 55 % of it."),
-                    ("icon.info.blue", "Steer onto the blue kickers: they always land you safely.")]
-        return tips[(level.index - 1) % tips.count]
     }
 }
