@@ -200,13 +200,11 @@ struct SettingsView: View {
                         GlassPanel(radius: 20) {
                             VStack(spacing: 0) {
                                 ToggleRow(icon: "icon.sound", title: "Sound effects", isOn: $store.save.settings.sound); Hairline()
-                                ToggleRow(icon: "icon.music", title: "Music", isOn: $store.save.settings.music); Hairline()
                                 ToggleRow(icon: "icon.haptic", title: "Haptics", isOn: $store.save.settings.haptics); Hairline()
                                 ToggleRow(icon: "icon.sled", title: "Steer assist", subtitle: "Faster steering, coins pulled closer", isOn: $store.save.settings.steerAssist); Hairline()
                                 LinkRow(icon: "icon.globe", title: "Language", value: "English") {}
                             }.padding(.horizontal, 14).padding(.vertical, 4)
                         }
-                        Text("Music arrives in a later build. Sound effects are placeholders for now.").font(SSFont.body(12, relativeTo: .caption)).foregroundStyle(.white.opacity(0.7)).frame(maxWidth: .infinity, alignment: .leading)
                         SectionLabel(text: "Purchases")
                         GlassPanel(radius: 20) {
                             VStack(spacing: 0) {
