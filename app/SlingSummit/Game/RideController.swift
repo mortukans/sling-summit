@@ -397,7 +397,10 @@ final class RideController: ObservableObject {
         summary = sum
         store.save.coins += sum.earned
         store.save.gems += s.gems
-        if bot == nil { store.save.tutorialDone = true }
+        if bot == nil {
+            if store.save.tutorialDone { AdService.shared.countRun(store) }   // the tutorial ride never counts
+            store.save.tutorialDone = true
+        }
         phase = s.finished ? .levelComplete : .results
     }
 

@@ -241,9 +241,9 @@ private struct RideScreen: View {
     @ViewBuilder private func phaseCards(_ g: GeometryProxy) -> some View {
         switch c.phase {
         case .secondPushOffer: SecondPushCard(c: c).transition(.scale(scale: 0.9).combined(with: .opacity))
-        case .results: ResultsCard(c: c, triple: triple, done: { router.go(.home) }, retry: retry, upgrade: { k in router.go(.home); router.show(.upgrade(k)) })
+        case .results: ResultsCard(c: c, triple: triple, done: { leave { router.go(.home) } }, retry: retry, upgrade: { k in router.go(.home); router.show(.upgrade(k)) })
             .transition(.move(edge: .bottom).combined(with: .opacity))
-        case .levelComplete: LevelCompleteCard(c: c, triple: triple, next: nextLevel, home: { router.go(.home) })
+        case .levelComplete: LevelCompleteCard(c: c, triple: triple, next: nextLevel, home: { leave { router.go(.home) } })
             .transition(.opacity)
         default: EmptyView()
         }
@@ -256,12 +256,19 @@ private struct RideScreen: View {
     }
 
     /// Start over on the same level.
-    private func retry() {
-        guard case .level(let l) = c.mode else { return }
-        router.play(.level(l))      // through the loading card, so the ride view is rebuilt
+    /// Leaving a finished run: every 3rd run shows one full-screen ad first (Core/Ads.swift).
+    private func leave(_ go: @escaping () -> Void) {
+        AdService.shared.betweenRuns(store, then: go)
     }
 
-    private func nextLevel() {
+    private func retry() {
+        guard case .level(let l) = c.mode else { return }
+        leave { router.play(.level(l)) }      // through the loading card, so the ride view is rebuilt
+    }
+
+    private func nextLevel() { leave(goNext) }
+
+    private func goNext() {
         guard case .level(let l) = c.mode else { return }
         // a chest the first time each level is finished
         if !store.save.chestsOpened.contains(l.id) {

@@ -101,6 +101,8 @@ struct RootView: View {
             store.startSession()
             ScreenJump.apply(store: store, router: router)
         }
+        .task { if store.save.tutorialDone { await AdService.shared.prepare() } }
+        .onChange(of: store.save.tutorialDone) { _, done in if done { Task { await AdService.shared.prepare() } } }
         .onChange(of: store.save.settings.haptics) { _, v in Haptic.enabled = v }
         .onChange(of: store.save.settings.sound) { _, v in Sound.shared.enabled = v }
     }

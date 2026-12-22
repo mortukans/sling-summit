@@ -1,11 +1,7 @@
 // Services.swift
 // Sling Summit — haptics, purchases (StoreKit 2), rewarded "ads" and network state.
 //
-// Ads: there is no ad network in this build. `AdService` shows a clearly labelled
-// test break and then grants the reward, so every rewarded flow (Triple it, Second
-// Push, free Rocket, daily ×2) can be tested on TestFlight. Interstitials are off
-// until AdMob is wired (design § 9.1). Replace `AdService.showRewarded` with the
-// Google Mobile Ads SDK call; the callers do not change.
+// Ads live in Core/Ads.swift (AdMob rewarded + between-runs interstitial).
 
 import Foundation
 import SwiftUI
@@ -64,31 +60,6 @@ final class NetworkMonitor: ObservableObject {
             Task { @MainActor in NetworkMonitor.shared.online = ok }
         }
         monitor.start(queue: DispatchQueue(label: "net"))
-    }
-}
-
-// MARK: - Rewarded breaks (test stand-in until AdMob)
-
-@MainActor
-final class AdService: ObservableObject {
-    static let shared = AdService()
-    /// Non-nil while a break is on screen; the root view shows `TestAdView`.
-    @Published var showing: Placement? = nil
-    private var completion: ((Bool) -> Void)? = nil
-
-    enum Placement: String { case tripleIt = "Triple it", secondPush = "Second Push", freeRocket = "Free Rocket", dailyDouble = "Daily ×2" }
-
-    /// Summit Club skips rewarded ads and gives the reward instantly (design § 9.2).
-    func showRewarded(_ p: Placement, club: Bool, completion: @escaping (Bool) -> Void) {
-        if club { completion(true); return }
-        guard NetworkMonitor.shared.online || LaunchConfig.shared.uiTest else { completion(false); return }
-        self.completion = completion
-        showing = p
-    }
-    func finish(rewarded: Bool) {
-        showing = nil
-        let c = completion; completion = nil
-        c?(rewarded)
     }
 }
 

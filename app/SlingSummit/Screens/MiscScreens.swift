@@ -187,6 +187,7 @@ struct SettingsView: View {
                                 LinkRow(icon: "icon.crown", title: "Manage Summit Club") {
                                     if let url = URL(string: "https://apps.apple.com/account/subscriptions") { openURL(url) }
                                 }
+                                AdPrivacyChoicesRow()
                             }.padding(.horizontal, 14).padding(.vertical, 4)
                         }
                         SectionLabel(text: "Help")

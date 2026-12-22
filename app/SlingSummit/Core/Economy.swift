@@ -226,8 +226,7 @@ enum GemPrices {
 }
 
 enum AdRules {
+    /// One full-screen ad (video or playable) when leaving the results of every 3rd run.
     static let interstitialEveryRuns = 3
-    static let interstitialFromLevel = 5           // level ordinal 1-05
-    static let noInterstitialFirstMinutes = 10.0
     static let freeRocketsPerDay = 3
 }
