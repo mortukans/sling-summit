@@ -80,6 +80,20 @@ final class AdsAndNumbersTests: XCTestCase {
         XCTAssertEqual(m?.endedAt, [6: 1, 7: 1]); XCTAssertEqual(m?.fellAt, [7: 1])
         XCTAssertEqual(n.days["a"]?.minutes, 7); XCTAssertEqual(n.days["b"]?.rides, 2)
     }
+    /// Why "Reset everything" needs empty numbers (Tracking.reset): old ones would spoil the second measurement.
+    func testSecondMeasurementNeedsEmptyNumbers() {
+        func measure(_ n: inout PlayNumbers) {
+            n.rideStarted(map: "summit")
+            n.played(minutes: 1, map: "summit", day: "a"); n.hear(ride(progress: 0.4), day: "a")
+            n.played(minutes: 2, map: "summit", day: "a"); n.hear(ride(progress: 1, finished: true, first: true), day: "a")
+        }
+        var n = PlayNumbers()
+        measure(&n); measure(&n)
+        XCTAssertEqual(n.maps["summit"]?.ridesToFirstFinish, 4)          // wrong: both runs together
+        n = PlayNumbers()
+        measure(&n)
+        XCTAssertEqual(n.maps["summit"]?.ridesToFirstFinish, 2); XCTAssertEqual(n.maps["summit"]?.minutesToFirstFinish, 3)
+    }
     func testBoxesAnswersVideosAndDoubles() {
         var n = PlayNumbers()
         for e: GameEvent in [.boxOpened(number: 1, coins: 900), .boxSecond(coins: 900), .notificationQuestion(box: 1, yes: false),

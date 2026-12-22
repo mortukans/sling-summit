@@ -76,6 +76,18 @@ final class AdStage {
         busy = false
         GameEvents.shared.post(.videoEnded)
     }
+
+    /// Runs `then` exactly once: at once without an ad, or after the ad. A tap while an ad is on (a double tap, or HOME
+    /// after TRY AGAIN) is ignored, so nothing starts behind the ad. `ad` is asked only when no other ad is on.
+    func leaveResults(ad: () -> (() async -> Void)?, then: @escaping () -> Void) {
+        guard !busy else { return }
+        guard let show = ad(), enter() else { then(); return }
+        Task {
+            await show()
+            leave()
+            then()
+        }
+    }
 }
 
 // MARK: - Videos the player chooses
