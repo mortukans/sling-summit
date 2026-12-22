@@ -67,7 +67,7 @@ final class FreeBoxStage: ObservableObject {
         camera.camera.fieldOfViewInDegrees = 30
         root.addChild(camera)
         // a little from above and from the side, as on screen 30; the open lid reaches about 1.1 m
-        camera.look(at: [0, 0.5, 0], from: [0.72, 1.9, -2.75], relativeTo: nil)
+        camera.look(at: [0, 0.5, 0], from: [0.67, 1.8, -2.56], relativeTo: nil)
         let sun = DirectionalLight()
         sun.light.color = UIColor(red: 1, green: 0.97, blue: 0.92, alpha: 1)
         sun.light.intensity = 2600
