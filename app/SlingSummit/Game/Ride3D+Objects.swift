@@ -38,10 +38,20 @@ extension Ride3DRenderer {
         return (v2.baseY(d + 0.5) - v2.baseY(d - 0.5))
     }
 
+    /// Clockwork Castle has a kicker of its own: unit size, origin at the lip (the others: middle of the ramp).
+    func ownKicker(_ v2: CourseV2) -> Bool { v2.artDir == "clockwork" }
+
     func makeObjectV2(_ o: CourseV2Data.Object) -> Entity? {
         let holder = Entity()
         if o.type == "kicker" {
             guard o.style != "skijump" else { return holder }      // the ski-jump deck is part of the map
+            guard o.on?.text == nil else { return holder }         // slides with its platform: MovingThings draws it
+            if ownKicker(v2) {
+                guard let m = Art3D.shared.instance("\(v2.artDir)/objects", "kicker") else { return nil }
+                m.scale = [Float(o.width ?? 3), Float(o.lipHeight ?? 1), Float(o.rampLength ?? 4)]
+                holder.addChild(m)
+                return holder
+            }
             let wide = (o.width ?? 3) > 6.5
             guard let m = Art3D.shared.instance("summit/objects", wide ? "obj_kickerWide" : "obj_kicker") else { return nil }
             m.scale = [Float((o.width ?? 3) / (wide ? 12 : 3)), Float(o.lipHeight ?? 1), Float((o.rampLength ?? 4) / 4)]
@@ -90,6 +100,10 @@ extension Ride3DRenderer {
                 d = o.d + 1.5
                 rot = rot * simd_quatf(angle: Float(atan(slopeV2(v2, d, o.x, o.y))), axis: [1, 0, 0])
             case "kicker":
+                if ownKicker(v2) {
+                    rot = rot * simd_quatf(angle: Float(atan(slopeV2(v2, d, o.x, y))), axis: [1, 0, 0])
+                    break
+                }
                 let rl = o.rampLength ?? 4
                 d = o.d - rl / 2
                 y = v2.ground(d, o.x, below: o.y + 0.3).y
