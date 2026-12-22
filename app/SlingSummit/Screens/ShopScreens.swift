@@ -552,7 +552,7 @@ extension ErrorInfo {
 /// The aurora art (1179 × 2556) ends in a hard edge at half its height. Its last 80 pt fade into the background colour, and
 /// from `quietFrom` (share of the screen height) down it drops to 35 % so the text in front stays readable.
 struct AuroraBackdrop: View {
-    var quietFrom: Double? = nil
+    var quietFrom: CGFloat? = nil
     var body: some View {
         GeometryReader { g in
             let h = max(1, g.size.height)
