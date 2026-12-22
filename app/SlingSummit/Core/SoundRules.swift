@@ -618,7 +618,7 @@ enum SoundHold: Hashable { case video, background, interruption, switchedOff }
             if !erupted { volcano = false }                           // the volcano waits for him, too
             trapAt = clock()
         case .rescued:
-            play("rescue", after: max(0, trapAt + 0.3 - clock()))      // right after the thump of the fall
+            play("rescue", after: max(0, trapAt + 0.3 - clock()))      // free rescue: the pull (1.7 s) begins with the fall
             haptic(.success)
         case .magnet(let on): magnet = on
         case .rocket(let on): rocket = on; if on { haptic(.pad) }
