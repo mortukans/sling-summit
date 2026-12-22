@@ -41,9 +41,13 @@ final class Art3D {
         guard !missing.contains(key), let u = url(dir, name, "usdz"), let e = try? Entity.load(contentsOf: u) else {
             missing.insert(key); return nil
         }
+        if Self.gold.contains(name) { RideModels.matteMetal(e) }
         protos[key] = e
         return e.clone(recursive: true)
     }
+
+    /// Gold models that read brown as metal with nothing to reflect (fix 6).
+    private static let gold: Set<String> = ["obj_sling_t5", "sled_golden", "obj_coin_small"]
 
     /// The rider model: Pip (nil) or one of the Wardrobe riders, all on Pip's skeleton so every clip plays on them.
     func rider(_ key: String?) -> Entity? {
@@ -155,7 +159,7 @@ final class Ride3DRenderer {
 
     private let root = AnchorEntity(world: .zero)
     private let camera = PerspectiveCamera()
-    private let sun = DirectionalLight()
+    private var atmosphere: RideAtmosphere?      // sun, ambient, backdrop, fog, lamps (RideLook.swift)
 
     // Pip
     private let pipRig = Entity()
@@ -170,12 +174,6 @@ final class Ride3DRenderer {
     private let bursts = Entity()
     private let snowfall = Entity()
     private static let pipScale: Float = 1.25
-
-    // backdrop
-    private var sky: ModelEntity?
-    private var cards: [(e: ModelEntity, dist: Float, lift: Float, parallax: Float, drift: Float)] = []
-    private var haze: ModelEntity?
-    private var skyCard: ModelEntity?
 
     // track + world
     private let chunkLen = 24.0
@@ -202,12 +200,13 @@ final class Ride3DRenderer {
     private static let farObjects = CameraRig.farPlane          // 140 m
     // formatVersion 2 (Frostfield Summit)
     private let v2: CourseV2?
-    private var mapChunks: [(e: Entity, d0: Double, d1: Double)] = []
+    private var map: MapStreamer?
     private var camYSpring: Double = 0
     private var camBack: Double = CameraRig.distanceBehind
     private var camUp: Double = CameraRig.height
     private var camYaw: Double = 0
     private var camRoll: Double = 0
+    private var screenY = CameraRig.pipScreenY  // where Pip sits on screen (from the top)
     private var finishV2: Entity?
     private var spinners: [Entity] = []
     // Phase 1 juice
@@ -243,8 +242,6 @@ final class Ride3DRenderer {
         self.v2 = controller.courseV2
         view = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
         view.renderOptions = [.disableMotionBlur, .disableDepthOfField, .disableCameraGrain, .disableGroundingShadows]
-        view.environment.background = .color(Self.fogColor(skyWorld))
-        view.environment.lighting.intensityExponent = skyWorld == 3 ? 0.8 : 0.1
         view.scene.addAnchor(root)
 
         camera.camera.fieldOfViewInDegrees = Float(CameraRig.fovRest)
@@ -253,7 +250,6 @@ final class Ride3DRenderer {
         if v2 != nil { camYSpring = v2!.baseY(0) }
         root.addChild(camera)
 
-        setupLight()
         setupMaterials()
         guard setupPip() else { return }
         setupBackdrop()
@@ -272,32 +268,6 @@ final class Ride3DRenderer {
     func stop() { updateSub?.cancel(); updateSub = nil }
 
     // MARK: setup
-
-    static func fogColor(_ w: Int) -> UIColor {
-        switch w {
-        case 2: UIColor(red: 0xF6 / 255, green: 0xD3 / 255, blue: 0xC2 / 255, alpha: 1)
-        case 3: UIColor(red: 0x27 / 255, green: 0x50 / 255, blue: 0x8F / 255, alpha: 1)
-        default: UIColor(red: 0xDD / 255, green: 0xEE / 255, blue: 0xFB / 255, alpha: 1)
-        }
-    }
-
-    private func setupLight() {
-        switch skyWorld {
-        case 2:
-            sun.light.color = UIColor(red: 1, green: 0.84, blue: 0.70, alpha: 1)
-            sun.light.intensity = 2600
-            sun.look(at: .zero, from: [5, 4, 4], relativeTo: nil)
-        case 3:
-            sun.light.color = UIColor(red: 0.74, green: 0.84, blue: 1, alpha: 1)
-            sun.light.intensity = 1700
-            sun.look(at: .zero, from: [-3, 6, 4], relativeTo: nil)
-        default:
-            sun.light.color = UIColor(red: 1, green: 0.98, blue: 0.94, alpha: 1)
-            sun.light.intensity = 3000
-            sun.look(at: .zero, from: [-4, 8, 5], relativeTo: nil)
-        }
-        root.addChild(sun)
-    }
 
     private func setupMaterials() {
         let dir = "worlds/world\(world)/textures"
@@ -323,7 +293,9 @@ final class Ride3DRenderer {
         }
         // preload the clips used during a ride so nothing loads mid-run
         for (n, l) in Self.clipTable { _ = a.clip(n, loops: l) }
+        // a soft contact shadow right below Pip on top of the sun's shadow, so his height reads in the air too
         let blob = ModelEntity(mesh: a.groundPlane(1.7, 1.3), materials: [blobMat])
+        RideModels.noShadow(blob)
         shadow = blob
         root.addChild(blob)
         root.addChild(pipRig)
@@ -356,82 +328,10 @@ final class Ride3DRenderer {
         return mat
     }
 
+    /// Sky, light and fog (RideLook.swift): the map's own look, or the look of the world for Free Ride.
     private func setupBackdrop() {
-        let a = Art3D.shared
-        let dir = "worlds/world\(skyWorld)/textures"
-        let skyTex = v2?.customSky.flatMap { a.texture(v2!.artDir, $0) } ?? a.texture(dir, "tex_world\(skyWorld)_sky")
-        let s = ModelEntity(mesh: .generateSphere(radius: 900),
-                            materials: [Art3D.unlit(skyTex, twoSided: true)])
-        s.scale = [-1, 1, 1]
-        sky = s
-        root.addChild(s)
-        if let t = skyTex, let m = Self.skyCardMesh() {
-            let card = ModelEntity(mesh: m, materials: [Art3D.unlit(t, twoSided: true)])
-            skyCard = card
-            root.addChild(card)
-        }
-        // mountain cards: far → near
-        let layers: [(String, Float, Float, Float)] = [("far", 640, 0.035, 0.0), ("mid", 560, 0.02, 0.004), ("near", 480, 0.0, 0.01)]
-        for (name, dist, lift, par) in layers {
-            guard let t = a.texture(dir, "tex_world\(skyWorld)_mountains_\(name)") else { continue }
-            let w = dist * 1.25
-            let e = ModelEntity(mesh: .generatePlane(width: w, height: w / 4),
-                                materials: [Art3D.unlit(t, transparent: true, twoSided: true)])
-            cards.append((e, dist, lift, par, 0))
-            root.addChild(e)
-        }
-        if skyWorld == 3 {
-            for (i, name) in ["tex_world3_aurora_1", "tex_world3_aurora_2"].enumerated() {
-                guard let t = a.texture(dir, name) else { continue }
-                let dist: Float = 700 - Float(i) * 40
-                let e = ModelEntity(mesh: .generatePlane(width: dist * 1.4, height: dist * 0.35),
-                                    materials: [Art3D.unlit(t, tint: UIColor(white: 1, alpha: 0.85), transparent: true, twoSided: true)])
-                cards.append((e, dist, 0.38 + Float(i) * 0.05, 0, i == 0 ? 18 : -26))
-                root.addChild(e)
-            }
-        }
-        // haze band that hides where the track and objects end
-        if let img = Self.hazeImage(Self.fogColor(skyWorld)),
-           let t = try? TextureResource.generate(from: img, options: .init(semantic: .color)) {
-            let h = ModelEntity(mesh: .generatePlane(width: 900, height: 70), materials: [Art3D.unlit(t, transparent: true, twoSided: true)])
-            haze = h
-            root.addChild(h)
-        }
-    }
-
-    /// A wide quad 800 m away: from 8° below the horizon to 34° above (so the deep blue starts lower on screen), showing the sky
-    /// texture from its horizon line (v 0.5) up to near the zenith (v 0.08), around the sun.
-    private static func skyCardMesh() -> MeshResource? {
-        let dist: Float = 800, w: Float = 1400
-        func y(_ deg: Float) -> Float { dist * tan(deg * .pi / 180) }
-        let u0: Float = 0.10, u1: Float = 0.50
-        // two bands: horizon → 34° shows the sky texture from v 0.47 to 0.08 (clouds, sun);
-        // 34° → 80° carries on to the deep blue at the top of the texture (v 0), so no edge shows
-        // when the summit camera looks up
-        let rows: [(Float, Float)] = [(-8, 0.47), (34, 0.08), (80, 0.0)]
-        var pos: [SIMD3<Float>] = [], uv: [SIMD2<Float>] = []
-        for (deg, v) in rows {
-            pos.append([-w / 2, y(deg), -dist]); pos.append([w / 2, y(deg), -dist])
-            // RealityKit samples with v = 0 at the bottom of the image
-            uv.append([u0, 1 - v]); uv.append([u1, 1 - v])
-        }
-        var d = MeshDescriptor(name: "skyCard")
-        d.positions = MeshBuffers.Positions(pos)
-        d.normals = MeshBuffers.Normals(Array(repeating: [0, 0, 1], count: pos.count))
-        d.textureCoordinates = MeshBuffers.TextureCoordinates(uv)
-        d.primitives = .triangles([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4])
-        return try? MeshResource.generate(from: [d])
-    }
-
-    private static func hazeImage(_ c: UIColor) -> CGImage? {
-        let r = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 128))
-        let img = r.image { ctx in
-            let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                               colors: [c.withAlphaComponent(0).cgColor, c.withAlphaComponent(0.92).cgColor, c.withAlphaComponent(0.95).cgColor] as CFArray,
-                               locations: [0, 0.55, 1])!
-            ctx.cgContext.drawLinearGradient(g, start: .zero, end: CGPoint(x: 0, y: 128), options: [])
-        }
-        return img.cgImage
+        let look = v2.map { RideLook(dir: $0.artDir) } ?? RideLook(world: skyWorld)
+        atmosphere = RideAtmosphere(view: view, root: root, look: look)
     }
 
     private func setupEffects() {
@@ -484,6 +384,7 @@ final class Ride3DRenderer {
 
         // the groove the tube carves in the snow
         if let t = a.texture("effects", world == 3 ? "fx_ice_scratch" : "fx_snow_groove") { trail.useMaterial(Art3D.unlit(t, tiled: true, transparent: true, twoSided: true)) }
+        RideModels.noShadow(trail.root)
         root.addChild(trail.root)
 
         // wind streaks in front of the camera at speed
@@ -607,10 +508,10 @@ final class Ride3DRenderer {
         let targetFov = CameraRig.fovRest + (CameraRig.fovMax - CameraRig.fovRest) * speedK * (reduceMotion ? 0.3 : 1)
         fov += (targetFov - fov) * min(1, dt / CameraRig.fovSmoothing)
         camera.camera.fieldOfViewInDegrees = Float(fov)
-        // pitch so Pip's middle sits at 66 % of the screen height
+        // pitch so Pip's middle sits at 66 % of the screen height (top third under the results card)
         let pipMid = elev(pipD) + 0.7
         let phi = atan2(camY - pipMid, max(1, pipD - camD))
-        let offset = atan((CameraRig.pipScreenY - 0.5) * 2 * tan(fov * .pi / 360))
+        let offset = atan((frameScreenY(c, dt: dt) - 0.5) * 2 * tan(fov * .pi / 360))
         let pitch = phi - offset
         let roll = reduceMotion ? 0 : -c.sim.stick * 0.03
         var sx = 0.0, sy = 0.0
@@ -618,21 +519,16 @@ final class Ride3DRenderer {
         camera.position = [Float(camX + sx), Float(camY + sy), Float(-camD)]
         camera.orientation = simd_quatf(angle: Float(roll), axis: [0, 0, 1]) * simd_quatf(angle: Float(-pitch), axis: [1, 0, 0])
 
-        // backdrop follows the camera
         let cp = camera.position
-        sky?.position = cp
-        skyCard?.position = [cp.x, cp.y, cp.z]
-        for card in cards {
-            let x = cp.x * card.parallax + card.drift * Float(sin(time * 0.05))
-            let h = card.dist * 1.25 / 4
-            let bottom = cp.y - card.dist * 0.075 + card.dist * card.lift
-            card.e.position = [cp.x + x, bottom + h / 2, cp.z - card.dist]
-        }
-        if let haze {
-            let hd = camD + Self.farObjects + 6
-            haze.position = [cp.x, Float(elev(hd)) + 70 * 0.5 - 12, Float(-hd)]
-        }
+        atmosphere?.update(d: max(0, pipD), heading: 0, pip: [Float(st.x), Float(elev(pipD)), Float(-pipD)], camera: cp, yaw: 0, time: time)
         snowfall.position = [cp.x, cp.y + 9, cp.z - 20]
+    }
+
+    /// Fix 4: when the results card covers the lower screen, the camera eases Pip up into the top third.
+    private func frameScreenY(_ c: RideController, dt: Double) -> Double {
+        let target = c.phase == .results ? 0.27 : CameraRig.pipScreenY
+        screenY += (target - screenY) * min(1, dt / 0.45)
+        return screenY
     }
 
     // MARK: track mesh
@@ -735,6 +631,7 @@ final class Ride3DRenderer {
             let w = o.type == .log ? Float(((o.x1 ?? 0) - (o.x0 ?? 0)) * 1.1) : r
             let b = ModelEntity(mesh: Art3D.shared.groundPlane(w, o.type == .log ? 1.4 : r * 0.8), materials: [blobMat])
             b.position = [0, 0.03, 0]
+            RideModels.noShadow(b)
             holder.addChild(b)
         }
         return holder
@@ -1147,31 +1044,16 @@ final class Ride3DRenderer {
     }
 }
 
-// MARK: - formatVersion 2 maps: Frostfield Summit, Frozen Harbor, Timber Mill Run, Crystal Observatory (TRACK-V2-RULES.md § 4)
+// MARK: - formatVersion 2 maps: Frostfield Summit, Frozen Harbor, Timber Mill Run, Crystal Observatory, Runaway Express (TRACK-V2-RULES.md § 4)
 
 extension Ride3DRenderer {
     private static let v2Ahead = 160.0, v2Behind = 30.0
 
-    /// The static map chunks (100 m of d each) sit at the world origin; they are loaded once and culled by d.
+    /// The map chunks (100 m of d each) sit at the world origin; only those near Pip are loaded (RideLook.swift).
     fileprivate func setupMapV2() {
         guard let v2 else { return }
-        // night maps: the chunks carry emissive crystals and lamps; a soft rim light keeps Pip readable
-        if skyWorld == 3 {
-            let rim = PointLight()
-            rim.light.color = UIColor(red: 0.75, green: 0.9, blue: 1, alpha: 1)
-            rim.light.intensity = 9000
-            rim.light.attenuationRadius = 9
-            rim.position = [0, 2.4, 2.2]
-            pipRig.addChild(rim)
-        }
-        for i in 0..<20 {
-            let name = v2.chunkPrefix + String(format: "%02d", i)
-            guard let e = Art3D.shared.instance("\(v2.artDir)/map", name) else { break }
-            let d0 = Double(i) * 100, d1 = min(v2.data.courseEnd, d0 + 100)
-            e.isEnabled = false
-            root.addChild(e)
-            mapChunks.append((e, d0, d1))
-        }
+        map = MapStreamer(dir: v2.artDir, prefix: v2.chunkPrefix, courseEnd: v2.data.courseEnd, parent: root)
+        map?.update(pipD: controller?.state.d ?? 0)
     }
 
     fileprivate func renderV2(_ c: RideController, _ v2: CourseV2, st: RideState, pipD: Double, dt: Double) {
@@ -1181,7 +1063,8 @@ extension Ride3DRenderer {
         let lift = onBase ? v2.vis(pipD, st.x) : 0
         let pipY = (c.launched ? st.y : v2.baseY(pipD)) + lift
         updateCameraV2(c, v2, st: st, pipD: pipD, pipY: pipY, dt: dt)
-        for ch in mapChunks { ch.e.isEnabled = ch.d1 > pipD - Self.v2Behind && ch.d0 < pipD + Self.v2Ahead }
+        map?.update(pipD: pipD)
+        atmosphere?.update(d: pipD, heading: v2.heading(pipD), pip: v2.world(pipD, st.x, pipY), camera: camera.position, yaw: camYaw, time: time)
         updateObjectsV2(c, v2, st: st, pipD: pipD)
         updateSceneryV2(v2, pipD: pipD)
         updateFinishV2(v2, pipD: pipD)
@@ -1218,7 +1101,7 @@ extension Ride3DRenderer {
         if inAir && !reduceMotion { targetFov = max(targetFov, CameraRig.fovMax) }
         fov += (targetFov - fov) * min(1, dt / CameraRig.fovSmoothing)
         camera.camera.fieldOfViewInDegrees = Float(fov)
-        // aim at Pip (60 % of his sideways offset), then tilt up so he sits at 66 % of the screen height
+        // aim at Pip (60 % of his sideways offset), then tilt up so he sits at 66 % of the screen height (top third under the results card)
         // Aim straight at Pip. The rules say "look at 60 % of his x", but a portrait screen is only ~33° wide:
         // on the halfpipe walls and banked turns that put him 10° off-centre and half off the edge.
         // …at his body, not his feet: on the halfpipe and crater walls he tilts, which moved him off-centre
@@ -1231,7 +1114,7 @@ extension Ride3DRenderer {
         let yaw = Double(atan2(-dir.x, -dir.z))
         let flat = Double(simd_length(SIMD2(dir.x, dir.z)))
         let pitchDown = atan2(Double(-dir.y), max(1, flat))
-        let offset = atan((CameraRig.pipScreenY - 0.5) * 2 * tan(fov * .pi / 360))
+        let offset = atan((frameScreenY(c, dt: dt) - 0.5) * 2 * tan(fov * .pi / 360))
         // roll with banked turns (50 %) and the halfpipe walls (40 % of Pip's roll)
         let wall = onWallRoll(v2, st: st, d: pipD)
         let targetRoll = reduceMotion ? 0 : (-v2.bank(pipD) * 0.5 + wall * 0.25 - c.sim.stick * 0.03)
@@ -1242,23 +1125,7 @@ extension Ride3DRenderer {
             * simd_quatf(angle: Float(-(pitchDown - offset)), axis: [1, 0, 0])
             * simd_quatf(angle: Float(camRoll), axis: [0, 0, 1])
 
-        // backdrop: around the camera, turned with its heading
-        sky?.position = pos
         let yq = simd_quatf(angle: Float(yaw), axis: [0, 1, 0])
-        skyCard?.position = pos
-        skyCard?.orientation = yq
-        for card in cards {
-            let hgt = card.dist * 1.25 / 4
-            let bottom = pos.y - card.dist * 0.075 + card.dist * card.lift
-            let side = card.drift * Float(sin(time * 0.05))
-            card.e.position = pos + yq.act([side, bottom + hgt / 2 - pos.y, -card.dist])
-            card.e.orientation = yq
-        }
-        if let haze {
-            let hd: Float = Float(Self.v2Ahead) + 10
-            haze.position = pos + yq.act([0, Float(v2.baseY(min(v2.data.courseEnd, pipD + Self.v2Ahead))) - pos.y + 70 * 0.5 - 12, -hd])
-            haze.orientation = yq
-        }
         snowfall.position = pos + yq.act([0, 9, -20])
     }
 
@@ -1311,6 +1178,7 @@ extension Ride3DRenderer {
             let w = Float(r * 2.4)
             let b = ModelEntity(mesh: Art3D.shared.groundPlane(w, w * 0.8), materials: [blobMat])
             b.position = [0, 0.03, 0]
+            RideModels.noShadow(b)
             holder.addChild(b)
         }
         return holder
@@ -1485,7 +1353,6 @@ extension Ride3DRenderer {
             let k = Float(1 - min(0.7, above / 6))
             b.scale = [k * Self.pipScale, 1, k * Self.pipScale]
             b.orientation = yawQ(h) * simd_quatf(angle: Float(atan(slopeV2(v2, pipD, st.x, gy))), axis: [1, 0, 0])
-            b.isEnabled = above < 12
         }
         if var p = spray.components[ParticleEmitterComponent.self] {
             let on = c.launched && !inAir && c.phase == .riding
