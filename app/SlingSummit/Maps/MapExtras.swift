@@ -21,6 +21,7 @@ func mapExtras(for mapID: String) -> MapExtras? {
     switch mapID {
     case "clockwork": ClockworkExtras()
     case "boiling": BoilingExtras()
+    case "stormridge": StormExtras()
     default: nil
     }
 }

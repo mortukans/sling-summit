@@ -87,6 +87,7 @@ struct LookSample {
     var cave: Float = 0            // Aurora's crystal cave, Boiling's Lava Tube: Pip gets a stronger follow light
     var fogStart: Float? = nil     // only maps with their own looks.json: no fog up to here …
     var fogEnd: Float? = nil       // … and nothing but fog from here (metres from the camera)
+    var curvedFog = false          // Storm Ridge: thick near the camera, as in the original, not a straight line
     var night: Float { (backdrops.0 == "aurora" ? 1 - mix : 0) + (backdrops.1 == "aurora" ? mix : 0) }
     /// The ambient light as a colour (peak 1, for the light map) and a strength (for its exponent).
     var ambientTint: SIMD3<Float> { ambient / ambientPeak }
@@ -96,7 +97,7 @@ struct LookSample {
     /// fogStart … fogEnd. nil = the map has no fog distances of its own.
     func shellOpacity(_ radii: [Float]) -> [Float]? {
         guard let a = fogStart, let b = fogEnd else { return nil }
-        func fog(_ r: Float) -> Float { min(1, max(0, (r - a) / max(1, b - a))) }
+        func fog(_ r: Float) -> Float { curvedFog ? 1 - exp(-pow(3 * r / b, 1.35)) : min(1, max(0, (r - a) / max(1, b - a))) }
         let order = radii.indices.sorted { radii[$0] < radii[$1] }
         var out = [Float](repeating: 0, count: radii.count), soFar: Float = 0
         for (n, i) in order.enumerated() {
@@ -204,6 +205,7 @@ struct RideLook {
             let sky = skyAt(d)
             s.fogStart = sky?.fogStart
             s.fogEnd = sky?.fogEnd
+            s.curvedFog = dir == "stormridge"
             // `from` is in the track frame, these maps' sun stands still in the world
             if let h = course?.heading(max(0, d)) { s.from = simd_quatf(angle: Float(h), axis: [0, 1, 0]).act(s.from) }
         }
@@ -234,7 +236,7 @@ struct RideLook {
         }
         return SkySample(images: (a.skyImage, b.skyImage), mix: a.skyImage == b.skyImage ? 0 : t,
                          top: blend(a.skyTop, b.skyTop), horizon: blend(a.skyHorizon, b.skyHorizon), fog: blend(a.fog, b.fog),
-                         fogStart: lerp(a.fogStart, b.fogStart), fogEnd: lerp(a.fogEnd, b.fogEnd), extra: extra)
+                         fogStart: lerp(a.fogStart, b.fogStart), fogEnd: dir == "stormridge" ? 1 / lerp(1 / a.fogEnd, 1 / b.fogEnd) : lerp(a.fogEnd, b.fogEnd), extra: extra)
     }
 
     // MARK: helpers

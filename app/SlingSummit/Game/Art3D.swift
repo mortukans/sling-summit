@@ -39,9 +39,25 @@ final class Art3D {
             missing.insert(key); return nil
         }
         if let name = key.split(separator: "/").last, Self.gold.contains(String(name)) { RideModels.matteMetal(e) }
+        shareObjectTextures(e, key: key)
         protos[key] = e
         return e.clone(recursive: true)
     }
+
+    /// Levels 6–8: every file in `<map>/objects` brings its own copy of the map's pictures (17 files on Storm Ridge).
+    /// They share one copy instead, and only the objects of the map ridden last stay in memory.
+    private func shareObjectTextures(_ e: Entity, key: String) {
+        let parts = key.split(separator: "/").map(String.init)
+        guard parts.count == 3, parts[1] == "objects", ["clockwork", "boiling", "stormridge"].contains(parts[0]) else { return }
+        if objectMap != parts[0] {
+            if let old = objectMap { for k in protos.keys.filter({ $0.hasPrefix(old + "/objects/") }) { protos[k] = nil } }
+            objectMap = parts[0]
+            objectTextures = SharedTextures()
+        }
+        objectTextures.share(e, dir: parts[0])
+    }
+    private var objectMap: String?
+    private var objectTextures = SharedTextures()
 
     /// Gold models that read brown as metal with nothing to reflect (fix 6).
     private static let gold: Set<String> = ["sled_golden", "obj_coin_small"]

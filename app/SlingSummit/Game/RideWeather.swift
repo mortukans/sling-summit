@@ -447,6 +447,7 @@ final class RideWeather {
             f.e.position = eye + q.act([0, 9, -20])
             f.e.orientation = q
             let rate = f.most * (s.extra[f.name] ?? 0)
+            f.e.isEnabled = rate > 0            // or old flakes follow Pip into the sun
             guard var p = f.e.components[ParticleEmitterComponent.self], abs(p.mainEmitter.birthRate - rate) > 2 || (rate == 0 && p.mainEmitter.birthRate > 0) else { continue }
             p.mainEmitter.birthRate = rate
             f.e.components.set(p)
