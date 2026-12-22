@@ -134,6 +134,8 @@ import XCTest
         XCTAssertEqual(t.update(1.0), 4)
         for p in [0.9, 0.8, 0.95, 1.0, 0.8, 1.0] { XCTAssertNil(t.update(p), "the swinging needle doesn't tick again") }
         XCTAssertNil(t.update(0.3))
+        XCTAssertNil(t.update(0.5), "a tick comes again only after a full step back")
+        XCTAssertNil(t.update(0.2))
         XCTAssertEqual(t.update(0.5), 2)
     }
 
