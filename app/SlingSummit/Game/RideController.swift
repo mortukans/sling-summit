@@ -178,6 +178,7 @@ final class RideController: ObservableObject {
             store.save.armedMagnet = false
         }
         prevState = sim.state
+        wasOnWheel = false; warnedTrains = []
         launched = true
         Haptic.release()
         Sound.shared.play(.snap)

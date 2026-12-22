@@ -106,6 +106,7 @@ final class RideMechanics3D {
                 spin = p - a + snapError
                 omega = ride.omega
             } else {
+                paddle = nil
                 spin -= omega * dt
                 omega += (TrackV2.wheelIdleSpin - omega) * min(1, dt * 0.6)
             }
