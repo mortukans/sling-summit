@@ -76,7 +76,10 @@ private struct RideScreen: View {
             }
         }
         .onAppear(perform: start)
-        .onDisappear { stage.renderer?.stop() }
+        .onDisappear {
+            c.quitRide()        // left in the middle of a ride (a tapped free box message): paid once, nothing after the results
+            stage.renderer?.stop()
+        }
         .onChange(of: c.phase) { _, p in
             if p == .riding, tutorial == .pull { tutorial = .steer }
             if p == .levelComplete || p == .results { tutorial = nil }
