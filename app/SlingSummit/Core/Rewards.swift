@@ -25,9 +25,13 @@ enum DailyRewards {
     }
     /// Rides on day 1 and day 4. Proposal; product owner to confirm.
     static let day1Rides = 1.0, day4Rides = 2.0
+    static let day7Skin = "sled.berry"
+    /// Day 7 once the sled is owned, from week 2 on. Placeholder; product owner to decide.
+    static let day7Gems = 10
     /// Day 1…7 (design § 5.3).
-    static func ladder(coins: (Double) -> Int) -> [Reward] {
-        [.coins(coins(day1Rides)), .gems(5), .rocket(2), .coins(coins(day4Rides)), .gems(10), .magnet(2), .skin("sled.berry")]
+    static func ladder(ownsBerry: Bool, coins: (Double) -> Int) -> [Reward] {
+        [.coins(coins(day1Rides)), .gems(5), .rocket(2), .coins(coins(day4Rides)), .gems(10), .magnet(2),
+         ownsBerry ? .gems(day7Gems) : .skin(day7Skin)]
     }
 }
 

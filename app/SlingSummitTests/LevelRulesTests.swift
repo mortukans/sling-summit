@@ -2,6 +2,7 @@
 // Sling Summit — game rules outside the map physics (SummitParityTests covers those):
 // economy, launch, flips and wipeouts, level unlocking and the test saves.
 
+import Combine
 import XCTest
 @testable import SlingSummit
 
@@ -164,6 +165,53 @@ final class SaveTests: XCTestCase {
         XCTAssertEqual(store.claimDaily(doubled: false), .coins(300))        // one ride on a map without rides
         XCTAssertEqual(store.map("summit").coins, 300)
         XCTAssertFalse(store.dailyAvailable)
+    }
+
+    /// From week 2 on the sled of day 7 is owned: gems instead, and those can be doubled.
+    func testDay7PaysEveryWeek() {
+        let store = GameStore(inMemory: true)
+        store.save.sessions = 2; store.save.daily.day = 6
+        XCTAssertEqual(store.claimDaily(doubled: false), .skin("sled.berry"))
+        XCTAssertTrue(store.save.ownedSkins.contains("sled.berry")); XCTAssertEqual(store.save.gems, 0)
+        store.save.daily.day = 13; store.save.daily.lastClaim = nil
+        XCTAssertEqual(store.claimDaily(doubled: true), .gems(10))
+        XCTAssertEqual(store.save.gems, 20); XCTAssertEqual(store.save.daily.day, 14)
+    }
+
+    /// The current level is the one last played or picked; only a first finish moves on.
+    func testCurrentLevelFollowsThePlayer() {
+        let store = GameStore(inMemory: true)
+        XCTAssertEqual(store.currentMap, "summit")
+        store.select(level: "1-12")
+        XCTAssertEqual(store.currentMap, "summit", "locked")
+        func ride(_ id: String, finished: Bool) { store.save.lastLevelPlayed = id; store.save.record(levelId: id, distance: 500, finished: finished, flakes: 0, hits: 1) }
+        ride("1-11", finished: false); XCTAssertEqual(store.currentMap, "summit")
+        ride("1-11", finished: true); XCTAssertEqual(store.currentMap, "harbor", "the first finish moves on")
+
+        store.change("summit") { $0.coins = 1000 }                             // coins left on the finished map
+        store.select(level: "1-11")
+        XCTAssertEqual(store.currentMap, "summit"); XCTAssertEqual(store.coinMap, "summit")
+        XCTAssertTrue(store.buy(.sled, on: store.currentMap))
+        ride("1-11", finished: true); XCTAssertEqual(store.currentMap, "summit", "a second finish stays")
+
+        for id in ["1-12", "2-11", "3-11", "4-11"] { ride(id, finished: true) }
+        XCTAssertEqual(store.currentMap, "express", "there is no next level")
+    }
+
+    func testOnePaymentIsOneChange() {
+        let store = GameStore(inMemory: true)
+        var changes = 0
+        let watching = store.$save.dropFirst().sink { _ in changes += 1 }
+        XCTAssertTrue(store.pay { $0.gems += 200; $0.boosters["rocket", default: 0] += 1; $0.ridesEver += 1 })
+        XCTAssertEqual(changes, 1)
+        XCTAssertTrue(store.buySkin(Skin.byId("rider.husky")!)); XCTAssertEqual(changes, 2); XCTAssertEqual(store.save.gems, 50)
+        XCTAssertFalse(store.buySkin(Skin.byId("rider.fox")!)); XCTAssertEqual(changes, 2)
+        XCTAssertTrue(store.openChest(level: "1-11")); XCTAssertEqual(changes, 3)
+        XCTAssertFalse(store.openChest(level: "1-11")); XCTAssertEqual(changes, 3)
+        XCTAssertEqual(store.save.gems, 60); XCTAssertEqual(store.map("summit").coins, 600); XCTAssertEqual(store.save.boosters["rocket"], 2)
+        _ = store.claimDaily(doubled: true); XCTAssertEqual(changes, 4)
+        XCTAssertTrue(store.saveNow()); XCTAssertEqual(changes, 4)
+        watching.cancel()
     }
 
     /// Gift coins are rides on the current map; a full map passes them on to the newest open one.

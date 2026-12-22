@@ -10,10 +10,12 @@ struct SaveData: Codable, Equatable {
     static let currentVersion = 2
 
     var version = SaveData.currentVersion
-    var gems = 0
-    /// All gems ever spent. gems + gemsSpent only grows, so two devices can be merged without losing or refunding any.
-    var gemsSpent = 0
-    var boosters: [String: Int] = ["rocket": 0, "magnet": 0]
+    /// Change `gems` and `boosters` as you like: `wallet` keeps the counters for merging two devices.
+    var gems = 0 { didSet { wallet.book("gems", gems) } }
+    var boosters: [String: Int] = ["rocket": 0, "magnet": 0] {
+        didSet { for k in Set(oldValue.keys).union(boosters.keys) { wallet.book(k, boosters[k] ?? 0) } }
+    }
+    var wallet = Wallet()
     var armedRocket = false
     var armedMagnet = false
     var levels: [String: LevelProgress] = [:]          // key: level id
@@ -30,6 +32,7 @@ struct SaveData: Codable, Equatable {
     var purchasedStarter = false
     var clubActive = false
     var chestsOpened: Set<String> = []
+    /// The current level: the last one played or picked, also when it is finished. Its first finish moves it to the next level.
     var lastLevelPlayed: String? = nil
     var settings = Settings()
     /// Testers: every level open.
@@ -50,7 +53,7 @@ struct SaveData: Codable, Equatable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         // A version 2 file always has "maps". Without this, a lost "version" would move the save a second time and reset all gear.
         version = c.read(.version, c.contains(.maps) ? Self.currentVersion : 1)
-        gems = c.read(.gems, gems); gemsSpent = c.read(.gemsSpent, gemsSpent)
+        gems = max(0, c.read(.gems, gems)); wallet = c.read(.wallet, wallet)
         boosters = c.readEach(.boosters, boosters); armedRocket = c.read(.armedRocket, armedRocket); armedMagnet = c.read(.armedMagnet, armedMagnet)
         levels = c.readEach(.levels, levels)
         ownedSkins = c.read(.ownedSkins, ownedSkins); equipped = c.readEach(.equipped, equipped)
@@ -66,6 +69,28 @@ struct SaveData: Codable, Equatable {
         maps = c.readEach(.maps, maps); freeBox = c.read(.freeBox, freeBox)
         ridesEver = c.read(.ridesEver, ridesEver); minutesPlayed = c.read(.minutesPlayed, minutesPlayed)
         resets = c.read(.resets, resets)
+        // The wallet knows the numbers. A save without one (up to build 14) starts it.
+        if wallet.knows("gems") { gems = max(0, wallet.balance("gems")) } else { wallet.book("gems", gems) }
+        for k in Set(boosters.keys).union(["rocket", "magnet"]) {
+            if wallet.knows(k) { boosters[k] = max(0, wallet.balance(k)) } else { wallet.book(k, boosters[k] ?? 0) }
+        }
+    }
+
+    // MARK: gems and boosters
+
+    /// false: not enough gems, nothing changed.
+    mutating func spendGems(_ n: Int) -> Bool {
+        guard gems >= n else { return false }
+        gems -= n
+        return true
+    }
+    /// Something paid for with real money: `item` is "gems", "rocket" or "magnet", `receipt` the transaction. The same receipt
+    /// adds nothing a second time: not after a failed write, not after a crash, not on another device. false: it was there already.
+    @discardableResult
+    mutating func credit(_ item: String, _ n: Int, receipt: String) -> Bool {
+        guard wallet.credit(item, n, receipt: receipt) else { return false }
+        if item == "gems" { gems = wallet.balance("gems") } else { boosters[item] = wallet.balance(item) }
+        return true
     }
 
     struct LevelProgress: Codable, Equatable {
@@ -151,6 +176,7 @@ extension SaveData {
             m.flakes = p.starFlakes ? 0b1111 : 0
             maps[map] = m
         }
+        if let id = lastLevelPlayed, levels[id]?.finished == true { lastLevelPlayed = nil }       // go on with the first unfinished one
         ridesEver = max(ridesEver, levels.values.reduce(0) { $0 + $1.runs })
         gems += Self.thankYouGems
         return true
@@ -162,14 +188,17 @@ extension SaveData {
 extension SaveData {
     /// This device's save and the iCloud copy. Every map, star and gem survives, whichever device it comes from.
     func merged(with other: SaveData, economy: (String) -> MapEconomy) -> SaveData {
+        var other = other
+        other.wallet.owner = wallet.owner
         guard other.resets == resets else { return other.resets > resets ? other : self }
         // `a` decides about looks and settings: this device, unless nobody has played here yet (a new phone).
         let (a, b) = ridesEver == 0 ? (other, self) : (self, other)
         var s = a
         s.version = max(a.version, b.version)
-        s.gemsSpent = max(a.gemsSpent, b.gemsSpent)
-        s.gems = max(0, max(a.gems + a.gemsSpent, b.gems + b.gemsSpent) - s.gemsSpent)
-        s.boosters.merge(b.boosters, uniquingKeysWith: max)
+        let wallet = a.wallet.merged(with: b.wallet)
+        s.wallet = wallet
+        s.gems = wallet.balance("gems")
+        s.boosters = Dictionary(uniqueKeysWithValues: Set(a.boosters.keys).union(b.boosters.keys).map { ($0, wallet.balance($0)) })
         s.levels.merge(b.levels) { x, y in
             var p = y.runs > x.runs ? y : x
             p.bestDistance = max(x.bestDistance, y.bestDistance)
@@ -204,6 +233,7 @@ extension SaveData {
     func resetProgress() -> SaveData {
         var s = SaveData()
         s.resets = resets + 1
+        s.wallet.owner = wallet.owner
         s.rebuiltMapsReset = true
         s.sessions = 1
         s.settings = settings
