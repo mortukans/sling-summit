@@ -103,7 +103,7 @@ jobs:
           xcrun simctl status_bar "${{ steps.sim.outputs.name }}" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularMode active --cellularBars 4 --dataNetwork wifi
 
       - name: UI tests (journeys + screenshots)
-        if: ${{ !inputs.quick }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && !inputs.quick }}      # also when a unit test failed
         working-directory: app
         env:
           TEST_RUNNER_SCREENSHOT_DIR: ${{ runner.temp }}/screenshots
