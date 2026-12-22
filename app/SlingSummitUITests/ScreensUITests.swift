@@ -76,6 +76,8 @@ final class ScreensUITests: XCTestCase {
     func test79_ExpressTunnelTrain() { shot("09", "express_tunnel_train", ["-ride", "4-11", "-at", "205"], wait: 3.0) }
 
     func test10_Flip() { shot("10", "ride_flip", seed: "rich", ["-ride", "1-11", "-at", "238"], wait: 3.0) }
+    func test10a_FlipHint() { shot("10a", "flip_hint", seed: "rich", ["-ride", "1-11", "-at", "238"], wait: 3.0) }
+    func test10c_FlipBanner() { shot("10c", "flip_banner", seed: "rich", ["-ride", "1-11", "-at", "271"], wait: 3.0) }
     func test11_Pause() { shot("11", "pause", ["-ride", "1-11", "-at", "212"], wait: 2.6) }
     func test12_SecondPush() { shot("12", "second_push", ["-ride", "1-11"], wait: 3.5) }
     func test13_RunResults() { shot("13", "run_results", ["-ride", "1-11"], wait: 3.5) }

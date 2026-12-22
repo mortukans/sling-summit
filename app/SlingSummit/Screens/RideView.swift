@@ -81,7 +81,7 @@ private struct RideScreen: View {
                 default: EmptyView()
                 }
                 if c.phase == .riding, tutorial == .steer { SteerTutorial().allowsHitTesting(false) }
-                if c.phase == .riding, c.flipHint { FlipHint().allowsHitTesting(false).transition(.opacity) }
+                if c.phase == .riding { FlipLayer(ring: c.ring, hint: c.flipHint, size: g.size, inset: g.safeAreaInsets, floor: g.size.height - HUDSize.bottomPad(g) - HUDSize.gauge) }
                 RideMechanicsOverlay(c: c)
                 if c.stickVisible && c.phase == .riding { stick }
                 if let b = c.banner, c.phase == .riding || c.phase == .paused { BannerView(banner: b).allowsHitTesting(false) }
@@ -121,6 +121,12 @@ private struct RideScreen: View {
         case "10":
             c.previewFreeze(at: cfg.rideAt ?? 238)
             c.previewFlip(-2.3)
+        case "10a":
+            c.previewFreeze(at: cfg.rideAt ?? 238)
+            c.previewFlip(0)
+        case "10c":
+            c.previewFreeze(at: cfg.rideAt ?? 271)
+            c.previewFlipBanner(2)
         case "11": c.previewFreeze(at: cfg.rideAt ?? 212, pausing: true)
         case "12": c.previewRun(sling: 1, sled: 1, secondPushOffer: true, stopAt: 0.7)
         case "13": c.previewRun(sling: 1, sled: 1, stopAt: 0.7)       // past the "early" seed's 62 % best: NEW BEST
@@ -143,9 +149,9 @@ private struct RideScreen: View {
     }
 
     private func inButtonFrames(_ p: CGPoint, _ g: GeometryProxy) -> Bool {
-        let s = g.size, bottom = s.height - g.safeAreaInsets.bottom - 24
-        let gauge = CGRect(x: 16, y: bottom - 84, width: 84, height: 84)
-        let rocket = CGRect(x: s.width - 16 - 72, y: bottom - 72, width: 72, height: 72)
+        let s = g.size, bottom = s.height - HUDSize.bottomPad(g), m = SSMetrics.screenMargin
+        let gauge = CGRect(x: m, y: bottom - HUDSize.gauge, width: HUDSize.gauge, height: HUDSize.gauge)
+        let rocket = CGRect(x: s.width - m - HUDSize.rocket, y: bottom - HUDSize.rocket, width: HUDSize.rocket, height: HUDSize.rocket)
         return gauge.insetBy(dx: -6, dy: -6).contains(p) || rocket.insetBy(dx: -6, dy: -6).contains(p)
     }
 
@@ -197,28 +203,26 @@ private struct RideScreen: View {
     private func hud(_ g: GeometryProxy) -> some View {
         ZStack {
             VStack(spacing: 4) {
-                HStack(alignment: .top) {
-                    GlassIconButton(asset: "icon.pause", label: A11y.pause) { c.pause() }
-                    Spacer()
-                    HStack(spacing: 6) {
-                        Image("icon.coin").resizable().frame(width: 26, height: 26)
-                        Text("+\(c.hudCoins)").font(SSFont.display(20)).monospacedDigit().foregroundStyle(.white)
-                    }
-                    .padding(.horizontal, 10).frame(height: 40)
-                    .background(Capsule().fill(SSColor.ink.opacity(0.86)).overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1.5)))
-                    .accessibilityElement(children: .combine).accessibilityLabel("\(c.hudCoins) coins this run")
-                }
-                .overlay(alignment: .top) {
-                    VStack(spacing: 2) {
-                        Text("\(Int(c.hudDistance).formatted()) m").font(SSFont.display(40)).foregroundStyle(.white)
-                            .monospacedDigit().titleShadow()
+                TopBarLayout {
+                    GlassIconButton(asset: "icon.pause", label: A11y.pause, size: 44) { c.pause() }
+                    VStack(spacing: -4) {
+                        // 31 pt number, 20 pt unit: "9,999 m" fits beside a 5-digit coin pill, even on the SE
+                        Text("\(Text(Int(c.hudDistance).formatted()).font(SSFont.display(31)))\(Text(" m").font(SSFont.display(20)))")
+                            .foregroundStyle(.white).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).titleShadow()
                             .accessibilityIdentifier("hud.distance")
-                        HStack(spacing: 4) {
+                        HStack(spacing: 5) {
                             ForEach(0..<c.flakeTotal, id: \.self) { i in
-                                Image("icon.flake").resizable().frame(width: 22, height: 22).opacity(i < c.hudFlakes ? 1 : 0.35)
+                                Image("icon.flake").resizable().frame(width: 20, height: 20).opacity(i < c.hudFlakes ? 1 : 0.35)
                             }
                         }.accessibilityElement().accessibilityLabel("\(c.hudFlakes) of \(c.flakeTotal) golden flakes")
                     }
+                    HStack(spacing: 6) {
+                        Image("icon.coin").resizable().frame(width: 24, height: 24)
+                        Text("+\(c.hudCoins.formatted())").font(SSFont.display(20)).monospacedDigit().foregroundStyle(.white).lineLimit(1).fixedSize()
+                    }
+                    .padding(.leading, 7).padding(.trailing, 12).frame(height: 36)
+                    .background(Capsule().fill(SSColor.ink.opacity(0.86)).overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1.5)))
+                    .accessibilityElement(children: .combine).accessibilityLabel("\(c.hudCoins) coins this run")
                 }
                 Spacer()
                 HStack(alignment: .bottom) {
@@ -228,8 +232,8 @@ private struct RideScreen: View {
                 }
             }
             .padding(.horizontal, SSMetrics.screenMargin)
-            .padding(.top, 8)
-            .padding(.bottom, 24)
+            .padding(.top, 6)
+            .padding(.bottom, HUDSize.bottomPad(g))
             ProgressRail(progress: c.hudProgress, best: c.bestBefore / max(1, c.course.length), checkpoints: [0.25, 0.5, 0.75])
                 .frame(width: 32, height: g.size.height * 0.43)
                 .position(x: g.size.width - 28, y: g.size.height * 0.18 + g.size.height * 0.215)
@@ -467,31 +471,115 @@ private struct SteerTutorial: View {
     }
 }
 
-/// In the air on a long jump (first few flips): drag up for a front flip, down for a backflip.
+/// The flip feedback layer: the landing ring around Pip while he flips (10b) and, until 3 flips are
+/// landed, the hint under him (10a) that turns into "Let go in the green" once he spins.
+private struct FlipLayer: View {
+    @ObservedObject var ring: FlipRing
+    let hint: Bool
+    let size: CGSize
+    let inset: EdgeInsets
+    let floor: CGFloat          // top of the speed gauge / rocket row
+    var body: some View {
+        // the renderer projects in full-screen points; this layer sits inside the safe area
+        let pip = ring.centre.map { CGPoint(x: $0.x - inset.leading, y: $0.y - inset.top) }
+            ?? CGPoint(x: size.width / 2, y: size.height * CameraRig.pipScreenY)
+        ZStack {
+            if ring.shown {
+                FlipLandingRing(degrees: ring.degrees).position(pip).transition(.opacity)
+                if hint {
+                    Text("Let go in the green").font(SSFont.display(19)).foregroundStyle(.white).lineLimit(1)
+                        .padding(.horizontal, 20).frame(height: 42)
+                        .background(Capsule().fill(SSColor.ink.opacity(0.86)).overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1.5)))
+                        .position(x: size.width / 2, y: min(pip.y + 136, floor - 29))
+                }
+            } else if hint {
+                FlipHint().padding(.horizontal, 22)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .padding(.bottom, size.height - floor + 8)
+                    .transition(.opacity)
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .allowsHitTesting(false)
+    }
+}
+
+/// 10a: under Pip on long jumps, until the player has landed 3 flips.
 private struct FlipHint: View {
     var body: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 18) {
-                VStack(spacing: 2) {
-                    Image(systemName: "arrow.up").font(.system(size: 26, weight: .black))
-                    Text("FRONTFLIP").font(SSFont.body(13, weight: .black)).tracking(0.8)
-                }
-                VStack(spacing: 2) {
-                    Image(systemName: "arrow.down").font(.system(size: 26, weight: .black))
-                    Text("BACKFLIP").font(SSFont.body(13, weight: .black)).tracking(0.8)
-                }
-            }
-            Text("Drag in the air · let go to straighten up").font(SSFont.body(13, weight: .heavy)).foregroundStyle(SSColor.ice)
+        HStack(spacing: 6) {
+            side("icon.flip.front", "Drag up", "Front flip")
+            Image("ui.flip.drag").resizable().scaledToFit().frame(height: 66)
+            side("icon.flip.back", "Drag down", "Backflip")
         }
-        .foregroundStyle(.white)
-        .padding(.horizontal, 22).padding(.vertical, 12)
-        .background(RoundedRectangle(cornerRadius: 22).fill(SSColor.ink.opacity(0.82)).overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(.white.opacity(0.35), lineWidth: 1.5)))
-        .frame(maxHeight: .infinity, alignment: .top)
-        .padding(.top, 150)          // under the distance and flakes, clear of the rider
+        .padding(.horizontal, 14).padding(.vertical, 8)
+        .frame(maxWidth: 360)
+        .background(RoundedRectangle(cornerRadius: 26).fill(SSColor.ink.opacity(0.82)).overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(.white.opacity(0.3), lineWidth: 1.5)))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Drag up for a front flip, drag down for a backflip. Let go to straighten up.")
+    }
+
+    private func side(_ icon: String, _ title: String, _ sub: String) -> some View {
+        HStack(spacing: 8) {
+            Image(icon).resizable().scaledToFit().frame(width: 34, height: 34)
+            VStack(alignment: .leading, spacing: -5) {
+                Text(title).font(SSFont.display(21)).foregroundStyle(.white)
+                Text(sub).font(SSFont.body(15, weight: .heavy)).foregroundStyle(SSColor.skyLight)
+            }
+            .lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// 10b: 200 pt ring centred on Pip's body. Green arc = the ±flipLandDeg landing zone, white dot = his flip angle.
+private struct FlipLandingRing: View {
+    let degrees: Double
+    var body: some View {
+        let zone = TrackV2.flipLandDeg
+        ZStack {
+            Circle().stroke(SSColor.ink.opacity(0.42), lineWidth: 13)
+            Circle().trim(from: 0, to: 2 * zone / 360).stroke(SSColor.mint, style: StrokeStyle(lineWidth: 11, lineCap: .round))
+                .rotationEffect(.degrees(-90 - zone))
+            Circle().fill(.white).frame(width: 26, height: 26)
+                .overlay(Circle().fill(abs(degrees) <= zone ? SSColor.mint : SSColor.ember).frame(width: 10, height: 10))
+                .overlay(Circle().strokeBorder(SSColor.ink, lineWidth: 4))
+                .offset(y: -100).rotationEffect(.degrees(degrees))
+        }
+        .frame(width: 200, height: 200)
+        .accessibilityHidden(true)
     }
 }
 
 // MARK: - HUD parts
+
+/// Bottom-row sizes (09), shared with the touch layer so drags on the buttons never steer.
+private enum HUDSize {
+    static let gauge: CGFloat = 76
+    static let rocket: CGFloat = 70
+    static func bottomPad(_ g: GeometryProxy) -> CGFloat { g.safeAreaInsets.bottom > 0 ? 10 : 16 }
+}
+
+/// Pause left, coin pill right, distance centred under them; a long distance slides left (then shrinks)
+/// instead of running into the pill.
+private struct TopBarLayout: Layout {
+    var gap: CGFloat = 8
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let h = subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 0
+        return CGSize(width: proposal.width ?? 402, height: h)
+    }
+    func placeSubviews(in b: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 3 else { return }
+        let l = subviews[0].sizeThatFits(.unspecified), r = subviews[2].sizeThatFits(.unspecified)
+        let room = max(0, b.width - l.width - r.width - 2 * gap)
+        let m = subviews[1].sizeThatFits(ProposedViewSize(width: room, height: nil))
+        subviews[0].place(at: b.origin, proposal: .unspecified)
+        subviews[2].place(at: CGPoint(x: b.maxX - r.width, y: b.minY + (l.height - r.height) / 2), proposal: .unspecified)
+        let lo = b.minX + l.width + gap + m.width / 2, hi = b.maxX - r.width - gap - m.width / 2
+        subviews[1].place(at: CGPoint(x: max(lo, min(hi, b.midX)), y: b.minY), anchor: .top,
+                          proposal: ProposedViewSize(width: min(m.width, room), height: nil))
+    }
+}
 
 private struct SpeedGauge: View {
     let kmh: Double
@@ -502,11 +590,11 @@ private struct SpeedGauge: View {
                 .stroke(LinearGradient(colors: [Color(hex: 0x8FE3FF), SSColor.glacier], startPoint: .top, endPoint: .bottom), style: StrokeStyle(lineWidth: 6, lineCap: .round))
                 .rotationEffect(.degrees(90)).padding(7)
             VStack(spacing: -4) {
-                Text("\(Int(kmh.rounded()))").font(SSFont.display(30)).monospacedDigit()
+                Text("\(Int(kmh.rounded()))").font(SSFont.display(28)).monospacedDigit()
                 Text("km/h").font(SSFont.body(11, weight: .black)).foregroundStyle(SSColor.textSecondary)
             }.foregroundStyle(.white)
         }
-        .frame(width: 84, height: 84)
+        .frame(width: HUDSize.gauge, height: HUDSize.gauge)
         .accessibilityElement().accessibilityLabel("Speed \(Int(kmh)) kilometres per hour")
     }
 }
@@ -519,7 +607,7 @@ private struct RocketButton: View {
     var body: some View {
         Button(action: action) {
             Image("icon.rocket").resizable().scaledToFit().frame(width: 34, height: 34)
-                .frame(width: 72, height: 72)
+                .frame(width: HUDSize.rocket, height: HUDSize.rocket)
                 .background(RoundedRectangle(cornerRadius: 22).fill(active ? AnyShapeStyle(GemStyle.blue.gradient) : AnyShapeStyle(SSColor.ink.opacity(0.86)))
                     .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(.white.opacity(0.3), lineWidth: 1.5)))
                 .overlay(alignment: .topTrailing) {
@@ -568,23 +656,45 @@ private struct ProgressRail: View {
     }
 }
 
+/// Trick / flip / checkpoint banners. Sits in the top band under the distance, above the horizon,
+/// so it never covers the track ahead or Pip.
 private struct BannerView: View {
     let banner: RideController.Banner
     var body: some View {
-        VStack(spacing: 6) {
-            Text(banner.title).font(SSFont.display(banner.style == .trick || banner.style == .perfect ? 54 : 34))
-                .foregroundStyle(LinearGradient(colors: [Color(hex: 0xFFE58A), SSColor.gold, SSColor.goldDeep], startPoint: .top, endPoint: .bottom))
-                .shadow(color: SSColor.ink, radius: 0, x: 0, y: 4).shadow(color: SSColor.ink.opacity(0.5), radius: 6)
-                .lineLimit(1).fixedSize()
-                .rotationEffect(.degrees(banner.style == .trick ? -4 : 0))
-            if let s = banner.subtitle {
+        let big = banner.style == .trick || banner.style == .perfect
+        VStack(spacing: -6) {
+            // Baloo's line box is tall: pull the lines and the chips together as in 10c
+            VStack(spacing: big ? -34 : -12) {
+                ForEach(Array(banner.title.split(separator: "\n").enumerated()), id: \.offset) { _, line in
+                    Text(String(line)).font(SSFont.display(big ? 52 : 34)).lineLimit(1).minimumScaleFactor(0.6)
+                }
+            }
+            .foregroundStyle(LinearGradient(colors: [Color(hex: 0xFFE58A), SSColor.gold, SSColor.goldDeep], startPoint: .top, endPoint: .bottom))
+            .shadow(color: SSColor.ink, radius: 0, x: 0, y: 4).shadow(color: SSColor.ink.opacity(0.5), radius: 6)
+            .rotationEffect(.degrees(banner.style == .trick ? -3 : 0))
+            if banner.coins != nil || banner.speedKmh != nil {
+                HStack(spacing: 10) {
+                    if let coins = banner.coins {
+                        chip { Image("icon.coin").resizable().frame(width: 24, height: 24); Text("+\(coins.formatted())").foregroundStyle(.white) }
+                    }
+                    if let kmh = banner.speedKmh { chip { Text("+\(kmh) km/h").foregroundStyle(SSColor.ice) } }
+                }
+            } else if let s = banner.subtitle {
                 Text(s).font(SSFont.body(15, weight: .black)).foregroundStyle(SSColor.ink)
                     .padding(.horizontal, 14).padding(.vertical, 5).background(Capsule().fill(SSColor.mint))
             }
         }
-        .frame(maxHeight: .infinity, alignment: .top).padding(.top, 150)
+        .padding(.horizontal, 24)
+        .frame(maxHeight: .infinity, alignment: .top).padding(.top, 130)
         .transition(.scale(scale: 0.6).combined(with: .opacity))
         .accessibilityElement(children: .combine)
+    }
+
+    private func chip<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+        HStack(spacing: 6) { content() }
+            .font(SSFont.display(20)).monospacedDigit().lineLimit(1)
+            .padding(.horizontal, 14).frame(height: 38)
+            .background(Capsule().fill(SSColor.ink.opacity(0.86)).overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1.5)))
     }
 }
 
