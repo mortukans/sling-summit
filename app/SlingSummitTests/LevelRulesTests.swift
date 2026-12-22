@@ -195,8 +195,8 @@ final class SaveTests: XCTestCase {
         XCTAssertTrue(store.buy(.sled, on: store.currentMap))
         ride("1-11", finished: true); XCTAssertEqual(store.currentMap, "summit", "a second finish stays")
 
-        for id in ["1-12", "2-11", "3-11", "4-11"] { ride(id, finished: true) }
-        XCTAssertEqual(store.currentMap, "express", "there is no next level")
+        for id in ["1-12", "2-11", "3-11", "4-11", "5-11", "6-11", "7-11"] { ride(id, finished: true) }
+        XCTAssertEqual(store.currentMap, "stormridge", "there is no next level")
     }
 
     func testOnePaymentIsOneChange() {
@@ -227,7 +227,7 @@ final class SaveTests: XCTestCase {
         store.testerMaxGear(map: "summit")
         XCTAssertNil(store.coinMap)
         store.testerOpenAll()
-        XCTAssertEqual(store.coinMap, "express")
+        XCTAssertEqual(store.coinMap, "stormridge")
     }
 
     func testTesterReset() {
@@ -258,7 +258,7 @@ final class SaveTests: XCTestCase {
 
     /// The build 14 save itself is tested in app/SummitRules (SaveTests). Here: its level ids are this app's maps.
     func testOldLevelIdsMatchTheMapList() {
-        XCTAssertEqual(SaveData.oldLevels, Dictionary(uniqueKeysWithValues: CourseV2.maps.map { ($0.levelId, $0.dir) }))
+        XCTAssertEqual(SaveData.oldLevels, Dictionary(uniqueKeysWithValues: CourseV2.maps.prefix(5).map { ($0.levelId, $0.dir) }))
     }
 
     /// Saves written before Free Ride and the classic levels were removed still load.

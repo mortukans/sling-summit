@@ -181,7 +181,7 @@ final class MapSaveTests: XCTestCase {
         XCTAssertTrue(s.levelUnlocked("4-11", catalog: cat))
         s.record(levelId: "4-11", distance: 1760.25, finished: true, flakes: 4, hits: 0)
         XCTAssertEqual(s.totalStars, 15)
-        XCTAssertEqual(cat.levels.count * 3, 15)
+        XCTAssertEqual(cat.levels.count * 3, 24)
         XCTAssertTrue(SeedSaves.make("max", catalog: cat).levelUnlocked("4-11", catalog: cat))
         XCTAssertTrue(SeedSaves.make("late", catalog: cat).levels["4-11"]?.finished == true)
     }
