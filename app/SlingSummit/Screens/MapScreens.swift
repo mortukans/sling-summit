@@ -5,20 +5,31 @@ import SwiftUI
 
 // MARK: - 06 Levels
 
-/// The four mountains, one card each. Finish a level to open the next.
+/// Every level in the catalog, one key-art card each; the next level to play is the large card.
+/// Finish a level to open the next.
 struct LevelsView: View {
     @EnvironmentObject var store: GameStore
     @EnvironmentObject var router: Router
+
+    /// Short teasers on the locked cards.
+    private static let taglines: [String: String] = [
+        "1-11": "Ice gorge · halfpipe · ski jump",
+        "1-12": "Containers · crane · lighthouse",
+        "2-11": "Hollow tree · log flume · Great Wheel",
+        "3-11": "Crystal cave · telescope · Aurora Road",
+        "4-11": "Tunnels · viaduct · train roofs",
+    ]
 
     var body: some View {
         let levels = store.catalog.levels
         ZStack {
             SceneBackground(name: "bg.map")
             VStack(spacing: 8) {
-                ScreenHeader(title: "Levels", subtitle: "FINISH A LEVEL TO OPEN THE NEXT", back: { router.go(.home) }) {
-                    HStack(spacing: 4) { Image("icon.star").resizable().frame(width: 22, height: 22); Text("\(store.save.totalStars)/\(levels.count * 3)").font(SSFont.display(17)) }
-                        .foregroundStyle(.white).padding(.horizontal, 12).frame(height: 40)
+                ScreenHeader(title: "Levels", back: { router.go(.home) }) {
+                    HStack(spacing: 6) { Image("icon.star").resizable().frame(width: 22, height: 22); Text("\(store.save.totalStars)/\(levels.count * 3)").font(SSFont.display(17)) }
+                        .foregroundStyle(.white).padding(.horizontal, 14).frame(height: 40)
                         .background(Capsule().fill(SSColor.ink.opacity(0.86)).overlay(Capsule().strokeBorder(.white.opacity(0.3), lineWidth: 1.5)))
+                        .accessibilityElement(children: .combine).accessibilityLabel("\(store.save.totalStars) of \(levels.count * 3) stars")
                 }
                 ScrollViewReader { proxy in
                     ScrollView(showsIndicators: false) {
@@ -38,48 +49,97 @@ struct LevelsView: View {
     @ViewBuilder private func card(_ l: Level) -> some View {
         let p = store.progress(l.id)
         let unlocked = store.unlocked(l.id)
-        let current = l.id == store.currentLevel.id
-        Button {
-            if unlocked { router.show(.levelCard(l.id)) }
-            else if let prev = store.catalog.previous(of: l.id) {
-                router.show(.error(ErrorInfo(title: "Level \(l.index) is locked", message: "Finish Level \(prev.index) \(prev.name) to open it.", retryTitle: "Close", actionTitle: "OK")))
+        let current = unlocked && l.id == store.currentLevel.id
+        let prev = store.catalog.previous(of: l.id)
+        ZStack(alignment: .bottomTrailing) {
+            Button {
+                if unlocked { router.show(.levelCard(l.id)) }
+                else if let prev {
+                    router.show(.error(ErrorInfo(title: "Level \(l.index) is locked", message: "Finish Level \(prev.index) \(prev.name) to open it.", retryTitle: "Close", actionTitle: "OK")))
+                }
+            } label: {
+                face(l, p: p, unlocked: unlocked, current: current, prev: prev)
+                    .clipShape(RoundedRectangle(cornerRadius: 24))
+                    .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(current ? SSColor.gold : .white.opacity(0.35), lineWidth: current ? 4 : 1.5))
+                    .shadow(color: current ? SSColor.gold.opacity(0.45) : SSColor.ink.opacity(0.35), radius: current ? 12 : 8, y: current ? 0 : 6)
             }
-        } label: {
-            ZStack(alignment: .bottomLeading) {
-                Image("thumb.level.\(l.id)").resizable().scaledToFill()
-                    .frame(maxWidth: .infinity).frame(height: 168).clipped()
-                    .saturation(unlocked ? 1 : 0.2)
-                LinearGradient(colors: [.clear, SSColor.ink.opacity(0.92)], startPoint: .center, endPoint: .bottom)
-                HStack(alignment: .bottom, spacing: 12) {
-                    ZStack {
-                        Circle().fill(unlocked ? (p.finished ? AnyShapeStyle(GemStyle.mint.gradient) : AnyShapeStyle(GemStyle.primary.gradient)) : AnyShapeStyle(GemStyle.disabled.gradient))
-                            .overlay(Circle().strokeBorder(.white.opacity(0.85), lineWidth: 3))
-                        if unlocked { Text("\(l.index)").font(SSFont.display(26)).foregroundStyle(p.finished ? SSColor.ink : .white) }
-                        else { Image("icon.lock").resizable().frame(width: 22, height: 22) }
-                    }
-                    .frame(width: 54, height: 54)
+            .buttonStyle(PressScale())
+            .accessibilityLabel("Level \(l.index), \(l.name), \(unlocked ? "\(p.stars) of 3 stars" : "locked")")
+            .accessibilityIdentifier("map.\(l.id)")
+
+            if current {
+                Button { router.play(.level(l)) } label: {
+                    HStack(spacing: 8) { Image("icon.play").resizable().frame(width: 18, height: 18); Text("PLAY") }
+                }
+                .buttonStyle(GemButtonStyle(style: .primary, size: .medium))
+                .padding(14)
+                .accessibilityLabel("Play \(l.name)")
+                .accessibilityIdentifier("map.play")
+            } else if unlocked && p.finished {
+                GlassIconButton(asset: "icon.restart", label: "Play \(l.name) again", size: 50) { router.play(.level(l)) }
+                    .padding(14)
+            }
+        }
+    }
+
+    /// Key art, name and progress of one level card.
+    private func face(_ l: Level, p: SaveData.LevelProgress, unlocked: Bool, current: Bool, prev: Level?) -> some View {
+        let pct = min(1, p.bestDistance / l.length)
+        let reserve: CGFloat = current ? 118 : unlocked && p.finished ? 62 : 0
+        return ZStack(alignment: .bottomLeading) {
+            // locked levels keep their colour, a little darker, so they're worth reaching
+            Image("thumb.level.\(l.id)").resizable().scaledToFill()
+                .frame(maxWidth: .infinity).frame(height: current ? 184 : 158).clipped()
+                .brightness(unlocked ? 0 : -0.12)
+            LinearGradient(colors: [.clear, SSColor.ink.opacity(0.88)], startPoint: .center, endPoint: .bottom)
+            VStack(alignment: .leading, spacing: 0) {
+                if current {
+                    Text("YOU ARE HERE").font(SSFont.body(14, weight: .black)).tracking(1).foregroundStyle(SSColor.ink)
+                        .padding(.horizontal, 12).frame(height: 28).background(Capsule().fill(SSColor.gold))
+                } else if !unlocked, let tag = Self.taglines[l.id] {
+                    Text(tag).font(SSFont.body(14, weight: .black)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+                        .padding(.horizontal, 12).frame(height: 28).background(Capsule().fill(SSColor.ink.opacity(0.7)))
+                }
+                Spacer(minLength: 0)
+                HStack(spacing: 12) {
+                    badge(l, unlocked: unlocked, current: current)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(l.name).font(SSFont.display(24)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-                        if unlocked {
-                            HStack(spacing: 8) {
-                                HStack(spacing: 2) { ForEach(0..<3, id: \.self) { s in Image(s < p.stars ? "icon.star" : "icon.star.empty").resizable().frame(width: 16, height: 16) } }
-                                ProgressBarView(value: min(1, p.bestDistance / l.length), height: 8)
-                                Text(p.finished ? "DONE" : "\(Int(min(1, p.bestDistance / l.length) * 100))%").font(SSFont.body(13, weight: .black)).foregroundStyle(.white).monospacedDigit()
+                        Text(l.name).font(SSFont.display(26)).foregroundStyle(.white).titleShadow().lineLimit(1).minimumScaleFactor(0.6)
+                        if !unlocked, let prev {
+                            Text("Finish level \(prev.index) to open").font(SSFont.body(16, weight: .heavy)).foregroundStyle(.white)
+                        } else if p.finished && !current {
+                            HStack(spacing: 10) {
+                                StarsView(earned: p.stars, size: 22)
+                                if p.starFlakes {
+                                    HStack(spacing: 3) {
+                                        Image("icon.flake").resizable().frame(width: 18, height: 18)
+                                        Text("\(Level.flakesPerLevel)/\(Level.flakesPerLevel)").font(SSFont.body(15, weight: .black)).foregroundStyle(.white)
+                                    }
+                                }
                             }
-                        } else if let prev = store.catalog.previous(of: l.id) {
-                            Text("FINISH LEVEL \(prev.index) TO OPEN").font(SSFont.caption).tracking(0.8).foregroundStyle(SSColor.textSecondary)
+                        } else {
+                            HStack(spacing: 8) {
+                                ProgressBarView(value: pct, height: 10)
+                                Text("\(Int(pct * 100))%").font(SSFont.display(17)).foregroundStyle(.white).monospacedDigit()
+                            }
                         }
                     }
+                    // room for the PLAY / replay button
+                    .padding(.trailing, reserve)
                 }
-                .padding(14)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 22))
-            .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(current ? SSColor.gold : .white.opacity(0.35), lineWidth: current ? 3 : 1.5))
-            .shadow(color: SSColor.ink.opacity(0.35), radius: 8, y: 6)
+            .padding(14)
         }
-        .buttonStyle(PressScale())
-        .accessibilityLabel("Level \(l.index), \(l.name), \(unlocked ? "\(p.stars) of 3 stars" : "locked")")
-        .accessibilityIdentifier("map.\(l.id)")
+    }
+
+    private func badge(_ l: Level, unlocked: Bool, current: Bool) -> some View {
+        ZStack {
+            Circle().fill(!unlocked ? AnyShapeStyle(SSColor.ink.opacity(0.55)) : current ? AnyShapeStyle(Color(hex: 0x16A89A)) : AnyShapeStyle(GemStyle.blue.gradient))
+                .overlay(Circle().strokeBorder(.white, lineWidth: 3.5))
+            if unlocked { Text("\(l.index)").font(SSFont.display(26)).foregroundStyle(.white) }
+            else { Image("icon.lock").resizable().scaledToFit().frame(width: 22, height: 22) }
+        }
+        .frame(width: 54, height: 54)
     }
 }
 
@@ -91,59 +151,102 @@ struct LevelCardView: View {
     @EnvironmentObject var router: Router
     var body: some View {
         if let l = store.catalog.level(levelId) {
-            let p = store.progress(l.id)
-            GlassPanel(radius: 26) {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("LEVEL \(l.index) OF \(store.catalog.levels.count)").font(SSFont.body(13, weight: .black)).tracking(0.8).foregroundStyle(SSColor.ice)
-                            Text(l.name).font(SSFont.title)
-                            Text(l.teaches).font(SSFont.body(14, relativeTo: .subheadline)).foregroundStyle(SSColor.textSecondary)
+            GeometryReader { g in
+                VStack(alignment: .leading, spacing: 0) {
+                    hero(l, height: min(236, g.size.height * 0.27))
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(l.teaches).font(SSFont.body(15, relativeTo: .subheadline)).foregroundStyle(SSColor.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        goals(l, p: store.progress(l.id))
+                        HStack(spacing: 8) {
+                            chip("icon.par", "Par \(l.parSeconds) s")
+                            chip("icon.flag", String(format: "%.1f km", l.length / 1000))
+                            if !store.save.chestsOpened.contains(l.id) { chip("icon.chest", "First finish") }
                         }
-                        Spacer()
-                        GlassIconButton(asset: "icon.close", label: A11y.close, size: 44) { router.dismiss() }
+                        Button { router.play(.level(l)) } label: {
+                            HStack(spacing: 10) { Image("icon.play").resizable().frame(width: 22, height: 22); Text("PLAY").font(SSFont.display(30)) }.frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(GemButtonStyle(style: .primary, size: .large))
+                        .padding(.top, 6)
+                        .accessibilityIdentifier("card.play")
                     }
-                    Image("thumb.level.\(l.id)").resizable().scaledToFill().frame(height: 120).clipShape(RoundedRectangle(cornerRadius: 14))
-                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.white.opacity(0.3), lineWidth: 1.5))
-                        .accessibilityHidden(true)
-                    objective(done: p.starFinish, title: "Reach the finish", sub: p.finished ? "Done · best \(Int(p.bestDistance)) m" : "Best \(Int(min(1, p.bestDistance / l.length) * 100)) % · \(Int(p.bestDistance)) of \(Int(l.length)) m", icon: "icon.flag")
-                    Hairline()
-                    objective(done: p.starFlakes, title: "Collect all \(Level.flakesPerLevel) golden flakes in one run", sub: p.starFlakes ? "Done" : "Finish with all \(Level.flakesPerLevel) flakes", icon: "icon.flake")
-                    Hairline()
-                    objective(done: p.starClean, title: "Finish without hitting anything", sub: p.starClean ? "Done" : "Trees, rocks, snowmen and logs count", icon: "icon.check")
-                    HStack(spacing: 8) {
-                        chip("icon.par", "Par \(l.parSeconds) s")
-                        chip("icon.flag", String(format: "%.1f km", l.length / 1000))
-                    }
-                    Button { router.play(.level(l)) } label: {
-                        HStack(spacing: 10) { Image("icon.play").resizable().frame(width: 22, height: 22); Text("PLAY") }.frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(GemButtonStyle(style: .primary, size: .large))
-                    .accessibilityIdentifier("card.play")
+                    .padding(.horizontal, 18).padding(.top, 6).padding(.bottom, 18)
                 }
-                .padding(16)
+                .foregroundStyle(.white)
+                .background(LinearGradient(colors: [Self.top, SSColor.ink], startPoint: .top, endPoint: .bottom))
+                .clipShape(RoundedRectangle(cornerRadius: 28))
+                .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(.white.opacity(0.3), lineWidth: 1.5))
+                .shadow(color: SSColor.ink.opacity(0.4), radius: 16, y: 10)
+                .padding(.horizontal, SSMetrics.screenMargin)
+                .frame(maxHeight: .infinity)
             }
-            .padding(.horizontal, SSMetrics.screenMargin)
         }
     }
 
-    private func objective(done: Bool, title: String, sub: String, icon: String) -> some View {
-        HStack(spacing: 12) {
-            Image(done ? "icon.star" : "icon.star.empty").resizable().frame(width: 28, height: 28)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title).font(SSFont.body(15, weight: .black))
-                Text(sub).font(SSFont.body(13, relativeTo: .footnote)).foregroundStyle(SSColor.textSecondary)
+    /// Key art fading into the card, with "LEVEL n OF N", the name and the close button.
+    private func hero(_ l: Level, height: CGFloat) -> some View {
+        ZStack(alignment: .bottomLeading) {
+            Image("thumb.level.\(l.id)").resizable().scaledToFill()
+                .frame(maxWidth: .infinity).frame(height: height).clipped()
+                .accessibilityHidden(true)
+            LinearGradient(colors: [Self.top.opacity(0), Self.top.opacity(0.75), Self.top], startPoint: .center, endPoint: .bottom)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("LEVEL \(l.index) OF \(store.catalog.levels.count)").font(SSFont.body(15, weight: .black)).tracking(1.2).foregroundStyle(SSColor.ice)
+                Text(l.name).font(SSFont.display(34)).foregroundStyle(.white).titleShadow().lineLimit(1).minimumScaleFactor(0.6)
             }
-            Spacer()
-            Image(icon).resizable().scaledToFit().frame(width: 20, height: 20)
+            .padding(.horizontal, 18)
         }
+        .overlay(alignment: .topTrailing) {
+            GlassIconButton(asset: "icon.close", label: A11y.close, size: 48) { router.dismiss() }.padding(12)
+        }
+    }
+
+    /// The three stars: finish, all golden flakes, no hits.
+    private func goals(_ l: Level, p: SaveData.LevelProgress) -> some View {
+        let pct = Int(min(1, p.bestDistance / l.length) * 100)
+        let best = Int(p.bestDistance).formatted()
+        return VStack(spacing: 0) {
+            goal(done: p.starFinish, title: "Reach the finish",
+                 sub: p.finished ? "Done · best \(best) m" : "Best \(pct)% · \(best) of \(Int(l.length).formatted()) m") {
+                Image("icon.flag").resizable().scaledToFit().frame(width: 24, height: 24)
+            }
+            Hairline()
+            goal(done: p.starFlakes, title: "Collect all \(Level.flakesPerLevel) golden flakes", sub: "In one finished run") {
+                HStack(spacing: 2) {
+                    ForEach(0..<Level.flakesPerLevel, id: \.self) { _ in
+                        Image("icon.flake").resizable().frame(width: 20, height: 20)
+                            .saturation(p.starFlakes ? 1 : 0).opacity(p.starFlakes ? 1 : 0.45)
+                    }
+                }
+            }
+            Hairline()
+            goal(done: p.starClean, title: "Finish without a hit", sub: "Trees, rocks, logs and snowmen count") {
+                Image(p.starClean ? "icon.check.mint" : "icon.check").resizable().scaledToFit().frame(width: 24, height: 24)
+            }
+        }
+    }
+
+    /// The card's top colour; the key art fades into it.
+    private static let top = Color(hex: 0x16346E)
+
+    private func goal<Accessory: View>(done: Bool, title: String, sub: String, @ViewBuilder accessory: () -> Accessory) -> some View {
+        HStack(spacing: 12) {
+            Image(done ? "icon.star" : "icon.star.empty").resizable().frame(width: 30, height: 30)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(SSFont.body(17, weight: .black)).lineLimit(1).minimumScaleFactor(0.75)
+                Text(sub).font(SSFont.body(14, relativeTo: .footnote)).foregroundStyle(SSColor.textSecondary).lineLimit(1).minimumScaleFactor(0.75)
+            }
+            Spacer(minLength: 4)
+            accessory()
+        }
+        .padding(.vertical, 10)
         .accessibilityElement(children: .combine)
         .accessibilityValue(done ? "Earned" : "Not yet")
     }
 
     private func chip(_ icon: String, _ text: String) -> some View {
-        HStack(spacing: 6) { Image(icon).resizable().scaledToFit().frame(width: 16, height: 16); Text(text).font(SSFont.body(13, weight: .black)).lineLimit(1).minimumScaleFactor(0.8) }
-            .padding(.horizontal, 10).frame(height: 32)
-            .background(Capsule().fill(.white.opacity(0.1)))
+        HStack(spacing: 6) { Image(icon).resizable().scaledToFit().frame(width: 18, height: 18); Text(text).font(SSFont.body(14, weight: .black)).lineLimit(1).minimumScaleFactor(0.75) }
+            .padding(.horizontal, 12).frame(height: 36)
+            .background(Capsule().fill(SSColor.ink.opacity(0.6)).overlay(Capsule().strokeBorder(.white.opacity(0.12), lineWidth: 1)))
     }
 }

@@ -130,6 +130,7 @@ final class HomeDiorama: ObservableObject {
             if simd_length(p) > 1 { camPos = p }
         }
         camera.camera.fieldOfViewInDegrees = 50
+        addBackdrop()
         // locators: identity faces game −Z (toward the camera); yaw about +Y
         if let s = scene.findEntity(named: "slingSpot") { slingHolder.transform = Transform(matrix: s.transformMatrix(relativeTo: nil)) }
         if let p = scene.findEntity(named: "pipSpot") { rig.transform = Transform(matrix: p.transformMatrix(relativeTo: nil)) }
@@ -146,6 +147,29 @@ final class HomeDiorama: ObservableObject {
         playAll(scene)
         placeFriends()
         return true
+    }
+
+    /// Sky and far mountains: the Summit backdrop (a 300 m shell) centred on homeCam and turned 180° to face the lodge.
+    /// Unlit and not tone mapped, so it keeps the colours of backdrop_summit.jpg.
+    private func addBackdrop() {
+        guard let shell = Art3D.shared.instance("summit", "backdrop_summit"),
+              let url = Bundle.main.url(forResource: "backdrop_summit", withExtension: "jpg", subdirectory: "Art3D/summit"),
+              let tex = try? TextureResource.load(contentsOf: url, withName: nil, options: .init(semantic: .color)) else { return }
+        var m = UnlitMaterial(applyPostProcessToneMap: false)
+        m.color = .init(texture: .init(tex))
+        m.faceCulling = .none
+        Self.setMaterial(m, on: shell)
+        shell.position = camPos
+        shell.orientation = simd_quatf(angle: .pi, axis: [0, 1, 0])
+        root.addChild(shell)
+    }
+
+    private static func setMaterial(_ m: UnlitMaterial, on e: Entity) {
+        if var model = e.components[ModelComponent.self] {
+            model.materials = Array(repeating: m, count: max(1, model.materials.count))
+            e.components.set(model)
+        }
+        for c in e.children { setMaterial(m, on: c) }
     }
 
     /// Three riders the player isn't wearing hang out by the lodge.
