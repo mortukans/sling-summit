@@ -661,8 +661,9 @@ private struct BannerView: View {
     let banner: RideController.Banner
     var body: some View {
         let big = banner.style == .trick || banner.style == .perfect
-        VStack(spacing: 8) {
-            VStack(spacing: big ? -18 : -8) {
+        VStack(spacing: -6) {
+            // Baloo's line box is tall: pull the lines and the chips together as in 10c
+            VStack(spacing: big ? -34 : -12) {
                 ForEach(Array(banner.title.split(separator: "\n").enumerated()), id: \.offset) { _, line in
                     Text(String(line)).font(SSFont.display(big ? 52 : 34)).lineLimit(1).minimumScaleFactor(0.6)
                 }
@@ -683,7 +684,7 @@ private struct BannerView: View {
             }
         }
         .padding(.horizontal, 24)
-        .frame(maxHeight: .infinity, alignment: .top).padding(.top, 140)
+        .frame(maxHeight: .infinity, alignment: .top).padding(.top, 130)
         .transition(.scale(scale: 0.6).combined(with: .opacity))
         .accessibilityElement(children: .combine)
     }
