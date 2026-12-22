@@ -1,6 +1,6 @@
 // Rewards.swift
 // Sling Summit — daily gift, chests, gem prices. Coins are counted in rides on the player's map (1-DEVELOPER.md, "Other coin
-// rewards"); GameStore turns them into coins: `store.dailyLadder`, `store.chest(forLevel:)`, `store.gemBundleCoins`.
+// rewards"); GameStore turns them into coins: `store.dailyLadder`, `store.chest(forLevel:)`.
 // Owner: agent 1 (docs/OWNERS.md)
 
 import Foundation
@@ -30,7 +30,9 @@ enum DailyRewards {
         [.coins(coins(day1Rides)), .gems(5), .rocket(2), .coins(coins(day4Rides)), .gems(10), .magnet(2), .skin("sled.berry")]
     }
     // old, remove after merge: store.dailyLadder
-    static var ladder: [Reward] { ladder(coins: { MapSave().coins(forRides: $0) }) }
+    @MainActor static var ladder: [Reward] {
+        (AppParts.saves as? GameStore)?.dailyLadder ?? ladder(coins: { MapSave().coins(forRides: $0) })
+    }
 }
 
 /// A chest the first time each level is finished.
@@ -42,14 +44,14 @@ enum ChestRewards {
         return [.coins(coins(rides)), .gems(10 * n), .rocket(1)]
     }
     // old, remove after merge: store.chest(forLevel:)
-    static func contents(forLevel id: String) -> [DailyRewards.Reward] { contents(forLevel: id, coins: { MapSave().coins(forRides: $0) }) }
+    @MainActor static func contents(forLevel id: String) -> [DailyRewards.Reward] {
+        (AppParts.saves as? GameStore)?.chest(forLevel: id) ?? contents(forLevel: id, coins: { MapSave().coins(forRides: $0) })
+    }
 }
 
 enum GemPrices {
     static let rocket = 5, magnet = 5
-    static let coinBundle = 100      // gems for coinBundleRides
-    /// Proposal; product owner to confirm.
-    static let coinBundleRides = 4.0
+    static let coinBundle = 100
 }
 
 enum AdRules {

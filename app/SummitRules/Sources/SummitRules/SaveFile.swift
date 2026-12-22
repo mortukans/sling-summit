@@ -1,5 +1,5 @@
 // SaveFile.swift
-// Sling Summit — save.json on disk, and the clock behind `minutesPlayed`. Pure rules, tested on Linux (SaveTests.swift).
+// Sling Summit — save.json on disk. Pure rules, tested on Linux (SaveTests.swift).
 // Owner: agent 1 (docs/OWNERS.md)
 
 import Foundation
@@ -39,17 +39,4 @@ struct SaveFile {
         e.nonConformingFloatEncodingStrategy = .convertToString(positiveInfinity: "inf", negativeInfinity: "-inf", nan: "nan")
         return try? e.encode(s)
     }
-}
-
-/// Counts playing time: only while the app is open. Times are seconds of a clock that never jumps (system uptime).
-struct PlayClock {
-    private var since: Double?
-    mutating func start(at t: Double) { if since == nil { since = t } }
-    /// Minutes since the last call. The clock goes on running.
-    mutating func take(at t: Double) -> Double {
-        guard let s = since else { return 0 }
-        since = t
-        return max(0, t - s) / 60
-    }
-    mutating func stop(at t: Double) -> Double { let m = take(at: t); since = nil; return m }
 }

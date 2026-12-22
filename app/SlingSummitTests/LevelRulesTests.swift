@@ -173,27 +173,17 @@ final class SaveTests: XCTestCase {
         XCTAssertEqual(store.coins(forRides: 2, on: "harbor"), 900)           // (420 + 455 + 480) / 3 = 451.7
         XCTAssertEqual(store.chest(forLevel: "1-11").first, .coins(900))
         XCTAssertEqual(store.coinMap, "harbor")
-        store.testerMaxGear(on: "harbor")
+        store.testerMaxGear(map: "harbor")
         XCTAssertEqual(store.coinMap, "summit")
-        store.testerMaxGear(on: "summit")
+        store.testerMaxGear(map: "summit")
         XCTAssertNil(store.coinMap)
-        store.testerOpenAllLevels()
+        store.testerOpenAll()
         XCTAssertEqual(store.coinMap, "express")
-    }
-
-    func testGemBundle() {
-        let store = GameStore(inMemory: true)
-        store.save.gems = 150
-        XCTAssertTrue(store.buyGemBundle())
-        XCTAssertEqual(store.save.gems, 50); XCTAssertEqual(store.save.gemsSpent, 100)
-        XCTAssertEqual(store.map("summit").coins, 1200)
-        XCTAssertFalse(store.buyGemBundle())
-        XCTAssertEqual(store.map("summit").coins, 1200)
     }
 
     func testTesterReset() {
         let store = GameStore(inMemory: true, seed: SeedSaves.make("rich", catalog: .shared))
-        store.testerResetProgress()
+        store.testerReset()
         XCTAssertEqual(store.currentMap, "summit")
         XCTAssertEqual(store.map("summit"), MapSave())
         XCTAssertEqual(store.save.totalStars, 0); XCTAssertEqual(store.ridesEver, 0)

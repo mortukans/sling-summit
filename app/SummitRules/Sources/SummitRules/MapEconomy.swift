@@ -49,6 +49,7 @@ struct MapSave: Codable, Equatable {
     var ridesSinceVideo = 0                 // +1 after every ride. DOUBLE IT is available from 3; back to 0 when it is used
     var lastRewards: [Int] = []             // the last 3 ride rewards, WITHOUT video doubling (used by the free box)
     var flakes = 0                          // best set of golden flakes, 4 bits: 0b0101 = first and third
+    var minutes = 0.0                       // playing time on this map, only while the app is open
 
     static let maxGear = 10
 
@@ -64,6 +65,7 @@ struct MapSave: Codable, Equatable {
         ridesSinceVideo = c.read(.ridesSinceVideo, 0)
         lastRewards = c.read(.lastRewards, [])
         flakes = c.read(.flakes, 0)
+        minutes = c.read(.minutes, 0)
     }
     /// Call once at the end of every ride, before the results appear. fellAt: progress (0...1) where Pip fell into a trap or
     /// wiped out; nil when he finished or the glide meter was empty.
@@ -93,6 +95,7 @@ struct MapSave: Codable, Equatable {
         var m = other.worth(eco) > worth(eco) ? other : self
         m.finished = finished || other.finished
         m.flakes = other.flakes.nonzeroBitCount > flakes.nonzeroBitCount ? other.flakes : flakes
+        m.minutes = max(minutes, other.minutes)
         m.ridesBeforeFirstFinish = max(ridesBeforeFirstFinish, other.ridesBeforeFirstFinish)
         return m
     }

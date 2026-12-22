@@ -71,7 +71,7 @@ final class SaveTests: XCTestCase {
         s.migrate { _ in nil }
         s.maps["summit"]?.coins = 77; s.minutesPlayed = 12.5; s.gemsSpent = 3; s.resets = 1
         s.freeBox.taken = 2; s.freeBox.lastTaken = Date(timeIntervalSinceReferenceDate: 5)
-        s.maps["express"]?.failsAtSpot = [3: 2]; s.maps["express"]?.lastRewards = [300, 310]
+        s.maps["express"]?.failsAtSpot = [3: 2]; s.maps["express"]?.minutes = 4.5; s.maps["express"]?.lastRewards = [300, 310]
         XCTAssertEqual(try again(s), s)
         let json = try XCTUnwrap(JSONSerialization.jsonObject(with: try XCTUnwrap(SaveFile.encode(s))) as? [String: Any])
         for key in json.keys {
@@ -197,17 +197,6 @@ final class SaveTests: XCTestCase {
         m.lastRewards = [100, 400, 500, 612]                       // only the last 3 count: 504 on average
         XCTAssertEqual(m.coins(forRides: 1), 500)
         XCTAssertEqual(m.coins(forRides: 3), FreeBox.value(m))
-    }
-
-    func testPlayClockCountsOnlyWhileOpen() {
-        var c = PlayClock()
-        XCTAssertEqual(c.take(at: 50), 0)
-        c.start(at: 100); c.start(at: 130)
-        XCTAssertEqual(c.take(at: 160), 1)
-        XCTAssertEqual(c.stop(at: 190), 0.5)
-        XCTAssertEqual(c.take(at: 900), 0)
-        c.start(at: 1000)
-        XCTAssertEqual(c.stop(at: 1060), 1)
     }
 
     /// One JSON value as text. Sets are written in any order, so lists of names are sorted.

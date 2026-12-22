@@ -11,7 +11,7 @@ extension GameStore: Saves {
     func change(_ id: String, _ edit: (inout MapSave) -> Void) { var m = map(id); edit(&m); save.maps[id] = m }
     var freeBox: FreeBoxSave { get { save.freeBox } set { save.freeBox = newValue } }
     var ridesEver: Int { get { save.ridesEver } set { save.ridesEver = newValue } }
-    /// Counted by GameStore itself while the app is open, never while it is in the background.
+    /// Only agent 9's clock (Tracking) writes this: it runs while the app is open and stands still in the background.
     var minutesPlayed: Double { get { save.minutesPlayed } set { save.minutesPlayed = newValue } }
 
     /// The map the player is on: Home, upgrades, free box, daily gift and chests all belong to it.
@@ -45,23 +45,13 @@ extension GameStore: Saves {
     var dailyLadder: [DailyRewards.Reward] { DailyRewards.ladder(coins: { giftCoins($0) }) }
     /// What is in the chest of a level, with the coin amount for the current map.
     func chest(forLevel id: String) -> [DailyRewards.Reward] { ChestRewards.contents(forLevel: id, coins: { giftCoins($0) }) }
-    /// The coins for 100 gems in the shop.
-    var gemBundleCoins: Int { giftCoins(GemPrices.coinBundleRides) }
-    /// Pays 100 gems for them. false: not enough gems.
-    @discardableResult
-    func buyGemBundle() -> Bool {
-        let coins = gemBundleCoins
-        guard spendGems(GemPrices.coinBundle) else { return false }
-        grant(.coins(coins))
-        return true
-    }
 
     // MARK: the "Tester" section in Settings (only in TESTER_MAX builds)
 
-    func testerOpenAllLevels() { save.allLevelsOpen = true }
-    func testerMaxGear(on map: String) { change(map) { $0.maxOut() } }
+    func testerOpenAll() { save.allLevelsOpen = true }
+    func testerMaxGear(map: String) { change(map) { $0.maxOut() } }
     /// Everything back to a new player. Purchases and settings stay. Go to the splash or Home afterwards.
-    func testerResetProgress() { save = save.resetProgress() }
+    func testerReset() { save = save.resetProgress() }
 }
 
 /// economy/<map>.json, one per map, bundled with the app.

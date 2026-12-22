@@ -6,7 +6,6 @@
 
 import Foundation
 import SwiftUI
-import UIKit
 
 @MainActor
 final class GameStore: ObservableObject {
@@ -14,7 +13,6 @@ final class GameStore: ObservableObject {
     let catalog = LevelCatalog.shared
     private let inMemory: Bool
     private let file: SaveFile
-    private var clock = PlayClock()
     private static let kvKey = "slingsummit.save.v1"
 
     init(inMemory: Bool = false, seed: SaveData? = nil) {
@@ -48,7 +46,6 @@ final class GameStore: ObservableObject {
         NotificationCenter.default.addObserver(forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.mergeCloud() }
         }
-        startClock()
     }
 
     // MARK: persistence
@@ -64,7 +61,7 @@ final class GameStore: ObservableObject {
         return s
     }
     private func persist() {
-        guard !inMemory, let d = SaveFile.encode(save) else { return }
+        guard !inMemory, !file.locked, let d = SaveFile.encode(save) else { return }
         file.write(d)
         #if !TESTER_MAX
         // tester builds never push their save to iCloud, so opened levels and full gear can't follow the account into the App Store build
@@ -76,27 +73,6 @@ final class GameStore: ObservableObject {
         guard let cloud = Self.readCloud() else { return }
         save = save.merged(with: cloud, economy: EconomyFiles.economy)
     }
-
-    // MARK: minutes played (only while the app is open)
-
-    private func startClock() {
-        let center = NotificationCenter.default
-        center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.appOpened() }
-        }
-        center.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.appClosed() }
-        }
-        // Once a minute, so a crash loses at most a minute and the ad rules see a fresh number.
-        Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.countMinute() }
-        }
-        if UIApplication.shared.applicationState == .active { appOpened() }
-    }
-    private func appOpened() { clock.start(at: ProcessInfo.processInfo.systemUptime) }
-    private func countMinute() { addMinutes(clock.take(at: ProcessInfo.processInfo.systemUptime)) }
-    private func appClosed() { addMinutes(clock.stop(at: ProcessInfo.processInfo.systemUptime)) }
-    private func addMinutes(_ m: Double) { if m > 0 { save.minutesPlayed += m } }
 
     // MARK: session
 
