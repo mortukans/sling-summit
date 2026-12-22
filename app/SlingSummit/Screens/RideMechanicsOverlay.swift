@@ -34,7 +34,13 @@ private struct WheelLetGoHint: View {
     let angle: Double
     let perfect: Double
     private var green: Bool { TrackV2.wheelGreen.contains(angle) }
-    private static func turn(_ a: Double) -> CGFloat { CGFloat(0.5 + min(max(a, 0), .pi / 2) / (2 * .pi)) }
+    private var tint: Color { green ? SSColor.mint : Color.white }
+    /// The dial covers 0…90°.
+    private static func lift(_ a: Double) -> Double { min(max(a, 0), Double.pi / 2) }
+    private static func turn(_ a: Double) -> CGFloat {
+        let t: Double = 0.5 + lift(a) / (2 * Double.pi)
+        return CGFloat(t)
+    }
 
     var body: some View {
         HStack(spacing: 14) {
@@ -44,21 +50,22 @@ private struct WheelLetGoHint: View {
                     .stroke(SSColor.mint, style: StrokeStyle(lineWidth: 8, lineCap: .round))
                 QuarterArc(from: Self.turn(perfect) - 0.002, to: Self.turn(perfect) + 0.002).stroke(.white, lineWidth: 14)
                 GeometryReader { g in
-                    let r = min(g.size.width, g.size.height) - 4, a = CGFloat(min(max(angle, 0), .pi / 2))
-                    Circle().fill(green ? SSColor.mint : .white).overlay(Circle().strokeBorder(SSColor.ink, lineWidth: 2))
+                    let r: CGFloat = min(g.size.width, g.size.height) - 4
+                    let a: CGFloat = CGFloat(Self.lift(angle))
+                    Circle().fill(tint).overlay(Circle().strokeBorder(SSColor.ink, lineWidth: 2))
                         .frame(width: 18, height: 18)
                         .position(x: g.size.width - r * cos(a), y: g.size.height - r * sin(a))
                 }
             }
             .frame(width: 58, height: 58)
             VStack(alignment: .leading, spacing: 0) {
-                Text("Let go!").font(SSFont.display(34)).foregroundStyle(green ? SSColor.mint : .white)
+                Text("Let go!").font(SSFont.display(34)).foregroundStyle(tint)
                 Text("Lift your finger in the green").font(SSFont.body(13, weight: .heavy)).foregroundStyle(SSColor.ice)
             }
         }
         .padding(.horizontal, 20).padding(.vertical, 12)
         .background(RoundedRectangle(cornerRadius: 22).fill(SSColor.ink.opacity(0.82))
-            .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(green ? SSColor.mint : .white.opacity(0.35), lineWidth: green ? 3 : 1.5)))
+            .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(green ? SSColor.mint : Color.white.opacity(0.35), lineWidth: green ? 3 : 1.5)))
         .scaleEffect(green ? 1.06 : 1)
         .animation(.spring(response: 0.25, dampingFraction: 0.6), value: green)
         .accessibilityElement(children: .ignore)

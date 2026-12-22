@@ -124,7 +124,8 @@ final class RideMechanics3D {
             let front = f0 + OncomingTrain.speed * Physics.fixedStep * (1 - c.renderAlpha)
             for car in cars.cars {
                 let d = front + car.offset
-                let visible = d > pipD - 40 && d < pipD + 220 && (tunnelEnd.map { d - car.half <= $0 } ?? true)
+                let inTunnel = tunnelEnd.map { d - car.half <= $0 } ?? true
+                let visible = inTunnel && d > pipD - 40 && d < pipD + 220
                 car.e.isEnabled = visible
                 guard visible else { continue }
                 let slope = course.baseY(d + 0.5) - course.baseY(d - 0.5)
@@ -132,8 +133,9 @@ final class RideMechanics3D {
                 car.e.orientation = Self.yaw(course.heading(d)) * simd_quatf(angle: Float(atan(slope)), axis: [1, 0, 0])
                     * simd_quatf(angle: .pi, axis: [0, 1, 0])
             }
-            let near = max(0.15, min(1, 1 - (front - pipD) / 190))
-            cars.headlight.light.intensity = Float((warning == cars.index ? 90_000 : 45_000) * near)
+            let near: Double = max(0.15, min(1, 1 - (front - pipD) / 190))
+            let peak: Double = warning == cars.index ? 90_000 : 45_000
+            cars.headlight.light.intensity = Float(peak * near)
         }
     }
 }
