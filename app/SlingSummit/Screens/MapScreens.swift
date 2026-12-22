@@ -196,6 +196,8 @@ struct LevelCardView: View {
             }
             .padding(.horizontal, 18)
         }
+        .frame(height: height)   // the gradient is flexible; without this the hero takes the whole screen
+        .clipped()
         .overlay(alignment: .topTrailing) {
             GlassIconButton(asset: "icon.close", label: A11y.close, size: 48) { router.dismiss() }.padding(12)
         }

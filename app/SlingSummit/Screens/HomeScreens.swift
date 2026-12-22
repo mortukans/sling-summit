@@ -309,7 +309,8 @@ private struct BoosterChip: View {
             Button(action: action) {
                 HStack(spacing: 8) {
                     Image(asset).resizable().scaledToFit().frame(width: 22, height: 22)
-                    Text("\(name) ×\(count)").font(SSFont.display(16)).lineLimit(1).minimumScaleFactor(0.7)
+                    // with the FREE button there is no room for the name; the icon says which booster it is
+                    Text(free == nil ? "\(name) ×\(count)" : "×\(count)").font(SSFont.display(16)).lineLimit(1).minimumScaleFactor(0.7)
                     if on { Text("ON").font(SSFont.display(16)).foregroundStyle(SSColor.mint) }
                     else if count == 0 && free == nil { Image(systemName: "plus").font(.system(size: 13, weight: .black)) }
                     Spacer(minLength: 0)
@@ -471,7 +472,7 @@ struct LoadingView: View {
                     Image("logo").resizable().scaledToFit().frame(width: g.size.width * 0.36).padding(.top, g.size.height * 0.03)
                     Spacer()
                     Text(kicker).font(SSFont.body(15, weight: .black)).tracking(1.2).foregroundStyle(SSColor.ice)
-                    Text(title).font(SSFont.hero).foregroundStyle(.white).titleShadow().multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
+                    Text(title).font(SSFont.hero).foregroundStyle(.white).titleShadow().multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.5)
                     Text(subtitle).font(SSFont.body(17, weight: .heavy)).foregroundStyle(.white).multilineTextAlignment(.center)
                     HStack(spacing: 14) {
                         Image(tip.icon).resizable().scaledToFit().frame(width: 30, height: 30)
