@@ -1,16 +1,17 @@
 // Ads.swift
-// Sling Summit — AdMob: rewarded videos for the bonus buttons (Triple it, Second Push, free Rocket,
-// daily ×2) and one full-screen interstitial (video, image or playable) when leaving the results of
-// every 3rd run. No Ads and Summit Club turn the interstitial off; Summit Club also skips rewarded
-// videos and gives the reward at once.
+// Sling Summit — AdMob: rewarded videos the player chooses (RewardVideos, see AdsParts.swift) and one full-screen
+// interstitial (video, image or playable) when leaving the results, only when ForcedAds.mayShow allows it.
+// No Ads and Summit Club turn the interstitial off; Summit Club also gives the rewards without a video.
+// Owner: agent 9 (docs/OWNERS.md)
 //
 // Consent: Google's UMP form (EU/UK/CH message set up in AdMob › Privacy & messaging) runs once the
 // tutorial is done; ads are requested only when UMP says so. No App Tracking Transparency prompt:
 // the app never reads the advertising identifier.
 //
 // TestFlight and Debug builds use Google's sample ad units, so testers never tap a real ad.
-// UI tests and unit tests never touch the SDK: rewarded flows show the short TEST BREAK card instead.
+// UI tests and unit tests never touch the SDK: rewarded videos show the short TEST BREAK card instead.
 
+import Observation
 import SwiftUI
 import UIKit
 import GoogleMobileAds
@@ -40,30 +41,46 @@ enum AdsConfig {
     static var isTesting: Bool {
         LaunchConfig.shared.uiTest || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     }
+    /// UI tests with `-noVideo`: no video is loaded, like in airplane mode. Every video button must be hidden.
+    static var testWithoutVideos: Bool { ProcessInfo.processInfo.arguments.contains("-noVideo") }
+}
+
+/// What the screens may know about videos. @Observable: a view that asks `isReady` updates by itself.
+@MainActor @Observable
+final class VideoState {
+    var loaded = false
+    var online = true
 }
 
 @MainActor
-final class AdService: NSObject, ObservableObject {
+final class AdService: NSObject, ObservableObject, VideoSource {
     static let shared = AdService()
 
-    enum Placement: String { case tripleIt = "Triple it", secondPush = "Second Push", freeRocket = "Free Rocket", dailyDouble = "Daily ×2" }
-
     /// Tests only: non-nil while the stand-in TEST BREAK card is on screen.
-    @Published var showing: Placement? = nil
+    @Published var showing: VideoPlace? = nil
     /// Settings shows "Ad privacy choices" when this is true (EEA/UK/CH).
     @Published private(set) var privacyOptionsRequired = false
 
+    let state = VideoState()
     private var started = false
     private var gathering = false
-    private var interstitial: InterstitialAd?
-    private var rewarded: RewardedAd?
-    private var loadingInterstitial = false
-    private var loadingRewarded = false
-    private var testCompletion: ((Bool) -> Void)?
-    private var rewardCompletion: ((Bool) -> Void)?
+    private var consentFailed = false                              // no answer from Google (offline): ask again later
+    private var testVideo: CheckedContinuation<Bool, Never>?
+    private var adClosed: CheckedContinuation<Void, Never>?
     private var earned = false
-    private var afterInterstitial: (() -> Void)?
-    private var soundWasOn = true
+    private var failedToShow = false
+
+    private lazy var interstitials = AdSlot<InterstitialAd>(load: { [unowned self] in
+        let ad = try await InterstitialAd.load(with: AdsConfig.interstitialID, request: Request())
+        ad.fullScreenContentDelegate = self
+        return ad
+    }, mayLoad: { [unowned self] in self.started && self.state.online }, changed: { _ in })
+
+    private lazy var videos = AdSlot<RewardedAd>(load: { [unowned self] in
+        let ad = try await RewardedAd.load(with: AdsConfig.rewardedID, request: Request())
+        ad.fullScreenContentDelegate = self
+        return ad
+    }, mayLoad: { [unowned self] in self.started && self.state.online }, changed: { [unowned self] in self.state.loaded = $0 })
 
     // MARK: start
 
@@ -76,11 +93,19 @@ final class AdService: NSObject, ObservableObject {
         do {
             try await ConsentInformation.shared.requestConsentInfoUpdate(with: RequestParameters())
             try await ConsentForm.loadAndPresentIfRequired(from: nil)
+            consentFailed = false
         } catch {
+            consentFailed = true
             // keep going: canRequestAds may still be true from an earlier launch
         }
         privacyOptionsRequired = ConsentInformation.shared.privacyOptionsRequirementStatus == .required
         startIfAllowed()
+    }
+
+    /// The first try was offline: ask again when the player is in a menu, never during a ride.
+    func prepareAgainIfNeeded() {
+        guard consentFailed, !started, state.online else { return }
+        Task { await prepare() }
     }
 
     func presentPrivacyOptions() async {
@@ -92,115 +117,107 @@ final class AdService: NSObject, ObservableObject {
         guard ConsentInformation.shared.canRequestAds, !started else { return }
         started = true
         MobileAds.shared.start { [weak self] _ in
-            Task { @MainActor in self?.loadInterstitial(); self?.loadRewarded() }
+            Task { @MainActor in self?.loadAds() }
         }
     }
 
-    private func loadInterstitial() {
-        guard started, interstitial == nil, !loadingInterstitial else { return }
-        loadingInterstitial = true
-        Task {
-            defer { loadingInterstitial = false }
-            if let ad = try? await InterstitialAd.load(with: AdsConfig.interstitialID, request: Request()) {
-                ad.fullScreenContentDelegate = self
-                interstitial = ad
-            }
-        }
+    /// Does nothing for an ad that is loaded, loading, or not allowed yet.
+    func loadAds() {
+        guard started else { return }
+        interstitials.fill()
+        videos.fill()
     }
 
-    private func loadRewarded() {
-        guard started, rewarded == nil, !loadingRewarded else { return }
-        loadingRewarded = true
-        Task {
-            defer { loadingRewarded = false }
-            if let ad = try? await RewardedAd.load(with: AdsConfig.rewardedID, request: Request()) {
-                ad.fullScreenContentDelegate = self
-                rewarded = ad
-            }
-        }
+    func networkChanged(online: Bool) {
+        guard state.online != online else { return }
+        state.online = online
+        if online { loadAds() }
     }
 
-    // MARK: rewarded
+    // MARK: rewarded (VideoSource)
 
-    /// Summit Club gets the reward without a video. Completion is false when no video could play
-    /// (offline, no fill); callers then show their "Video not ready" card.
-    func showRewarded(_ p: Placement, club: Bool, completion: @escaping (Bool) -> Void) {
-        if club { completion(true); return }
+    var videoReady: Bool {
+        if AdsConfig.isTesting { return !AdsConfig.testWithoutVideos }
+        return state.online && state.loaded
+    }
+
+    /// True only when the network confirmed the reward. Closed early, failed or nothing loaded: false.
+    func showVideo(_ place: VideoPlace) async -> Bool {
         if AdsConfig.isTesting {
-            testCompletion = completion
-            showing = p
-            return
+            guard testVideo == nil else { return false }
+            return await withCheckedContinuation { c in
+                testVideo = c
+                showing = place
+            }
         }
-        guard NetworkMonitor.shared.online, let ad = rewarded, let vc = Self.topViewController() else {
-            loadRewarded()
-            completion(false)
-            return
-        }
-        rewarded = nil
+        guard let vc = Self.topViewController(), let ad = videos.take() else { loadAds(); return false }
         earned = false
-        rewardCompletion = completion
-        muteGame()
-        ad.present(from: vc) { [weak self] in
-            Task { @MainActor in self?.earned = true }
+        await untilClosed(over: vc) {
+            ad.present(from: vc) { [weak self] in
+                Task { @MainActor in self?.earned = true }
+            }
         }
+        // let the ad's dismiss animation finish before the reward appears; a late confirmation still counts
+        try? await Task.sleep(for: .milliseconds(200))
+        return earned
     }
 
     /// Tests only: the TEST BREAK card finished or was skipped.
     func finish(rewarded ok: Bool) {
         showing = nil
-        let c = testCompletion; testCompletion = nil
-        c?(ok)
+        let c = testVideo; testVideo = nil
+        c?.resume(returning: ok)
     }
 
     // MARK: interstitial
 
-    /// Count a finished run (not the tutorial ride).
-    func countRun(_ store: GameStore) {
-        store.save.runsSinceInterstitial += 1
+    /// Leaving the results: when the rules allow it, one full-screen ad first, then `then` runs.
+    /// Not allowed, or no ad ready: `then` runs straight away (the count is kept, so the next exit tries again).
+    /// `goingHome`: false for Retry and Next. On the way to Home a waiting free box holds the ad back.
+    /// While any ad is on, further taps do nothing: only the first tap's action runs, once, when the ad is gone.
+    func betweenRuns(_ store: GameStore, goingHome: Bool = true, then: @escaping () -> Void) {
+        Ads.stage.leaveResults(ad: { self.forcedAd(store, goingHome: goingHome) }, then: then)
     }
 
-    /// Leaving the results: every 3rd run shows one full-screen ad first, then `then` runs.
-    /// No Ads, Summit Club, tests, or no ad ready → `then` runs straight away (the count is kept,
-    /// so the next exit tries again).
-    func betweenRuns(_ store: GameStore, then: @escaping () -> Void) {
-        let adFree = store.save.purchasedNoAds || store.save.clubActive
-        guard !adFree, !AdsConfig.isTesting,
-              store.save.runsSinceInterstitial >= AdRules.interstitialEveryRuns else { then(); return }
-        guard NetworkMonitor.shared.online, let ad = interstitial, let vc = Self.topViewController() else {
-            loadInterstitial()
-            then()
-            return
+    /// Shows the loaded interstitial when it is awaited. nil: no ad now.
+    private func forcedAd(_ store: GameStore, goingHome: Bool) -> (() async -> Void)? {
+        guard !AdsConfig.isTesting, state.online, Ads.forcedAdMayShow(store, goingHome: goingHome),
+              let vc = Self.topViewController(), let ad = interstitials.take() else { return nil }
+        return {
+            await self.untilClosed(over: vc) { ad.present(from: vc) }
+            if !self.failedToShow { Ads.forcedAdShown(store) }
         }
-        interstitial = nil
-        store.save.runsSinceInterstitial = 0
-        afterInterstitial = then
-        muteGame()
-        ad.present(from: vc)
     }
 
     // MARK: helpers
 
-    private func muteGame() {
-        soundWasOn = Sound.shared.enabled
-        Sound.shared.enabled = false
+    /// Shows an ad and waits until it is gone, also when it could not be shown. Loads the next one meanwhile.
+    private func untilClosed(over vc: UIViewController, show: () -> Void) async {
+        failedToShow = false
+        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+            adClosed = c
+            show()
+            loadAds()
+            watch(vc)
+        }
     }
 
-    private func unmuteGame() { Sound.shared.enabled = soundWasOn }
-
     private func closed() {
-        unmuteGame()
-        if let c = rewardCompletion {
-            rewardCompletion = nil
-            let ok = earned
-            // let the ad's dismiss animation finish before the reward UI updates
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { c(ok) }
+        let c = adClosed; adClosed = nil
+        c?.resume()
+        loadAds()
+    }
+
+    /// Safety net: if the SDK never reports the end, the game must not stay silent and blocked.
+    private func watch(_ vc: UIViewController) {
+        Task { [weak self] in
+            var gone = 0
+            while let self, self.adClosed != nil {
+                try? await Task.sleep(for: .seconds(1))
+                gone = vc.presentedViewController == nil ? gone + 1 : 0
+                if gone >= 5 { self.closed() }
+            }
         }
-        if let next = afterInterstitial {
-            afterInterstitial = nil
-            next()
-        }
-        loadInterstitial()
-        loadRewarded()
     }
 
     static func topViewController() -> UIViewController? {
@@ -217,7 +234,7 @@ extension AdService: FullScreenContentDelegate {
         Task { @MainActor in self.closed() }
     }
     nonisolated func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
-        Task { @MainActor in self.closed() }
+        Task { @MainActor in self.failedToShow = true; self.closed() }
     }
 }
 

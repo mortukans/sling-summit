@@ -1,46 +1,40 @@
 // HomeScreens.swift
-// Sling Summit — 01 Splash, 04 Home, 05 Upgrade sheet, 27 Loading.
+// Sling Summit — 04 Home (with the free box, screens 30 and 31) and 05 Upgrade sheet.
+// Owner: agent 4 (docs/OWNERS.md)
 
 import SwiftUI
 
 // MARK: - 04 Home
 
+/// Home shows the map the player is on: its name, coins, gear, prices and looks.
 struct HomeView: View {
     @EnvironmentObject var store: GameStore
     @EnvironmentObject var router: Router
-    @ObservedObject private var net = NetworkMonitor.shared
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var breathe = false
     @StateObject private var dio = HomeDiorama(sledKey: "classic")
-    @State private var toast: String? = nil
+    @State private var toast: Toast? = nil
+    @State private var freeRocketReady = false
+    /// The opened free box (screen 30), then our question about messages (screen 31).
+    @State private var gift: FreeBoxGift? = nil
+    @State private var question: Question? = nil
+
+    private struct Toast: Equatable { let text: String; let newLook: Bool }
+    private struct Question: Equatable { let refused: Bool; let box: Int }
+    /// Everything the 3D scene shows of the player's gear.
+    private struct Look: Equatable { let map: String; let gear: [Gear: Int]; let sled: String }
 
     var body: some View {
         GeometryReader { g in
             let compact = g.size.height < SSMetrics.compactHeight
             let level = store.currentLevel
             ZStack {
-                if dio.ready {
-                    // Phase 2: the 3D Base Camp; tap Pip for a cheer
-                    HomeDioramaView(diorama: dio)
-                        .ignoresSafeArea()
-                        .onTapGesture { dio.poke(); Sound.shared.play(.tap) }
-                        .accessibilityHidden(true)
-                } else {
-                    SceneBackground(name: "bg.home")
-                    // Pip in the sling
-                    ZStack {
-                        HomeSling(width: g.size.width)
-                        Image(store.save.pipTubeAsset).resizable().scaledToFit().frame(width: g.size.width * 0.52)
-                            .scaleEffect(breathe ? 1.02 : 1, anchor: .bottom)
-                            .offset(y: g.size.width * 0.02)
-                    }
-                    .position(x: g.size.width / 2, y: g.size.height * (compact ? 0.53 : 0.535))
-                    .accessibilityHidden(true)
-                }
+                scene(g.size, compact: compact)
+                // the free box on its pedestal; the panels below lie over its tap area
+                FreeBoxSpot(dio: dio, screen: CGSize(width: g.size.width, height: g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom),
+                            topInset: g.safeAreaInsets.top, tap: tapBox)
                 if let t = toast {
-                    Text(t).font(SSFont.display(30))
-                        .foregroundStyle(LinearGradient(colors: [Color(hex: 0xFFE58A), SSColor.gold, SSColor.goldDeep], startPoint: .top, endPoint: .bottom))
-                        .shadow(color: SSColor.ink, radius: 0, x: 0, y: 3).shadow(color: SSColor.ink.opacity(0.5), radius: 6)
+                    toastView(t)
                         .position(x: g.size.width / 2, y: g.size.height * 0.3)
                         .transition(.scale(scale: 0.6).combined(with: .opacity))
                         .allowsHitTesting(false)
@@ -57,10 +51,10 @@ struct HomeView: View {
                 VStack(spacing: 0) {
                     // currencies + settings
                     HStack(spacing: 8) {
-                        CurrencyPill(kind: .coins, value: store.save.coins) { router.go(.shop) }
-                        CurrencyPill(kind: .gems, value: store.save.gems) { router.go(.shop) }
+                        CurrencyPill(kind: .coins, value: store.map(level.mapID).coins) { tapTo(.shop) }
+                        CurrencyPill(kind: .gems, value: store.save.gems) { tapTo(.shop) }
                         Spacer()
-                        GlassIconButton(asset: "icon.gear", label: A11y.settings) { router.go(.settings) }
+                        GlassIconButton(asset: "icon.gear", label: A11y.settings) { tapTo(.settings) }
                     }
                     sideButtons(compact: compact)
                         .padding(.top, compact ? 8 : 12)
@@ -69,39 +63,168 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, SSMetrics.screenMargin)
                 .padding(.top, 6).padding(.bottom, 2)
+
+                if let gift { FreeBoxOpenView(gift: gift, done: boxDone).zIndex(5).transition(.opacity) }
+                if let q = question {
+                    FreeBoxQuestion(refused: q.refused, box: q.box) { withAnimation(.easeOut(duration: 0.2)) { question = nil } }
+                        .zIndex(6).transition(.opacity)
+                }
             }
         }
         .onAppear {
+            #if DEBUG
+            poseForScreenshot()
+            #endif
             dio.resume()
-            dio.setSled(store.save.equippedSled().sledKey ?? "classic")
             dio.setRider(store.save.riderKey)
-            dio.setSlingLevel(store.level(.sling))
+            showGear(look)
+            GameEvents.shared.post(.screen("home"))
             guard !reduce else { return }
             withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { breathe = true }
         }
         .onDisappear { dio.stop() }
-        .onChange(of: store.save.upgrades) { old, new in
-            // any upgrade (card or sheet): celebrate it on the Base Camp
-            guard let k = UpgradeKind.allCases.first(where: { (new[$0.rawValue] ?? 1) > (old[$0.rawValue] ?? 1) }) else { return }
-            if k == .sling { dio.setSlingLevel(new[k.rawValue] ?? 1) }
-            dio.celebrate()
-            Sound.shared.play(.upgrade)
-            let lv = new[k.rawValue] ?? 1
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { toast = "\(k.title.uppercased()) LEVEL \(lv)!" }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { withAnimation(.easeOut(duration: 0.3)) { toast = nil } }
+        .onChange(of: look) { old, new in gearChanged(old, new) }
+        .task {
+            // no video loaded: no FREE button on the Rocket
+            while !Task.isCancelled {
+                freeRocketReady = AppParts.videos.isReady(.freeRocket)
+                try? await Task.sleep(for: .seconds(2))
+            }
         }
     }
+
+    // MARK: scene
+
+    @ViewBuilder private func scene(_ size: CGSize, compact: Bool) -> some View {
+        if dio.ready {
+            // Phase 2: the 3D Base Camp; tap Pip for a cheer
+            HomeDioramaView(diorama: dio)
+                .ignoresSafeArea()
+                .onTapGesture { dio.poke(); GameEvents.shared.post(.button(.normal)) }
+                .accessibilityHidden(true)
+        } else {
+            SceneBackground(name: "bg.home")
+            // Pip in the sling
+            ZStack {
+                HomeSling(width: size.width)
+                Image(store.save.pipTubeAsset).resizable().scaledToFit().frame(width: size.width * 0.52)
+                    .scaleEffect(breathe ? 1.02 : 1, anchor: .bottom)
+                    .offset(y: size.width * 0.02)
+            }
+            .position(x: size.width / 2, y: size.height * (compact ? 0.53 : 0.535))
+            .accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder private func toastView(_ t: Toast) -> some View {
+        Group {
+            if t.newLook {
+                Ribbon(text: t.text, size: 30)
+            } else {
+                Text(t.text).font(SSFont.display(30))
+                    .foregroundStyle(LinearGradient(colors: [Color(hex: 0xFFE58A), SSColor.gold, SSColor.goldDeep], startPoint: .top, endPoint: .bottom))
+                    .shadow(color: SSColor.ink, radius: 0, x: 0, y: 3).shadow(color: SSColor.ink.opacity(0.5), radius: 6)
+            }
+        }
+    }
+
+    // MARK: gear
+
+    private var look: Look {
+        let map = store.currentMap
+        return Look(map: map, gear: store.map(map).gear, sled: store.save.equippedSled().sledKey ?? "classic")
+    }
+
+    private func showGear(_ l: Look) {
+        dio.setSled(l.sled)
+        dio.showGear(map: l.map, slingLevel: l.gear[.sling] ?? 1, sledLevel: l.gear[.sled] ?? 1)
+    }
+
+    /// Another map, another Wardrobe sled, or an upgrade (card or sheet): the upgrade is celebrated on the Base Camp.
+    private func gearChanged(_ old: Look, _ new: Look) {
+        showGear(new)
+        guard old.map == new.map, let g = Gear.allCases.first(where: { (new.gear[$0] ?? 1) > (old.gear[$0] ?? 1) }) else { return }
+        let level = new.gear[g] ?? 1
+        if g != .income && GearLook.look(level: level) > GearLook.look(level: level - 1) {
+            router.dismiss()                    // the sheet would hide the moment
+            dio.playNewLook(g)
+            GameEvents.shared.post(.newLook(g, look: GearLook.look(level: level), map: new.map))
+            say(Toast(text: "NEW \(g.title.uppercased())!", newLook: true), for: 2.2)
+        } else {
+            dio.celebrate()
+            say(Toast(text: "\(g.title.uppercased()) LEVEL \(level)!", newLook: false), for: 1.6)
+        }
+    }
+
+    private func say(_ t: Toast, for seconds: Double) {
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { toast = t }
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
+            if toast == t { withAnimation(.easeOut(duration: 0.3)) { toast = nil } }
+        }
+    }
+
+    // MARK: free box
+
+    private func tapBox(ready: Bool) {
+        guard gift == nil else { return }
+        // the coins are on disk before anything moves
+        guard ready, let g = store.takeFreeBox() else {
+            dio.wiggleBox()
+            GameEvents.shared.post(.boxWiggle)
+            return
+        }
+        GameEvents.shared.post(.boxOpened(number: g.number, coins: g.coins))
+        withAnimation(.easeOut(duration: 0.2)) { gift = g }
+    }
+
+    /// DONE: close the box, then our own question at the 1st, 3rd, 8th, 13th … box.
+    private func boxDone() {
+        let number = gift?.number ?? store.freeBox.taken
+        withAnimation(.easeOut(duration: 0.2)) { gift = nil }
+        Task {
+            let p = await FreeBoxNotifications.permission()
+            // switched off in our Settings: that is an answer too
+            let settled = p == .allowed || !store.freeBox.messagesOn
+            guard FreeBox.shouldAsk(taken: number, alreadyAllowed: settled) else { return }
+            withAnimation(.easeOut(duration: 0.25)) { question = Question(refused: p == .refused, box: number) }
+        }
+    }
+
+    #if DEBUG
+    private static var posed = false
+    /// Screenshot runs: -screen 30 box ready, 04b box waiting, 30b box open, 30c question.
+    private func poseForScreenshot() {
+        guard LaunchConfig.shared.uiTest, !Self.posed, let code = LaunchConfig.shared.screen, ["04b", "30", "30b", "30c"].contains(code) else { return }
+        Self.posed = true
+        store.ridesEver = max(3, store.ridesEver)
+        store.freeBox = FreeBoxSave()
+        store.change(store.currentMap) { $0.lastRewards = [780, 780, 780] }
+        switch code {
+        case "04b": store.freeBox.lastTaken = Date.now.addingTimeInterval(754 - FreeBox.interval)      // 12:34 left
+        case "30b": tapBox(ready: true)
+        case "30c":
+            _ = store.takeFreeBox()
+            question = Question(refused: false, box: 1)
+        default: break
+        }
+    }
+    #endif
+
+    // MARK: buttons
+
+    private func tapTo(_ r: Route) { GameEvents.shared.post(.button(.normal)); router.go(r) }
+    private func tapTo(_ o: Overlay) { GameEvents.shared.post(.button(.normal)); router.show(o) }
 
     private func sideButtons(compact: Bool) -> some View {
         HStack(alignment: .top) {
             VStack(spacing: 10) {
-                SideButton(asset: "icon.calendar", label: "Daily", badge: store.dailyAvailable ? "1" : nil, compact: compact) { router.show(.daily) }
-                SideButton(asset: "icon.crown", label: "Club", compact: compact) { router.show(.paywall) }
+                SideButton(asset: "icon.calendar", label: "Daily", badge: store.dailyAvailable ? "1" : nil, compact: compact) { tapTo(.daily) }
+                SideButton(asset: "icon.crown", label: "Club", compact: compact) { tapTo(.paywall) }
             }
             Spacer()
             VStack(spacing: 10) {
-                SideButton(asset: "icon.hanger", label: "Wardrobe", compact: compact) { router.go(.wardrobe) }
-                SideButton(asset: "icon.shop", label: "Shop", compact: compact) { router.go(.shop) }
+                SideButton(asset: "icon.hanger", label: "Wardrobe", compact: compact) { tapTo(.wardrobe) }
+                SideButton(asset: "icon.shop", label: "Shop", compact: compact) { tapTo(.shop) }
             }
         }
     }
@@ -110,46 +233,58 @@ struct HomeView: View {
     private func bottomPanel(level: Level, compact: Bool) -> some View {
         let rockets = store.save.boosters["rocket"] ?? 0
         let magnets = store.save.boosters["magnet"] ?? 0
-        let free: (() -> Void)? = store.freeRocketsLeft > 0 ? freeRocket : nil
+        let free: (() -> Void)? = store.freeRocketsLeft > 0 && freeRocketReady ? freeRocket : nil
         return VStack(spacing: 8) {
             HStack(spacing: 10) {
                 BoosterChip(asset: "icon.rocket", name: "Rocket", count: rockets, on: store.save.armedRocket && rockets > 0, free: free) {
-                    if rockets > 0 { store.save.armedRocket.toggle() } else { router.go(.shop) }
+                    if rockets > 0 { toggle(\.armedRocket) } else { tapTo(.shop) }
                 }
                 BoosterChip(asset: "icon.magnet", name: "Magnet", count: magnets, on: store.save.armedMagnet && magnets > 0) {
-                    if magnets > 0 { store.save.armedMagnet.toggle() } else { router.go(.shop) }
+                    if magnets > 0 { toggle(\.armedMagnet) } else { tapTo(.shop) }
                 }
             }
-            LevelStrip(level: level, progress: store.progress(level.id), total: store.catalog.levels.count) { router.go(.levels) }
-            Button { router.play(.level(level)) } label: {
+            LevelStrip(level: level, progress: store.progress(level.id), total: allMaps.count) { tapTo(.levels) }
+            Button { GameEvents.shared.post(.button(.play)); router.play(.level(level)) } label: {
                 HStack(spacing: 14) { Image("icon.play").resizable().frame(width: 26, height: 26); Text("PLAY").font(SSFont.display(compact ? 30 : 36)) }
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(GemButtonStyle(style: .primary, size: compact ? .medium : .large))
             .accessibilityIdentifier("home.play")
             HStack(spacing: 10) {
-                ForEach(UpgradeKind.allCases) { k in
-                    let lv = store.level(k)
-                    UpgradeCard(title: k.title, iconName: k.icon, level: lv, stat: k.statText(level: lv), cost: store.cost(k),
-                                state: lv >= UpgradeKind.maxLevel ? .max : store.canBuy(k) ? .canBuy : .notEnough) { buy(k) }
-                        .onTapGesture { router.show(.upgrade(k)) }
-                        .accessibilityIdentifier("upgrade.\(k.rawValue)")
-                }
+                ForEach(Gear.allCases) { g in upgradeCard(g, map: level.mapID) }
             }
         }
     }
 
-    private func buy(_ k: UpgradeKind) {
-        if store.buy(k) { Haptic.success() }
+    private func upgradeCard(_ g: Gear, map: String) -> some View {
+        let price = store.price(g, on: map)
+        return UpgradeCard(gear: g, map: map, level: store.gear(g, on: map), cost: price ?? 0,
+                           state: price == nil ? .max : store.canBuy(g, on: map) ? .canBuy : .notEnough) { store.upgrade(g, on: map) }
+            .onTapGesture { tapTo(.upgrade(g)) }
+            .accessibilityIdentifier("upgrade.\(g.rawValue)")
+    }
+
+    private func toggle(_ booster: WritableKeyPath<SaveData, Bool>) {
+        store.save[keyPath: booster].toggle()
+        GameEvents.shared.post(.button(.toggle(on: store.save[keyPath: booster])))
     }
 
     private func freeRocket() {
-        guard store.freeRocketsLeft > 0 else { return }
-        guard net.online || LaunchConfig.shared.uiTest else { router.show(.offline("Bonus videos")); return }
-        AdService.shared.showRewarded(.freeRocket, club: store.save.clubActive) { ok in
-            if ok { store.useFreeRocket(); store.save.armedRocket = true; Haptic.success() }
-            else { router.show(.error(ErrorInfo(title: "Video not ready", message: "We couldn't load a bonus video. Try again in a moment.", retryTitle: "Close", actionTitle: "OK"))) }
+        GameEvents.shared.post(.button(.normal))
+        Task {
+            // closed early: nothing, the button stays
+            guard store.freeRocketsLeft > 0, await AppParts.videos.play(.freeRocket) else { return }
+            store.useFreeRocket()
+            store.save.armedRocket = true
         }
+    }
+}
+
+extension GameStore {
+    /// Buys the next level and tells everyone, or says "not enough coins".
+    func upgrade(_ g: Gear, on map: String) {
+        guard buy(g, on: map) else { GameEvents.shared.post(.notEnoughCoins); return }
+        GameEvents.shared.post(.upgraded(g, level: gear(g, on: map), map: map))
     }
 }
 
@@ -277,7 +412,7 @@ private struct BoosterChip: View {
             if let free {
                 Button(action: free) {
                     HStack(spacing: 4) {
-                        Image("icon.ad").resizable().scaledToFit().frame(width: 18, height: 18)
+                        Image("icon.ad").renderingMode(.template).resizable().scaledToFit().frame(width: 18, height: 18)
                         Text("FREE").font(SSFont.display(15))
                     }
                     .foregroundStyle(SSColor.ink)
@@ -304,51 +439,43 @@ struct UpgradeSheet: View {
     @EnvironmentObject var store: GameStore
     @EnvironmentObject var router: Router
     var body: some View {
-        let lv = store.level(kind)
-        let maxed = lv >= UpgradeKind.maxLevel
-        let d = kind.detail(level: lv)
+        let map = store.currentMap
+        let lv = store.gear(kind, on: map)
+        let price = store.price(kind, on: map)
+        let d = kind.detail(gear: store.map(map).gear)
         VStack {
             Spacer()
             VStack(alignment: .leading, spacing: 16) {
                 Capsule().fill(.white.opacity(0.35)).frame(width: 40, height: 5).frame(maxWidth: .infinity)
                 HStack(alignment: .top, spacing: 14) {
-                    Image(kind.icon).resizable().scaledToFit().frame(width: 52, height: 52).frame(width: 76, height: 76)
+                    GearIcon(gear: kind, map: map, level: lv).frame(width: 58, height: 58).frame(width: 76, height: 76)
                         .background(RoundedRectangle(cornerRadius: 20).fill(SSColor.navy).overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(.white.opacity(0.3), lineWidth: 1.5)))
                     VStack(alignment: .leading, spacing: 4) {
                         Text(kind.title).font(SSFont.title)
                         Text(kind.blurb).font(SSFont.body(15, relativeTo: .body)).foregroundStyle(SSColor.textSecondary)
                     }
                     Spacer(minLength: 0)
-                    GlassIconButton(asset: "icon.close", label: A11y.close, size: 44) { router.dismiss() }
+                    GlassIconButton(asset: "icon.close", label: A11y.close, size: 44) { GameEvents.shared.post(.button(.back)); router.dismiss() }
                 }
                 HStack {
                     Text("LEVEL").font(SSFont.caption).tracking(1)
                     Spacer()
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text("\(lv)").font(SSFont.display(26))
-                        if !maxed { Image(systemName: "arrow.right").font(.system(size: 18, weight: .black)).foregroundStyle(SSColor.ice); Text("\(lv + 1)").font(SSFont.display(26)).foregroundStyle(SSColor.ice) }
-                        Text("/ \(UpgradeKind.maxLevel)").font(SSFont.display(15)).foregroundStyle(SSColor.textSecondary)
+                        if price != nil { Image(systemName: "arrow.right").font(.system(size: 18, weight: .black)).foregroundStyle(SSColor.ice); Text("\(lv + 1)").font(SSFont.display(26)).foregroundStyle(SSColor.ice) }
+                        Text("/ \(Gear.topLevel)").font(SSFont.display(15)).foregroundStyle(SSColor.textSecondary)
                     }
                 }
-                ProgressBarView(value: Double(lv) / Double(UpgradeKind.maxLevel), color: SSColor.glacier, height: 10)
+                ProgressBarView(value: Double(lv) / Double(Gear.topLevel), color: SSColor.glacier, height: 10)
                 VStack(spacing: 0) {
-                    statRow(d.label, d.before + d.unit, maxed ? nil : d.after + d.unit)
-                    extraRows(lv: lv, maxed: maxed)
+                    statRow(d.label, d.before, d.after, unit: kind == .income ? nil : "of the mountain")
+                    if let next = kind.nextLookLevel(after: lv) { newLookRow(map: map, level: next) }
                 }
                 .padding(.horizontal, 16).padding(.vertical, 8)
                 .background(RoundedRectangle(cornerRadius: 18).fill(SSColor.ink.opacity(0.7)).overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.white.opacity(0.15), lineWidth: 1)))
-                if let next = targetNote { TipBox(icon: "icon.info", text: next) }
-                if maxed {
+                if let note = targetNote { TipBox(icon: "icon.info", text: note) }
+                if let price { buyButton(price, map: map) } else {
                     Button {} label: { Text("MAX LEVEL").frame(maxWidth: .infinity) }.buttonStyle(GemButtonStyle(style: .mint, size: .large)).disabled(true)
-                } else {
-                    Button { if store.buy(kind) { Haptic.success() } } label: {
-                        HStack(spacing: 10) { Text("UPGRADE"); CoinAmount(value: store.cost(kind), size: 26) }.frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(GemButtonStyle(style: store.canBuy(kind) ? .gold : .disabled, size: .large))
-                    .disabled(!store.canBuy(kind))
-                    .accessibilityIdentifier("sheet.upgrade")
-                    Text(store.canBuy(kind) ? "YOU HAVE \(store.save.coins.formatted()) COINS" : "YOU NEED \((store.cost(kind) - store.save.coins).formatted()) MORE COINS")
-                        .font(SSFont.caption).tracking(1).foregroundStyle(SSColor.textSecondary).frame(maxWidth: .infinity)
                 }
             }
             .foregroundStyle(.white)
@@ -363,39 +490,41 @@ struct UpgradeSheet: View {
         .gesture(DragGesture().onEnded { v in if v.translation.height > 80 { router.dismiss() } })
     }
 
-    private func statRow(_ label: String, _ a: String, _ b: String?) -> some View {
-        HStack {
-            Text(label).font(SSFont.body(17, weight: .black))
-            Spacer()
-            Text(a).font(SSFont.display(22))
-            if let b { Image(systemName: "arrow.right").font(.system(size: 15, weight: .black)).foregroundStyle(SSColor.mint); Text(b).font(SSFont.display(22)).foregroundStyle(SSColor.mint) }
+    @ViewBuilder private func buyButton(_ price: Int, map: String) -> some View {
+        let coins = store.map(map).coins
+        Button { store.upgrade(kind, on: map) } label: {
+            HStack(spacing: 10) { Text("UPGRADE"); CoinAmount(value: price, size: 26) }.frame(maxWidth: .infinity)
+        }
+        .buttonStyle(GemButtonStyle(style: coins >= price ? .gold : .disabled, size: .large))
+        .accessibilityIdentifier("sheet.upgrade")
+        Text(coins >= price ? "YOU HAVE \(coins.formatted()) COINS" : "YOU NEED \((price - coins).formatted()) MORE COINS")
+            .font(SSFont.caption).tracking(1).foregroundStyle(SSColor.textSecondary).frame(maxWidth: .infinity)
+    }
+
+    /// "Reach 41% → 47% of the mountain"
+    private func statRow(_ label: String, _ before: String, _ after: String?, unit: String?) -> some View {
+        HStack(spacing: 8) {
+            Text(label).font(SSFont.body(17, weight: .black)).lineLimit(1).minimumScaleFactor(0.8)
+            Spacer(minLength: 4)
+            Text(before).font(SSFont.display(22)).fixedSize()
+            if let after, after != before {
+                Image(systemName: "arrow.right").font(.system(size: 15, weight: .black)).foregroundStyle(SSColor.mint)
+                Text(after).font(SSFont.display(22)).foregroundStyle(SSColor.mint).fixedSize()
+            }
+            if let unit { Text(unit).font(SSFont.body(14, weight: .black)).foregroundStyle(SSColor.textSecondary).lineLimit(1).minimumScaleFactor(0.7) }
         }
         .padding(.vertical, 9)
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder private func extraRows(lv: Int, maxed: Bool) -> some View {
-        switch kind {
-        case .sling:
-            let v0 = Launch.speed(slingLevel: lv, power: 1), v1 = Launch.speed(slingLevel: lv + 1, power: 1)
-            statRow("Perfect launch", "\(Int(v0 * 3.6))", maxed ? nil : "\(Int(v1 * 3.6)) km/h")
-        case .sled:
-            let m0 = Physics.Friction.snow * Sled.frictionFactor(level: lv), m1 = Physics.Friction.snow * Sled.frictionFactor(level: lv + 1)
-            statRow("Snow friction", String(format: "%.3f", m0), maxed ? nil : String(format: "%.3f", m1))
-            statRow("Flat glide from 50 km/h", "\(Int(Self.flatGlide(mu: m0)))", maxed ? nil : "\(Int(Self.flatGlide(mu: m1))) m")
-        case .income:
-            statRow("Finish 1-10 pays", "\(Int(Double(175) * (1 + 0.1 * Double(lv - 1))))", maxed ? nil : "\(Int(Double(175) * (1 + 0.1 * Double(lv)))) coins")
+    private func newLookRow(map: String, level: Int) -> some View {
+        HStack(spacing: 8) {
+            Text("New look at level \(level)").font(SSFont.body(17, weight: .black))
+            Spacer(minLength: 4)
+            GearIcon(gear: kind, map: map, level: level).frame(width: 40, height: 40)
         }
-    }
-
-    /// Metres a sled glides on flat snow from 50 km/h (same physics as RideSim).
-    static func flatGlide(mu: Double) -> Double {
-        var v = 50 / 3.6, d = 0.0
-        while v > Physics.stopSpeed && d < 5000 {
-            v += (-mu * Physics.gravity - Physics.drag * v * v) * Physics.fixedStep
-            d += max(0, v) * Physics.fixedStep
-        }
-        return d
+        .padding(.vertical, 5)
+        .accessibilityElement(children: .combine)
     }
 
     private var targetNote: String? {
