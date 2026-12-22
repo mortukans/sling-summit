@@ -66,6 +66,8 @@ final class CourseV2 {
     /// Great Wheels (Timber) and the oncoming trains' meeting points (Express, marks meetA / meetB).
     let wheels: [GreatWheel]
     let trainMeets: (a: Double, b: Double)?
+    /// The golden flakes in course order: index 0–3 = bit 0–3 of MapSave.flakes and the index of GameEvent.flake.
+    let flakeIds: [String]
 
     init(data: CourseV2Data) {
         self.data = data
@@ -74,6 +76,7 @@ final class CourseV2 {
         objects = data.objects.enumerated().sorted { a, b in a.element.d != b.element.d ? a.element.d < b.element.d : a.offset < b.offset }.map(\.element)
         od = objects.map(\.d)
         wheels = objects.compactMap(GreatWheel.init)
+        flakeIds = objects.filter { $0.type == "goldenFlake" }.map(\.id)
         if let a = data.marks["meetA"], let b = data.marks["meetB"] { trainMeets = (a, b) } else { trainMeets = nil }
     }
 

@@ -16,6 +16,7 @@ final class WardrobeStage: ObservableObject {
     private let camera = PerspectiveCamera()
     private let turntable = Entity()
     private var look = ""
+    private var sledModel: Entity?
     private var time: Double = 0
     private var updateSub: Cancellable?
 
@@ -37,14 +38,17 @@ final class WardrobeStage: ObservableObject {
         root.addChild(turntable)
     }
 
-    /// Rider nil = Pip. Riders face −Z, so the camera sits on the −Z side.
+    /// Rider nil = Pip. Sled "classic" = the current map's own sled. Riders face −Z, so the camera sits on the −Z side.
     func show(rider: String?, sled: String) {
-        let key = "\(rider ?? "pip")/\(sled)"
+        let store = AppParts.saves as? GameStore
+        let map = store?.currentMap ?? "summit", level = store?.gear(.sled, on: map) ?? 1
+        let key = "\(rider ?? "pip")/\(sled)/\(GearLook.file("sled", map: map, level: level))"
         guard ready, key != look else { return }
         look = key
         turntable.children.removeAll()
         guard let r = Art3D.shared.rider(rider) else { return }
-        if let s = Art3D.shared.instance("pip", "sled_\(sled)") ?? Art3D.shared.instance("pip", "sled_classic") { r.addChild(s) }
+        sledModel = Art3D.shared.sled(worn: sled, map: map, level: level)
+        if let s = sledModel { r.addChild(s) }
         turntable.addChild(r)
         // frame the bind pose: base on the floor, centred, filling ~85 % of the height
         let b = r.visualBounds(relativeTo: turntable)
@@ -71,6 +75,7 @@ final class WardrobeStage: ObservableObject {
 
     private func frame(_ dt: Double) {
         time += dt
+        GearMotion.update(sledModel, dt: dt, still: UIAccessibility.isReduceMotionEnabled)
         let sway = UIAccessibility.isReduceMotionEnabled ? 0 : Float(sin(time * 0.6)) * 0.3
         turntable.orientation = simd_quatf(angle: 0.25 + sway, axis: [0, 1, 0])
     }

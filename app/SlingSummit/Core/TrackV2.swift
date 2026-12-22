@@ -39,6 +39,11 @@ enum TrackV2 {
     static let wheelIdleSpin = 0.32                  // rad/s before Pip is caught (model only)
     static let wheelGreen = (45.0 * Double.pi / 180)...(60.0 * Double.pi / 180)   // "Let go!" hint turns green
     static let trainWarnSeconds = 1.5                // horn, headlight and banner this long before a train meets Pip
+    // Glide meter empty (player rides only): Pip stops after this many metres of ground, evenly braked. "Within about
+    // 40 m" (1-DEVELOPER.md) with room for a hop on the way; after a hop at least `glideStopMin` metres are left.
+    static let glideStop = 30.0
+    static let glideStopMin = 8.0
+    static let glideLow = 0.20                       // share of the meter that counts as low
 }
 
 // MARK: - Simulation
@@ -95,6 +100,15 @@ final class RideSimV2 {
     /// Rules of levels 6–8 (SummitRules/HardRide.swift): moving hazards, geysers, sliding platforms, wind, traps. nil on 1–5.
     var hardRide: HardRide? = nil
     var speedAvg: Double
+    /// How far the sled still glides. Only real player rides have one (RideController.launch); nil for the bot, previews,
+    /// the validator and the parity rides. While it isn't empty the ride is exactly the same as without it.
+    var glide: GlideMeter? = nil
+    /// Stopping on an empty meter: metres of ground left, and v² per metre (nil in the air: taken anew after the landing).
+    private var stopLeft: Double? = nil
+    private var stopRate: Double? = nil
+    private var lowReported = false, emptyReported = false
+    /// Ids of the obstacles hit, in order ("train1" …): RideEvent.hit only knows the kind. Append one for every .hit.
+    var hitIds: [String] = []
 
     init(course: CourseV2, sling: Int, sled: Int, income: Int = 1, power: Double, finish: Double? = nil) {
         c = course
@@ -118,6 +132,14 @@ final class RideSimV2 {
     func tap() {
         guard s.air, s.trickArmed, !s.trickDone else { return }
         s.trickDone = true
+    }
+    /// 1 = full, 0 = empty. Always 1 without a meter.
+    var glideLeft: Double { glide?.remaining(progress: progress) ?? 1 }
+    /// The golden flakes picked up in this ride, 4 bits in course order: 0b0101 = first and third.
+    var flakeBits: Int {
+        var bits = 0
+        for (i, id) in c.flakeIds.enumerated() where taken.contains(id) { bits |= 1 << i }
+        return bits
     }
     /// Screenshots only: pose a flip in the air / mark the run as a wipeout.
     func previewFlip(_ angle: Double) { s.flip = angle; s.trickArmed = true }
@@ -169,6 +191,56 @@ final class RideSimV2 {
 
     @discardableResult
     func step() -> [RideEvent] {
+        let events = rideStep()
+        guard glide != nil else { return events }
+        glideEvents()
+        return pending
+    }
+
+    // MARK: glide meter (player rides only)
+
+    /// On the ground with an empty meter: brakes evenly so that Pip stands still when `stopLeft` is used up, uphill or
+    /// downhill. In the air nothing happens: he lands first. A refill that brings the meter back ends the stop.
+    private func glideBrake(cosSlope: Double) {
+        guard glideLeft <= 0 else { stopLeft = nil; stopRate = nil; return }
+        s.rocketLeft = 0
+        var left = stopLeft ?? TrackV2.glideStop
+        if stopRate == nil {
+            left = max(left, TrackV2.glideStopMin)
+            stopRate = s.v * s.v / left
+        }
+        s.v = min(s.v, ((stopRate ?? 0) * max(0, left)).squareRoot())
+        stopLeft = left - s.v * cosSlope * Physics.fixedStep
+    }
+
+    /// After each step: this step's landing refills the meter, then low and empty are reported, once until a refill
+    /// lifts the meter above that mark again.
+    func glideEvents() {
+        guard var m = glide, !s.ended else { return }
+        let before = m.refilled
+        for e in pending {
+            switch e {
+            case .landed(let kind, let air):
+                if kind == .clean && air >= TrackV2.trickMinAir { m.refill(GlideMeter.cleanLanding) }
+            case .target: m.refill(GlideMeter.target)
+            case .flipLanded: m.refill(GlideMeter.flip)       // once per landing, as the prices were calculated
+            default: break
+            }
+        }
+        glide = m
+        let left = glideLeft
+        if m.refilled > before {
+            pending.append(.glideRefilled)
+            if left >= TrackV2.glideLow { lowReported = false }
+            if left > 0 { emptyReported = false }
+        }
+        if left < TrackV2.glideLow && !lowReported { lowReported = true; pending.append(.glideLow) }
+        if left <= 0 && !s.air && !emptyReported { emptyReported = true; pending.append(.glideEmpty) }
+    }
+
+    // MARK: the ride step (SummitParityTests locks it)
+
+    private func rideStep() -> [RideEvent] {
         pending = []
         guard !s.ended else { return [] }
         if wheel != nil { wheelStep(); return pending }
@@ -203,6 +275,7 @@ final class RideSimV2 {
             s.v = max(0, s.v + a * dt)
             if quickStop && s.v < Pace.brakeBelow && s.rocketLeft <= 0 { s.v = max(0, s.v - Pace.brake * dt) }
             if s.rocketLeft > 0 { s.v += Boosts.rocketBoost / Boosts.rocketDuration * dt }
+            if glide != nil { glideBrake(cosSlope: cos(th)) }
             let nd = s.d + s.v * cos(th) * dt
             let vy = -s.v * sin(th)
             let yb = s.y + vy * dt - 0.5 * g * dt * dt
@@ -265,6 +338,7 @@ final class RideSimV2 {
                 guard hit else { continue }
                 s.v *= Obstacles.speedKeptOnHit; s.hits += 1; s.wobble = Obstacles.wobble
                 ev("hit", id: "train\(i + 1)")
+                hitIds.append("train\(i + 1)")
                 pending.append(.hit(.rock))
             }
         }
@@ -318,6 +392,7 @@ final class RideSimV2 {
 
     func takeoff(vd: Double, vy: Double, d: Double, y: Double, kicker: String?) {
         s.air = true; s.vd = vd; s.vy = vy; s.d = d; s.y = y; s.airT = 0; s.on = nil
+        stopRate = nil
         let T = Self.predictAir(c, d: d, x: s.x, y: y, vd: vd, vy: vy)
         s.airPredicted = T
         s.trickArmed = T >= TrackV2.trickMinAir
@@ -425,12 +500,14 @@ final class RideSimV2 {
                 if d0 <= o.d && o.d <= s.d && abs(s.x - o.x) < r + Physics.sledHalfWidth {
                     s.v *= Obstacles.speedKeptOnHit; s.hits += 1; s.wobble = Obstacles.wobble
                     taken.insert(o.id); ev("hit", id: o.id)
+                    hitIds.append(o.id)
                     pending.append(.hit(TrackObject.Kind(rawValue: t) ?? .rock))
                 }
             } else if t == "log", let x0 = o.x0, let x1 = o.x1 {
                 if d0 <= o.d && o.d <= s.d && x0 - Physics.sledHalfWidth < s.x && s.x < x1 + Physics.sledHalfWidth {
                     s.v *= Obstacles.speedKeptOnHit; s.hits += 1; s.wobble = Obstacles.wobble
                     taken.insert(o.id); ev("hit", id: o.id)
+                    hitIds.append(o.id)
                     pending.append(.hit(.log))
                 }
             }
