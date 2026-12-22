@@ -65,7 +65,7 @@ final class RideAtmosphere {
             for (i, r) in Self.shellRadii.enumerated() {
                 guard let mesh = Self.shellMesh(radius: r) else { continue }
                 var m = UnlitMaterial(applyPostProcessToneMap: false)
-                m.color = .init(tint: .white, texture: .init(grad))
+                m.color = .init(tint: .white, texture: VeilTexture.clamped(grad))
                 m.blending = .transparent(opacity: .init(scale: Self.shellOpacity[i]))
                 m.faceCulling = .none
                 let e = ModelEntity(mesh: mesh, materials: [m])
@@ -223,7 +223,7 @@ final class RideAtmosphere {
         guard let mesh, let t = Bundle.main.url(forResource: "backdrop_\(name)", withExtension: "jpg", subdirectory: dir)
             .flatMap({ try? TextureResource.load(contentsOf: $0, withName: nil, options: .init(semantic: .color, mipmapsMode: .none)) }) else { return nil }
         var m = UnlitMaterial(applyPostProcessToneMap: false)
-        m.color = .init(tint: .white, texture: .init(t))
+        m.color = .init(tint: .white, texture: VeilTexture.clamped(t, aroundU: true))
         m.faceCulling = .none
         let e = ModelEntity(mesh: mesh, materials: [m])
         RideModels.noShadow(e)
@@ -261,15 +261,14 @@ final class RideAtmosphere {
         return try? await EnvironmentResource(equirectangular: img)
     }
 
-    /// White, opaque below the horizon, fading out by 14° above it (image top = v 1).
+    /// The part of the fog texture the shells use. Its first and last rows are never touched.
+    private static let fogV: (clear: Float, full: Float) = (0.04, 0.96)
+
+    /// White everywhere, opaque below the horizon, fading out by 14° above it.
+    /// Build 14's grey wall came from here: at v = 1 the repeating sampler mixed the opaque edge with the invisible
+    /// one, whose colour was black, so everything lower than 2° under the horizon turned darker by a straight line.
     private static func fogGradient() -> TextureResource? {
-        let r = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 64))
-        let img = r.image { ctx in
-            let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                               colors: [UIColor.white.cgColor, UIColor(white: 1, alpha: 0).cgColor] as CFArray, locations: [0, 1])!
-            ctx.cgContext.drawLinearGradient(g, start: .zero, end: CGPoint(x: 0, y: 64), options: [])
-        }
-        return img.cgImage.flatMap { try? TextureResource.generate(from: $0, options: .init(semantic: .color)) }
+        VeilTexture.make(width: 4, height: 128) { _, v in (v - fogV.clear) / (fogV.full - fogV.clear) }
     }
 
     /// A band of a sphere from straight down to 14° above the horizon; v carries the fog strength.
@@ -280,10 +279,12 @@ final class RideAtmosphere {
         for lat in lats {
             let a = lat * .pi / 180
             let k = lat <= -2 ? Float(1) : max(0, 1 - (lat + 2) / 16)
+            let ease: Float = k * k * (3 - 2 * k)
+            let v: Float = fogV.clear + (fogV.full - fogV.clear) * ease
             for j in 0...segs {
                 let b = Float(j) / Float(segs) * 2 * .pi
                 pos.append([radius * cos(a) * sin(b), radius * sin(a), radius * cos(a) * cos(b)])
-                uv.append([Float(j) / Float(segs), k * k * (3 - 2 * k)])
+                uv.append([0.5, v])
             }
         }
         let row = UInt32(segs + 1)

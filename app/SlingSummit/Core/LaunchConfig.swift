@@ -1,7 +1,7 @@
 // LaunchConfig.swift
 // Sling Summit — launch arguments used by UI tests and screenshot runs.
 //   -uitest              in-memory save, no splash delay, no iCloud
-//   -screen <code>       open a screen directly: 01…29 (design numbering)
+//   -screen <code>       open a screen directly: 01…29 (design numbering), 04b/30/30b/30c free box, 90 all slings and sleds, 91 the fox
 //   -seed <name>         starting save: new | early | mid | rich | late (see SeedSaves)
 //   -ride <levelId>      for 08/09/10/12/13/14: which level (1-11, 1-12, 2-11, 3-11, 4-11), -at <metres> freezes the bot there
 //   -forceDaily          daily reward is available even in the first session
