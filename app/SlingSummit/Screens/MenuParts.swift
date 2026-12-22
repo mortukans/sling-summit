@@ -65,6 +65,20 @@ extension GameStore {
     }
 }
 
+// MARK: - One payment, one write
+
+extension GameStore {
+    /// The gems go and the goods come in the same write. false: not enough gems, nothing changed.
+    func payGems(_ price: Int, for goods: (inout SaveData) -> Void) -> Bool {
+        guard save.gems >= price else { return false }
+        pay { s in
+            s.gems -= price
+            goods(&s)
+        }
+        return true
+    }
+}
+
 // MARK: - Events
 
 /// The menus only post what happened; sound, haptics and tracking listen.
