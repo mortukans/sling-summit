@@ -175,6 +175,7 @@ final class RideAtmosphere {
     private let sun = DirectionalLight()
     private var heading: Double?
     private var domes: [String: (e: ModelEntity, m: UnlitMaterial)] = [:]
+    private var domeOpacity: [String: Float] = [:]      // 1 = the opaque back dome
     private var shells: [(e: ModelEntity, m: UnlitMaterial)] = []
     private var aurora: [(e: ModelEntity, dist: Float, lift: Float, drift: Float)] = []
     private var lamps: [PointLight] = []
@@ -186,7 +187,6 @@ final class RideAtmosphere {
     /// Distance fog: transparent shells around the camera, each covering only what lies beyond its radius.
     private static let shellRadii: [Float] = [290, 260, 230, 200, 170, 140, 110, 80]
     private static let shellOpacity: [Float] = [0.7, 0.5, 0.38, 0.28, 0.2, 0.14, 0.1, 0.07]
-    private static let domeRadius: Float = 300     // backdrop_*.usdz
 
     init(view: ARView, root: Entity, look: RideLook) {
         self.view = view
@@ -199,7 +199,7 @@ final class RideAtmosphere {
                 guard let mesh = Self.shellMesh(radius: r) else { continue }
                 var m = UnlitMaterial(applyPostProcessToneMap: false)
                 m.color = .init(tint: .white, texture: .init(grad))
-                m.blending = .transparent(opacity: .init(floatLiteral: Self.shellOpacity[i]))
+                m.blending = .transparent(opacity: .init(scale: Self.shellOpacity[i]))
                 m.faceCulling = .none
                 let e = ModelEntity(mesh: mesh, materials: [m])
                 e.components.set(ModelSortGroupComponent(group: sortGroup, order: Int32(10 + i)))
@@ -266,10 +266,14 @@ final class RideAtmosphere {
             d.e.isEnabled = a || b
             guard a || b else { continue }
             d.e.position = camera                       // follows the camera, never turns
+            let opacity: Float = b ? s.mix : 1
+            guard abs((domeOpacity[name] ?? -1) - opacity) > 0.004 else { continue }
+            domeOpacity[name] = opacity
+            // the blended dome sits just inside the other one and draws after it
             d.e.scale = SIMD3(repeating: b ? 0.98 : 1)
             var m = d.m
             if b {
-                m.blending = .transparent(opacity: .init(floatLiteral: s.mix))
+                m.blending = .transparent(opacity: .init(scale: opacity))
                 d.e.components.set(ModelSortGroupComponent(group: sortGroup, order: 0))
             } else {
                 d.e.components.remove(ModelSortGroupComponent.self)
@@ -287,7 +291,7 @@ final class RideAtmosphere {
             let dist: Float = 280 - Float(i) * 16
             var m = UnlitMaterial(applyPostProcessToneMap: false)
             m.color = .init(tint: .white, texture: .init(t))
-            m.blending = .transparent(opacity: .init(floatLiteral: 0.4))
+            m.blending = .transparent(opacity: .init(scale: 0.4))
             m.faceCulling = .none
             let e = ModelEntity(mesh: .generatePlane(width: dist * 1.4, height: dist * 0.35), materials: [m])
             e.components.set(ModelSortGroupComponent(group: sortGroup, order: Int32(1 + i)))
@@ -340,7 +344,7 @@ final class RideAtmosphere {
         var mesh: MeshResource?
         RideModels.forEach(root) { if mesh == nil { mesh = $0.model?.mesh } }
         guard let mesh, let t = Bundle.main.url(forResource: "backdrop_\(name)", withExtension: "jpg", subdirectory: dir)
-            .flatMap({ try? TextureResource.load(contentsOf: $0, options: .init(semantic: .color, mipmapsMode: .none)) }) else { return nil }
+            .flatMap({ try? TextureResource.load(contentsOf: $0, withName: nil, options: .init(semantic: .color, mipmapsMode: .none)) }) else { return nil }
         var m = UnlitMaterial(applyPostProcessToneMap: false)
         m.color = .init(tint: .white, texture: .init(t))
         m.faceCulling = .none
@@ -417,7 +421,7 @@ final class SharedTextures {
         if let t = cache[file] { return t }
         guard !missing.contains(file),
               let u = Bundle.main.url(forResource: file, withExtension: "jpg", subdirectory: "Art3D/textures"),
-              let t = try? TextureResource.load(contentsOf: u, options: .init(semantic: .color)) else {
+              let t = try? TextureResource.load(contentsOf: u, withName: nil, options: .init(semantic: .color)) else {
             missing.insert(file); return nil
         }
         cache[file] = t
