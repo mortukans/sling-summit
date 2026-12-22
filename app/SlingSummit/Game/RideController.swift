@@ -32,6 +32,24 @@ struct RunSummary: Equatable {
     var starsAfter = 0
     var gems = 0
     var tripled = false
+
+    /// Coin rows: each row is rounded on its own and `earned` is their sum, so the card always adds up.
+    mutating func setCoins(collected: Int, distance: Double, finishBonus: Int, incomeLevel: Int) {
+        coinsCollected = collected
+        coinValue = collected * Rewards.coinValue
+        distanceBonus = Int((distance * Rewards.coinsPerMetre).rounded())
+        self.finishBonus = finishBonus
+        let base = coinValue + distanceBonus + finishBonus
+        incomeBonus = Int((Double(base) * 0.10 * Double(incomeLevel - 1)).rounded())
+        earned = base + incomeBonus
+    }
+
+    /// `previous` is the best saved before this run. NEW BEST needs a longer distance in whole
+    /// metres (what the card shows); a first run is never a new best.
+    mutating func setBest(distance: Double, previous: Double) {
+        oldBest = previous
+        newBest = previous > 0 && Int(distance) > Int(previous)
+    }
 }
 
 @MainActor
@@ -370,30 +388,24 @@ final class RideController: ObservableObject {
     /// Applies the run to the save and opens the right result screen.
     private func finishRun() {
         let s = sim.state
-        let incomeMult = 1 + 0.10 * Double(sim.income - 1)
         var sum = RunSummary()
         sum.finished = s.finished
         sum.distance = sim.distance
         sum.length = course.endless ? 0 : course.length
-        sum.coinsCollected = s.coins
-        sum.coinValue = s.coins * Rewards.coinValue
-        sum.distanceBonus = Int((sim.distance * Rewards.coinsPerMetre).rounded())
-        sum.finishBonus = s.finished ? course.finishBonus : 0
-        let base = Double(sum.coinValue + sum.distanceBonus + sum.finishBonus)
-        sum.incomeBonus = Int((base * (incomeMult - 1)).rounded())
+        sum.setCoins(collected: s.coins, distance: sim.distance, finishBonus: s.finished ? course.finishBonus : 0, incomeLevel: sim.income)
         sum.flakes = s.flakes
         sum.hits = s.hits
         sum.gems = s.gems
         sum.flips = s.flips
         sum.crashed = s.crashed
-        sum.oldBest = bestBefore
         switch mode {
         case .level(let l):
-            sum.starsBefore = store.progress(l.id).stars
-            sum.newBest = store.save.record(levelId: l.id, distance: sim.distance, finished: s.finished, flakes: s.flakes, hits: s.hits) && bestBefore > 0
+            let before = store.progress(l.id)       // read before record() saves this run
+            sum.starsBefore = before.stars
+            sum.setBest(distance: sim.distance, previous: before.bestDistance)
+            store.save.record(levelId: l.id, distance: sim.distance, finished: s.finished, flakes: s.flakes, hits: s.hits)
             sum.starsAfter = store.progress(l.id).stars
         }
-        sum.earned = sim.earnedCoins
         summary = sum
         store.save.coins += sum.earned
         store.save.gems += s.gems
