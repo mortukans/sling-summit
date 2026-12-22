@@ -486,13 +486,11 @@ final class RideController: ObservableObject {
             rideNumber = store.progress(l.id).runs
         }
         summary = sum
-        if bot == nil {
-            if store.save.tutorialDone { AdService.shared.countRun(store) }   // the tutorial ride never counts
-            store.save.tutorialDone = true
-        }
+        if bot == nil { store.save.tutorialDone = true }
         if rocketActive { rocketActive = false; post(.rocket(on: false)) }
         if magnetThisRun { magnetThisRun = false; post(.magnet(on: false)) }
-        // minutesOnMap: the save doesn't count minutes per map yet (asked agent 1 for MapSave.minutes)
+        // Exactly once per ride, after the save: forced ads and tracking count on it.
+        // minutesOnMap is 0: MapSave has no minutes, Tracking counts them itself
         post(.rideEnded(RideResult(map: mapID, reward: reward, coins: coinPoints, progress: sim.progress, distance: sim.distance, time: s.t,
                                    finished: s.finished, firstFinish: firstFinish, newBest: sum.newBest, stars: sum.starsAfter, flakes: flakes,
                                    fellAt: s.crashed ? sim.progress : nil, minutesOnMap: 0, rideNumberOnMap: rideNumber)))
