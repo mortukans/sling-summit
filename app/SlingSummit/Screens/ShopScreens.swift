@@ -471,6 +471,9 @@ struct PaywallView: View {
             let compact = g.size.height < SSMetrics.compactHeight
             ZStack(alignment: .topTrailing) {
                 SceneBackground(name: "bg.aurora")
+                // night falls over the art's bright peaks so the perks stay readable
+                LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: SSColor.ink.opacity(0.75), location: 0.5)], startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea().accessibilityHidden(true)
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 12) {
                         Image("rider.pip").resizable().scaledToFit()
