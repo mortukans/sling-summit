@@ -71,6 +71,7 @@ struct PurchaseLedger: Codable, Equatable {
         save.clubActive = !owned.isDisjoint(with: Products.club)
         guard let trustedNow else { return }
         let due = Self.clubWeeks(after: clubPaidWeek, periods: clubPeriods, trustedNow: trustedNow)
+        // the week's own start is its receipt: two phones that were both offline pay the same week with the same receipt, once
         for w in due { save.credit("gems", Self.clubGems, receipt: "club-\(Int(w.timeIntervalSince1970))") }
         clubPaidWeek = due.last ?? clubPaidWeek
     }

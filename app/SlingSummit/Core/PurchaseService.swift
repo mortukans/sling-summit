@@ -56,17 +56,13 @@ final class PurchaseService: ObservableObject {
         var save = store.save
         let outcome = ledger.grant(PurchaseRecord(id: t.id, originalID: t.originalID, productID: t.productID,
                                                   quantity: t.purchasedQuantity, revoked: t.revocationDate != nil), to: &save)
-        guard outcome != .unknownProduct, write(save, to: store) else { return }
-        await t.finish()
-    }
-
-    /// The save first, then the ledger. false: the disk refused. Then neither the ledger file nor the App Store may believe
-    /// that it was granted; the items stay in memory, and the next successful write catches up.
-    private func write(_ save: SaveData, to store: GameStore) -> Bool {
+        guard outcome != .unknownProduct else { return }
         if save != store.save { store.save = save }
-        guard store.saveNow() else { return false }
-        PurchaseLedgerFile.save(ledger)
-        return true
+        // Not on the disk: neither the ledger file nor the App Store may believe it. The items stay in memory, and the App Store
+        // sends the transaction again; its receipt in the save keeps it from counting twice.
+        guard store.saveNow() else { return }
+        if outcome != .nothingToGrant { PurchaseLedgerFile.save(ledger) }
+        await t.finish()
     }
 
     /// The Club's paid time and the latest moment Apple signed: the only clock the weekly gems trust.
@@ -106,7 +102,8 @@ final class PurchaseService: ObservableObject {
         let before = ledger
         var save = store.save
         ledger.sync(owned: owned, clubPeriods: club.periods, trustedNow: club.signed, to: &save)
-        if save != store.save || ledger != before { _ = write(save, to: store) }
+        if save != store.save { store.save = save }
+        if ledger != before, store.saveNow() { PurchaseLedgerFile.save(ledger) }
     }
 
     enum Outcome { case success, cancelled, pending, failed(String) }

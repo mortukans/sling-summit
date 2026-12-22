@@ -56,8 +56,8 @@ struct LevelsView: View {
     }
 
     private func play(_ l: Level) {
+        store.select(level: l.id)
         MenuPost.button(.play)
-        store.select(level: l.id)                    // finished or not, this is the map the player is on now
         router.play(.level(l))
     }
 
@@ -68,7 +68,10 @@ struct LevelsView: View {
         ZStack(alignment: .bottomTrailing) {
             Button {
                 MenuPost.button()
-                if unlocked { router.show(.levelCard(l.id)) }
+                if unlocked {
+                    store.select(level: l.id)        // finished or not, this is the map the player is on now
+                    router.show(.levelCard(l.id))
+                }
                 else if let prev = store.catalog.previous(of: l.id) {
                     router.show(.error(ErrorInfo(title: "Level \(row.number) is locked", message: "Finish Level \(row.number - 1) \(prev.name) to open it.", retryTitle: "Close", actionTitle: "OK")))
                 }
@@ -177,7 +180,7 @@ struct LevelCardView: View {
                             chip("icon.flag", String(format: "%.1f km", l.length / 1000))
                             if !store.save.chestsOpened.contains(l.id) { chip("icon.chest", "First finish") }
                         }
-                        Button { MenuPost.button(.play); store.select(level: l.id); router.play(.level(l)) } label: {
+                        Button { MenuPost.button(.play); router.play(.level(l)) } label: {
                             HStack(spacing: 10) { Image("icon.play").resizable().frame(width: 22, height: 22); Text("PLAY").font(SSFont.display(30)) }.frame(maxWidth: .infinity)
                         }
                         .buttonStyle(GemButtonStyle(style: .primary, size: .large))

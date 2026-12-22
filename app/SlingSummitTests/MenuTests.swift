@@ -178,6 +178,21 @@ final class PurchaseTests: XCTestCase {
         XCTAssertEqual(save.gems, 8 * 50)
     }
 
+    /// Both devices were offline when weeks fell due, and one of them hadn't been opened for longer.
+    func testTwoOfflineDevicesPayAWeekOnce() {
+        let eco = MapEconomy(level: 1, targetMinutes: 15, plannedRides: 13, coinUnit: 5, prices: [:])
+        let paid = [DateInterval(start: start + 30 * day, duration: 30 * day), DateInterval(start: start, duration: 30 * day)]
+        var phone = SaveData(), pad = SaveData(), phoneLedger = PurchaseLedger(), padLedger = PurchaseLedger()
+        phone.wallet.owner = "phone"; pad.wallet.owner = "pad"
+        for d in [0.0, 8, 15, 36] { phoneLedger.sync(owned: [Products.clubMonthly], clubPeriods: paid, trustedNow: start + d * day, to: &phone) }
+        padLedger.sync(owned: [Products.clubMonthly], clubPeriods: paid, trustedNow: start + 36 * day, to: &pad)
+        XCTAssertEqual(phone.gems, 6 * 50)                           // days 0, 7 … 35
+        XCTAssertEqual(pad.gems, 6 * 50)
+        let both = phone.merged(with: pad) { _ in eco }
+        XCTAssertEqual(both.gems, 6 * 50)
+        XCTAssertEqual(pad.merged(with: phone) { _ in eco }.gems, 6 * 50)
+    }
+
     func testClubWeeksOverRenewalsAndBreaks() {
         func weeks(_ periods: [DateInterval], _ d: Double, after paid: Date? = nil) -> [Double] {
             PurchaseLedger.clubWeeks(after: paid, periods: periods, trustedNow: start + d * day).map { $0.timeIntervalSince(start) / day }
