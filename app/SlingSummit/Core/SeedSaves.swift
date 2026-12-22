@@ -19,6 +19,7 @@ enum SeedSaves {
             p.finished = true; p.starFinish = true; p.starFlakes = stars >= 2; p.starClean = stars >= 3
             p.bestDistance = levels[i].length; p.runs = 14
             s.levels[levels[i].id] = p
+            s.chestsOpened.insert(levels[i].id)
             var m = map(sling, sled, income, coins, rewards)
             m.finished = true; m.ridesBeforeFirstFinish = 13; m.flakes = stars >= 2 ? 0b1111 : 0b0101
             s.maps[levels[i].mapID] = m

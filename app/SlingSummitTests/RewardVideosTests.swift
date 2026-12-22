@@ -89,6 +89,47 @@ final class RewardVideosTests: XCTestCase {
         XCTAssertEqual(source.shown, []); XCTAssertEqual(log.events, [])
     }
 
+    // MARK: leaving the results
+
+    func testTheActionAfterAForcedAdRunsOnceWhateverIsTapped() async {
+        let source = Source(), log = listen(), stage = AdStage()
+        var done: [String] = [], asked = 0
+        func tap(_ name: String) {
+            stage.leaveResults(ad: { asked += 1; return { _ = await source.showVideo(.doubleIt) } }, then: { done.append(name) })
+        }
+        tap("again"); tap("again")                                // double tap before the ad is up
+        await untilShowing(source)
+        tap("home"); tap("next")                                  // and while it is up
+        XCTAssertEqual(done, [])
+        source.end(rewarded: false)
+        for _ in 0..<1000 where stage.busy || done.isEmpty { await Task.yield() }
+        XCTAssertEqual(done, ["again"])
+        XCTAssertEqual(asked, 1); XCTAssertEqual(source.shown.count, 1)
+        XCTAssertEqual(log.events, ["started", "ended"])
+    }
+    func testNothingStartsBehindAChosenVideo() async {
+        let source = Source(), stage = AdStage()
+        let videos = GameVideos(source: source, stage: stage, isClub: { false })
+        var done = 0
+        let play = Task { await videos.play(.doubleIt) }
+        await untilShowing(source)
+        stage.leaveResults(ad: { nil }, then: { done += 1 })
+        XCTAssertEqual(done, 0)
+        source.end(rewarded: true)
+        _ = await play.value
+        stage.leaveResults(ad: { nil }, then: { done += 1 })
+        XCTAssertEqual(done, 1)                                   // no ad: at once
+    }
+
+    // MARK: the numbers
+
+    func testResetStartsANewMeasurement() {
+        Tracking.videoPlayed(.doubleIt, rewarded: true); Tracking.forcedAdShown()
+        XCTAssertNotEqual(Tracking.numbers, PlayNumbers())
+        Tracking.reset()
+        XCTAssertEqual(Tracking.numbers, PlayNumbers())
+    }
+
     // MARK: the loaded ad
 
     private struct NoFill: Error {}
