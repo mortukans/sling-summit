@@ -44,6 +44,19 @@ enum Tracking {
         }
     }
 
+    /// "Reset everything": the next ride is the first one of a new measurement. Also empties the file.
+    /// Goes together with the reset of the save, before or after it.
+    static func reset() {
+        numbers = PlayNumbers()
+        clock = PlayClock()                          // time not saved yet belongs to the old measurement
+        clock.activity(at: CACurrentMediaTime())
+        map = allMaps[0].id
+        rideMap = map
+        riding = false
+        offerOpen = false
+        send()
+    }
+
     // MARK: listening
 
     private static func hear(_ f: RideFrame) {
