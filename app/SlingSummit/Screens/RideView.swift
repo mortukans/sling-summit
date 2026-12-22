@@ -738,12 +738,14 @@ private struct ResultsCard: View {
                 .overlay(alignment: .top) {
                     Ribbon(text: s.crashed ? "WIPEOUT!" : (fraction(s.distance, s) > 0.85 ? "SO CLOSE!" : "OUT OF STEAM"),
                            style: s.crashed ? .violet : .blue, size: 28, icon: s.crashed ? "icon.wipeout" : nil)
-                        .offset(y: -28)
+                        .alignmentGuide(.top) { $0.height / 2 }
                 }
                 .layoutPriority(1)
             }
             .padding(.horizontal, SSMetrics.screenMargin).padding(.bottom, 8)
         }
+        // all fonts scale with Dynamic Type; above this size the button labels would truncate
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private func fraction(_ d: Double, _ s: RunSummary) -> Double { min(1, d / max(1, s.length)) }
@@ -911,13 +913,29 @@ private struct LevelCompleteCard: View {
                         GlassIconButton(asset: "icon.home", label: A11y.home, action: home)
                         Spacer()
                     }
-                    // the content scrolls when it can't fit (small phones, large text); the buttons stay
-                    ViewThatFits(in: .vertical) {
-                        content(s, g: g, compact: compact)
-                        ScrollView(showsIndicators: false) { content(s, g: g, compact: compact) }
+                    Ribbon(text: "LEVEL COMPLETE!", style: .gold, size: 26)
+                    HStack(spacing: 4) {
+                        ForEach(0..<3, id: \.self) { i in
+                            Image(i < s.starsAfter ? "icon.star" : "icon.star.empty").resizable()
+                                .frame(width: i == 1 ? 64 : 52, height: i == 1 ? 64 : 52)
+                                .offset(y: i == 1 ? -10 : 0)
+                                .scaleEffect(shown > i || reduce ? 1 : 0.2).opacity(shown > i || reduce ? 1 : 0)
+                        }
                     }
-                    .layoutPriority(1)
-                    Spacer(minLength: 0)
+                    .accessibilityElement().accessibilityLabel("\(s.starsAfter) of 3 stars")
+                    // the equipped rider (3D render), not the 2D Pip; it gives up its room first
+                    if !compact {
+                        Image(store.save.riderKey.map { "rider.\($0)" } ?? "rider.pip").resizable().scaledToFit()
+                            .frame(minHeight: 0, maxHeight: g.size.height * 0.2)
+                            .layoutPriority(-1)
+                            .accessibilityHidden(true)
+                    }
+                    // the rows scroll when they can't fit (small phones, large text); the buttons stay
+                    ViewThatFits(in: .vertical) {
+                        rows(s)
+                        ScrollView(showsIndicators: false) { rows(s) }
+                    }
+                    Spacer(minLength: 0).layoutPriority(-2)
                     VStack(spacing: 10) {
                         if !s.tripled {
                             Button(action: triple) {
@@ -932,6 +950,7 @@ private struct LevelCompleteCard: View {
                 .padding(.horizontal, SSMetrics.screenMargin).padding(.vertical, 8)
             }
         }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .onAppear {
             for i in 0..<3 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3 + SSMotion.starPopDelay * Double(i)) {
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.5)) { shown = i + 1 }
@@ -940,42 +959,25 @@ private struct LevelCompleteCard: View {
         }
     }
 
-    private func content(_ s: RunSummary, g: GeometryProxy, compact: Bool) -> some View {
-        VStack(spacing: 10) {
-            Ribbon(text: "LEVEL COMPLETE!", style: .gold, size: 26)
-            HStack(spacing: 4) {
-                ForEach(0..<3, id: \.self) { i in
-                    Image(i < s.starsAfter ? "icon.star" : "icon.star.empty").resizable()
-                        .frame(width: i == 1 ? 64 : 52, height: i == 1 ? 64 : 52)
-                        .offset(y: i == 1 ? -10 : 0)
-                        .scaleEffect(shown > i || reduce ? 1 : 0.2).opacity(shown > i || reduce ? 1 : 0)
+    private func rows(_ s: RunSummary) -> some View {
+        GlassPanel(radius: 24) {
+            VStack(spacing: 0) {
+                // coin rows add up to the total (RunSummary.setCoins)
+                ResultRow(icon: "icon.flag", label: "Finish bonus", text: s.finishBonus.formatted())
+                Hairline()
+                ResultRow(icon: "icon.coin", label: "Coins and distance", text: (s.coinValue + s.distanceBonus).formatted())
+                Hairline()
+                ResultRow(icon: "icon.income", label: "Income ×\(String(format: "%.1f", 1 + 0.1 * Double(store.level(.income) - 1)))", text: "+\(s.incomeBonus.formatted())")
+                Hairline()
+                ResultRow(icon: "icon.flake", label: "Golden flakes \(s.flakes)/\(c.flakeTotal)") { Image(s.flakes >= Level.flakesPerLevel ? "icon.star" : "icon.star.empty").resizable().frame(width: 22, height: 22) }
+                Hairline()
+                ResultRow(icon: s.hits == 0 ? "icon.check.mint" : "icon.cleanrun", label: s.hits == 0 ? "Clean run · no hits" : "Clean run · hit \(s.hits)") { Image(s.hits == 0 ? "icon.star" : "icon.star.empty").resizable().frame(width: 22, height: 22) }
+                if s.flips > 0 {
+                    Hairline()
+                    ResultRow(icon: "icon.flip", label: "Flips landed", text: "\(s.flips)")
                 }
-            }
-            .accessibilityElement().accessibilityLabel("\(s.starsAfter) of 3 stars")
-            // the equipped rider (3D render), not the 2D Pip
-            if !compact {
-                Image(store.save.riderKey.map { "rider.\($0)" } ?? "rider.pip").resizable().scaledToFit().frame(height: g.size.height * 0.2)
-                    .accessibilityHidden(true)
-            }
-            GlassPanel(radius: 24) {
-                VStack(spacing: 0) {
-                    // coin rows add up to the total (RunSummary.setCoins)
-                    ResultRow(icon: "icon.flag", label: "Finish bonus", text: s.finishBonus.formatted())
-                    Hairline()
-                    ResultRow(icon: "icon.coin", label: "Coins and distance", text: (s.coinValue + s.distanceBonus).formatted())
-                    Hairline()
-                    ResultRow(icon: "icon.income", label: "Income ×\(String(format: "%.1f", 1 + 0.1 * Double(store.level(.income) - 1)))", text: "+\(s.incomeBonus.formatted())")
-                    Hairline()
-                    ResultRow(icon: "icon.flake", label: "Golden flakes \(s.flakes)/\(c.flakeTotal)") { Image(s.flakes >= Level.flakesPerLevel ? "icon.star" : "icon.star.empty").resizable().frame(width: 22, height: 22) }
-                    Hairline()
-                    ResultRow(icon: s.hits == 0 ? "icon.check.mint" : "icon.cleanrun", label: s.hits == 0 ? "Clean run · no hits" : "Clean run · hit \(s.hits)") { Image(s.hits == 0 ? "icon.star" : "icon.star.empty").resizable().frame(width: 22, height: 22) }
-                    if s.flips > 0 {
-                        Hairline()
-                        ResultRow(icon: "icon.flip", label: "Flips landed", text: "\(s.flips)")
-                    }
-                    TotalBox(label: s.tripled ? "Total ×3" : "Total", value: s.tripled ? s.earned * 3 : s.earned).padding(.top, 8)
-                }.padding(14)
-            }
+                TotalBox(label: s.tripled ? "Total ×3" : "Total", value: s.tripled ? s.earned * 3 : s.earned).padding(.top, 8)
+            }.padding(14)
         }
     }
 }
