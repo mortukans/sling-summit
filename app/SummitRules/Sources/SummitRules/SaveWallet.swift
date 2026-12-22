@@ -6,7 +6,8 @@
 import Foundation
 
 /// Counters that only grow, one pair per item and owner. The balance is everything added minus everything used.
-/// SaveData books every change of `gems` and `boosters` here by itself; nobody else writes it, except `SaveData.credit`.
+/// SaveData books every change of `gems` and `boosters` here by itself; nobody else writes it, except
+/// `SaveData.credit` and `SaveData.endRide` (the number of paid rides per device, RunningRide.swift).
 struct Wallet: Codable, Equatable {
     struct Count: Codable, Equatable {
         var added = 0, used = 0
