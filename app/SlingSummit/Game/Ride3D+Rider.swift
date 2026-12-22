@@ -16,8 +16,8 @@ extension Ride3DRenderer {
         p.scale = SIMD3(repeating: Self.pipScale)
         pipRig.addChild(p)
         skinned = Self.findSkinned(p)
-        let key = controller?.sledKey ?? "classic"
-        if let s = a.instance("pip", "sled_\(key)") ?? a.instance("pip", "sled_classic") {
+        let map = controller?.mapID ?? "summit"
+        if let s = a.sled(worn: controller?.sledKey ?? Art3D.noWardrobeSled, map: map, level: controller?.store.gear(.sled, on: map) ?? 1) {
             sled = s
             p.addChild(s)   // authored in Pip's space; follows the `sled` joint as a delta from the riding pose
         }
@@ -56,6 +56,14 @@ extension Ride3DRenderer {
             if let j = names.firstIndex(of: prefix) { mat = mat * ts[j].matrix }
         }
         return mat
+    }
+
+    /// Where a sled (authored in the rider's space) sits when it follows the rider's `sled` joint.
+    /// restInv: inverse of the joint's matrix in the riding pose.
+    static func sledTransform(_ m: ModelEntity, in rider: Entity, restInv: float4x4) -> Transform? {
+        guard let cur = jointMatrix(m, "sled") else { return nil }
+        let toRoot = m.transformMatrix(relativeTo: rider)
+        return Transform(matrix: toRoot * (cur * restInv) * toRoot.inverse)
     }
 
     func updateClip(_ c: RideController, st: RideState) {
@@ -125,7 +133,7 @@ extension Ride3DRenderer {
         let pitch: Double
         if inAir {
             pitch = atan2(st.vy, max(0.1, st.vd)) * 0.6
-        } else if st.onPlatform, let p = v2.platformAt(pipD, st.x) {
+        } else if st.onPlatform, let p = v2.platformAt(pipD, st.x, moved: moved) {
             pitch = atan((p.p.y1 - p.p.y0) / (p.p.d1 - p.p.d0))
         } else {
             pitch = atan((v2.baseY(pipD + 1) - v2.baseY(pipD - 1)) / 2)
@@ -162,15 +170,16 @@ extension Ride3DRenderer {
             let p = Float(sin(min(1, pop) * .pi) * 0.05)
             pipRig.scale = [1 + q * 0.14 + p, 1 - q * 0.24 + p, 1 + q * 0.14 + p]
         }
-        if let m = skinned, let s = sled, let p = pip, let cur = Self.jointMatrix(m, "sled") {
-            if !sledRestCaptured {
-                if currentClip == "ride_center" && time - clipStarted > 0.15 { sledRestInv = cur.inverse; sledRestCaptured = true }
-                s.transform = .identity
+        if let m = skinned, let s = sled, let p = pip {
+            if sledRestCaptured {
+                if let t = Self.sledTransform(m, in: p, restInv: sledRestInv) { s.transform = t }
             } else {
-                let toRoot = m.transformMatrix(relativeTo: p)
-                s.transform = Transform(matrix: toRoot * (cur * sledRestInv) * toRoot.inverse)
+                if currentClip == "ride_center" && time - clipStarted > 0.15, let cur = Self.jointMatrix(m, "sled") { sledRestInv = cur.inverse; sledRestCaptured = true }
+                s.transform = .identity
             }
         }
+        let moving = c.phase == .riding && st.v > 0.5
+        GearMotion.update(sled, dt: dt, ridden: st.d, riding: moving, boost: moving && (c.rocketActive || time < boostUntil), still: reduceMotion)
         updateGround(c, v2, st: st, pipD: pipD, pipY: pipY)
     }
 }

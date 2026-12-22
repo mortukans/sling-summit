@@ -1,4 +1,5 @@
-// GearLooks.swift - which sling and sled model to show, and how their parts move (gear/parts.json). NOT compiled.
+// GearLooks.swift - which sling and sled model to show, and how their parts move (gear/parts.json).
+// Owner: agent 5 (docs/OWNERS.md). In the app: Art3D.gear, GearMotion.
 import Foundation
 
 enum GearLook {
@@ -43,4 +44,58 @@ struct PartMotion: Codable {
         }
     }
 }
-// When a hop or swing stops, let it finish its cycle first. Reduce Motion: keep all parts at rest.
+
+/// parts.json as it is in the file.
+typealias GearParts = [String: [String: PartMotion]]
+
+extension PartMotion {
+    /// Does this part's clock run now? pulled: the sling is stretched. riding: Pip moves.
+    func active(pulled: Bool, riding: Bool) -> Bool {
+        switch when { case .always: true; case .pull: pulled; case .ride: riding }
+    }
+    /// Hops and swings are back in their rest pose every so many cycles. Other kinds may stop anywhere.
+    var restEvery: Double? { switch type { case .hop: 1; case .swing: 0.5; default: nil } }
+}
+
+/// The running clock of one part. A hop or swing always starts from the rest pose (`phase` only delays its start, so the
+/// second lid doesn't hang in the air while it waits) and finishes its move before it stops.
+struct PartClock {
+    let motion: PartMotion
+    private(set) var cycles = 0.0
+    /// How many hops have started (a puff of steam comes out under the lid each time).
+    private(set) var hops = 0
+    private var wait = 0.0, resting = true
+    private var phase: Double { motion.phase ?? 0 }
+
+    init(_ motion: PartMotion) { self.motion = motion; settle() }
+
+    private mutating func settle() {
+        guard motion.restEvery != nil else { return }
+        cycles = -phase; wait = phase; resting = true
+    }
+
+    mutating func step(dt: Double, pulled: Bool, riding: Bool) {
+        let active = motion.active(pulled: pulled, riding: riding)
+        guard let every = motion.restEvery else {
+            cycles += motion.advance(dt: dt, active: active, slingPulled: pulled)
+            return
+        }
+        if resting && !active { wait = phase; return }
+        var go = motion.advance(dt: dt, active: true, slingPulled: pulled)
+        if resting { let w = min(wait, go); wait -= w; go -= w }
+        guard go > 0 else { return }
+        let before = cycles + phase, after = before + go
+        if !active && (after / every).rounded(.down) > (before / every).rounded(.down) { settle(); return }
+        if motion.type == .hop, resting || (after / every).rounded(.down) > (before / every).rounded(.down) { hops += 1 }
+        resting = false
+        cycles += go
+    }
+
+    /// metres: pull length (when = pull) or distance ridden (when = ride).
+    func pose(metres: Double) -> (angle: Double, shift: SIMD3<Double>) { motion.pose(cycles: cycles, metres: metres) }
+}
+
+/// The orange light on Storm Ridge's sled 3: it swells and fades once a second, dark for the second half.
+enum WarningLight {
+    static func brightness(at time: Double) -> Double { max(0, sin(time * 2 * .pi)) }
+}

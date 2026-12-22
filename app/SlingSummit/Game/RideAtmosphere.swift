@@ -49,7 +49,8 @@ final class RideAtmosphere {
     private var envPending = false
     private static var environments: [String: Task<EnvironmentResource?, Never>] = [:]
     private var fogColor: SIMD3<Float>?
-    private let sortGroup = ModelSortGroup(depthPass: nil)
+    private var fogOpacity: [Float] = []
+    private let sortGroup = RideWeather.sortGroup      // one group with the weather: rainbow and volcano draw after the fog
 
     /// Distance fog: transparent shells around the camera, each covering only what lies beyond its radius.
     private static let shellRadii: [Float] = [290, 260, 230, 200, 170, 140, 110, 80]
@@ -65,7 +66,7 @@ final class RideAtmosphere {
             for (i, r) in Self.shellRadii.enumerated() {
                 guard let mesh = Self.shellMesh(radius: r) else { continue }
                 var m = UnlitMaterial(applyPostProcessToneMap: false)
-                m.color = .init(tint: .white, texture: .init(grad))
+                m.color = .init(tint: .white, texture: VeilTexture.clamped(grad))
                 m.blending = .transparent(opacity: .init(scale: Self.shellOpacity[i]))
                 m.faceCulling = .none
                 let e = ModelEntity(mesh: mesh, materials: [m])
@@ -82,7 +83,8 @@ final class RideAtmosphere {
             root.addChild(l)
             lamps.append(l)
         }
-        pipLight.light.color = UIColor(red: 0.75, green: 0.9, blue: 1, alpha: 1)
+        // cold blue; the Lava Tube is lit warm (#FFD2A0)
+        pipLight.light.color = look.dir == "boiling" ? UIColor(red: 1, green: 0.82, blue: 0.63, alpha: 1) : UIColor(red: 0.75, green: 0.9, blue: 1, alpha: 1)
         pipLight.light.attenuationRadius = 9
         root.addChild(pipLight)
         update(d: 0, heading: 0, pip: .zero, camera: .zero, yaw: 0, time: 0)
@@ -120,19 +122,24 @@ final class RideAtmosphere {
             }
         }
         view.environment.lighting.intensityExponent = RideLook.ambientExponent + log2(ambPeak)
-        updateFog(s.fog)
+        updateFog(s.fog, opacity: s.shellOpacity(Self.shellRadii) ?? Self.shellOpacity)
         updateDomes(s, camera: camera)
         updateAurora(camera: camera, yaw: yaw, time: time)
         updateLamps(s, d: d, pip: pip, heading: hs)
     }
 
-    private func updateFog(_ fog: SIMD3<Float>) {
-        guard fogColor.map({ simd_reduce_max(simd_abs($0 - fog)) > 0.002 }) ?? true else { return }
+    private func updateFog(_ fog: SIMD3<Float>, opacity: [Float]) {
+        let recolour = fogColor.map({ simd_reduce_max(simd_abs($0 - fog)) > 0.002 }) ?? true
+        let refade = fogOpacity.count != opacity.count || zip(fogOpacity, opacity).contains { abs($0 - $1) > 0.004 }
+        guard recolour || refade else { return }
         fogColor = fog
+        fogOpacity = opacity
         let c = RideLook.color(fog)
         view.environment.background = .color(c)
         for i in shells.indices {
             shells[i].m.color = .init(tint: c, texture: shells[i].m.color.texture)
+            shells[i].m.blending = .transparent(opacity: .init(scale: opacity[i]))
+            shells[i].e.isEnabled = opacity[i] > 0.004
             shells[i].e.model?.materials = [shells[i].m]
         }
     }
@@ -223,7 +230,7 @@ final class RideAtmosphere {
         guard let mesh, let t = Bundle.main.url(forResource: "backdrop_\(name)", withExtension: "jpg", subdirectory: dir)
             .flatMap({ try? TextureResource.load(contentsOf: $0, withName: nil, options: .init(semantic: .color, mipmapsMode: .none)) }) else { return nil }
         var m = UnlitMaterial(applyPostProcessToneMap: false)
-        m.color = .init(tint: .white, texture: .init(t))
+        m.color = .init(tint: .white, texture: VeilTexture.clamped(t, aroundU: true))
         m.faceCulling = .none
         let e = ModelEntity(mesh: mesh, materials: [m])
         RideModels.noShadow(e)
@@ -233,7 +240,7 @@ final class RideAtmosphere {
     /// Starts building the light maps of every map's opening look (Art3D does this at launch), so a ride
     /// starts in its own light instead of RealityKit's default.
     static func prewarm() {
-        for dir in ["summit", "harbor", "timber", "aurora", "express"] {
+        for dir in CourseV2.maps.map(\.dir) {
             let tint = RideLook(dir: dir, still: true).at(0).ambientTint
             Task { _ = await environment(tint) }
         }
@@ -261,15 +268,14 @@ final class RideAtmosphere {
         return try? await EnvironmentResource(equirectangular: img)
     }
 
-    /// White, opaque below the horizon, fading out by 14° above it (image top = v 1).
+    /// The part of the fog texture the shells use. Its first and last rows are never touched.
+    private static let fogV: (clear: Float, full: Float) = (0.04, 0.96)
+
+    /// White everywhere, opaque below the horizon, fading out by 14° above it.
+    /// Build 14's grey wall came from here: at v = 1 the repeating sampler mixed the opaque edge with the invisible
+    /// one, whose colour was black, so everything lower than 2° under the horizon turned darker by a straight line.
     private static func fogGradient() -> TextureResource? {
-        let r = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 64))
-        let img = r.image { ctx in
-            let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                               colors: [UIColor.white.cgColor, UIColor(white: 1, alpha: 0).cgColor] as CFArray, locations: [0, 1])!
-            ctx.cgContext.drawLinearGradient(g, start: .zero, end: CGPoint(x: 0, y: 64), options: [])
-        }
-        return img.cgImage.flatMap { try? TextureResource.generate(from: $0, options: .init(semantic: .color)) }
+        VeilTexture.make(width: 4, height: 128) { _, v in (v - fogV.clear) / (fogV.full - fogV.clear) }
     }
 
     /// A band of a sphere from straight down to 14° above the horizon; v carries the fog strength.
@@ -283,7 +289,7 @@ final class RideAtmosphere {
             for j in 0...segs {
                 let b = Float(j) / Float(segs) * 2 * .pi
                 pos.append([radius * cos(a) * sin(b), radius * sin(a), radius * cos(a) * cos(b)])
-                uv.append([Float(j) / Float(segs), k * k * (3 - 2 * k)])
+                uv.append([0.5, fogV.clear + (fogV.full - fogV.clear) * k * k * (3 - 2 * k)])
             }
         }
         let row = UInt32(segs + 1)

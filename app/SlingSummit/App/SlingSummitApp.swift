@@ -94,18 +94,15 @@ struct RootView: View {
             }
         }
         .onAppear {
-            Haptic.enabled = store.save.settings.haptics
-            Sound.shared.enabled = store.save.settings.sound
-            Sound.shared.start()
-            PurchaseService.shared.start()
             AppParts.start(store: store)
+            PurchaseService.shared.start()          // after AppParts: purchases go into its store
+            // a tap on the free box message; a paused ride is paid by RideView when it closes
+            FreeBoxNotifications.onOpen = { if router.route != .splash { router.go(.home) } }
             store.startSession()
             ScreenJump.apply(store: store, router: router)
         }
         .task { if store.save.tutorialDone { await AdService.shared.prepare() } }
         .onChange(of: store.save.tutorialDone) { _, done in if done { Task { await AdService.shared.prepare() } } }
-        .onChange(of: store.save.settings.haptics) { _, v in Haptic.enabled = v }
-        .onChange(of: store.save.settings.sound) { _, v in Sound.shared.enabled = v }
     }
 
     @ViewBuilder private var content: some View {
@@ -176,6 +173,7 @@ enum ScreenJump {
         case "25": router.route = .settings
         case "27": router.route = .loading(.level(lvl))
         case "28": router.overlay = .offline("Shop")
+        case "90", "91": router.route = .settings; GearTestScene.open(code)
         case "29": router.overlay = .error(ErrorInfo(title: "Video not ready", message: "We couldn't load a bonus video. Your coins are safe.", retryTitle: "Retry", actionTitle: "Collect"))
         default: break
         }

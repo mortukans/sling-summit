@@ -30,18 +30,37 @@ final class Art3D {
     }
 
     func instance(_ dir: String, _ name: String) -> Entity? {
-        let key = dir + "/" + name
+        model(dir + "/" + name) { url(dir, name, "usdz") }
+    }
+
+    private func model(_ key: String, at url: () -> URL?) -> Entity? {
         if let p = protos[key] { return p.clone(recursive: true) }
-        guard !missing.contains(key), let u = url(dir, name, "usdz"), let e = try? Entity.load(contentsOf: u) else {
+        guard !missing.contains(key), let u = url(), let e = try? Entity.load(contentsOf: u) else {
             missing.insert(key); return nil
         }
-        if Self.gold.contains(name) { RideModels.matteMetal(e) }
+        if let name = key.split(separator: "/").last, Self.gold.contains(String(name)) { RideModels.matteMetal(e) }
+        shareObjectTextures(e, key: key)
         protos[key] = e
         return e.clone(recursive: true)
     }
 
+    /// Levels 6–8: every file in `<map>/objects` brings its own copy of the map's pictures (17 files on Storm Ridge).
+    /// They share one copy instead, and only the objects of the map ridden last stay in memory.
+    private func shareObjectTextures(_ e: Entity, key: String) {
+        let parts = key.split(separator: "/").map(String.init)
+        guard parts.count == 3, parts[1] == "objects", ["clockwork", "boiling", "stormridge"].contains(parts[0]) else { return }
+        if objectMap != parts[0] {
+            if let old = objectMap { for k in protos.keys.filter({ $0.hasPrefix(old + "/objects/") }) { protos[k] = nil } }
+            objectMap = parts[0]
+            objectTextures = SharedTextures()
+        }
+        objectTextures.share(e, dir: parts[0])
+    }
+    private var objectMap: String?
+    private var objectTextures = SharedTextures()
+
     /// Gold models that read brown as metal with nothing to reflect (fix 6).
-    private static let gold: Set<String> = ["obj_sling_t5", "sled_golden", "obj_coin_small"]
+    private static let gold: Set<String> = ["sled_golden", "obj_coin_small"]
 
     /// The rider model: Pip (nil) or one of the Wardrobe riders, all on Pip's skeleton so every clip plays on them.
     func rider(_ key: String?) -> Entity? {
@@ -49,10 +68,46 @@ final class Art3D {
         return instance("pip", "pip")
     }
 
-    /// Sling art tier for an upgrade level: t1 1–7, t2 8–15, t3 16–23, t4 24–31, t5 32+.
-    static func slingTier(_ level: Int) -> Int {
-        switch level { case ..<8: 1; case ..<16: 2; case ..<24: 3; case ..<32: 4; default: 5 }
+    // MARK: slings and sleds (Resources/gear: a set for every map, three looks each)
+
+    /// The map's own sling or sled at an upgrade level (1–10), with its moving parts ready for GearMotion.update.
+    /// Only the last sling and the last sled stay in the cache, so never more than the current map's models.
+    func gear(_ kind: Gear, map: String, level: Int) -> Entity? {
+        guard kind != .income else { return nil }
+        let dir = kind.rawValue
+        let own = GearLook.file(dir, map: map, level: level), frostfield = GearLook.file(dir, map: "summit", level: level)
+        for file in own == frostfield ? [own] : [own, frostfield] {
+            let key = "gear/\(dir)/\(file)"
+            for old in protos.keys.filter({ $0.hasPrefix("gear/\(dir)/") && $0 != key }) { protos[old] = nil }
+            if let e = model(key, at: { Bundle.main.url(forResource: file, withExtension: "usdz", subdirectory: "gear/\(dir)") }) {
+                GearMotion.attach(to: e, parts: gearParts[file] ?? [:])
+                GearEffects.attach(to: e, file: file)
+                return e
+            }
+            NSLog("%@ is missing", key)
+        }
+        return nil
     }
+
+    /// The key of the Wardrobe's Classic Tube, which everyone wears from the start: no sled of its own, so the map's sled shows.
+    static let noWardrobeSled = "classic"
+    /// The sled to show: the one worn from the Wardrobe wins over the map's own.
+    func sled(worn key: String, map: String, level: Int) -> Entity? {
+        if key != Self.noWardrobeSled, let s = instance("pip", "sled_\(key)") { return s }
+        return gear(.sled, map: map, level: level) ?? instance("pip", "sled_classic")
+    }
+
+    /// gear/parts.json: the moving parts of every look 3.
+    private(set) lazy var gearParts: GearParts = {
+        guard let u = Bundle.main.url(forResource: "parts", withExtension: "json", subdirectory: "gear"),
+              let d = try? Data(contentsOf: u), let p = try? JSONDecoder().decode(GearParts.self, from: d) else {
+            NSLog("gear/parts.json is missing or broken"); return [:]
+        }
+        return p
+    }()
+
+    /// The slings and sleds in memory right now (tests).
+    var gearInMemory: [String] { protos.keys.filter { $0.hasPrefix("gear/") } }
 
     func texture(_ dir: String, _ name: String) -> TextureResource? {
         let key = dir + "/" + name
