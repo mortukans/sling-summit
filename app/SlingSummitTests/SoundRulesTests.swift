@@ -307,6 +307,16 @@ import XCTest
         XCTAssertEqual(b.log.trackNow, "home")
     }
 
+    func testVideoPair() throws {
+        let b = try Bench()
+        b.director.handle(.screen("home"))
+        b.director.handle(.videoStarted)
+        XCTAssertEqual(b.log.holds, [.video])
+        b.director.handle(.videoEnded)
+        XCTAssertTrue(b.log.holds.isEmpty)
+        XCTAssertEqual(b.log.trackNow, "home")
+    }
+
     func testLightning() throws {
         let b = try Bench()
         for i in 0..<6 {

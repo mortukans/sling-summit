@@ -187,7 +187,7 @@ final class LoopReader: @unchecked Sendable {
     private var graph: AudioGraph
     private var buffers: [String: SoundBuffer] = [:], loading = Set<String>(), wanted = Set<String>()
     private var waiting: [String: (gain: Float, pan: Float, time: Double)] = [:]
-    private var holds = Set<SoundHold>(), sessionReady = false, sessionTask = 0, nextTry = 0.0
+    private var holds = Set<SoundHold>(), sessionReady = false, sessionTask = 0, nextTry = 0.0, failed = false
     private var master: Float = 1, base: Float = 1, lift: Float = 0
     private var link: CADisplayLink?, lastTick = 0.0, offlineTime = 0.0
     private var watching = Set<AnyCancellable>()
@@ -244,12 +244,21 @@ final class LoopReader: @unchecked Sendable {
         nextTry = now + 1                                        // if it fails, once a second
         graph.connectOutput()
         graph.engine.prepare()
-        do { try graph.engine.start() } catch { NSLog("Sound: engine, %@", error.localizedDescription); return }
+        do { try graph.engine.start() } catch {
+            if !failed { NSLog("Sound: engine, %@", error.localizedDescription) }
+            failed = true
+            return
+        }
         guard running else { return }
+        failed = false
         // Players forget everything when the engine stops: start all of them again, music where it was.
         for v in graph.voices { v.player.stop(); v.endsAt = 0; v.player.play() }
         for l in graph.loops where !l.name.isEmpty { startLoop(l) }
         for s in graph.streams where !s.name.isEmpty { open(s, at: s.position) }
+        for (id, w) in waiting where buffers[id] != nil {
+            waiting[id] = nil
+            if now - w.time < 1 { _ = start(id, gain: w.gain, pan: w.pan) }
+        }
     }
 
     func hold(_ reason: SoundHold, _ on: Bool) {
@@ -345,7 +354,13 @@ final class LoopReader: @unchecked Sendable {
             fetch([id])
             return 0
         }
-        guard running, holds.isEmpty, let v = graph.voices.min(by: { $0.endsAt < $1.endsAt }) else { return 0 }
+        guard holds.isEmpty else { return 0 }
+        guard running else {
+            // the engine is just coming back, for example the reward sound right after a video: play it then
+            waiting[id] = (gain: gain, pan: pan, time: now)
+            return b.seconds
+        }
+        guard let v = graph.voices.min(by: { $0.endsAt < $1.endsAt }) else { return 0 }
         v.endsAt = now + b.seconds + 0.05                        // the voice that is free, or the first that will be
         v.player.volume = decibels(gain)
         v.player.pan = pan

@@ -99,4 +99,24 @@ import XCTest
         let again = try await engine.render(2)
         XCTAssertGreaterThan(again.last ?? 0, 0.001)
     }
+
+    /// The reward sound comes right after `videoEnded`, before the engine runs again: it is played, not lost.
+    /// A video that fails at once (started and ended in the same moment) leaves everything playing.
+    func testRewardSoundAfterVideo() async throws {
+        let (engine, _, _) = try make()
+        engine.load(["double"])
+        _ = try await engine.render(1.5)
+        engine.hold(.video, true)
+        let quiet = try await engine.render(1)
+        XCTAssertEqual(quiet.last ?? 1, 0)
+        engine.hold(.video, false)
+        XCTAssertGreaterThan(engine.start("double", gain: 0, pan: 0), 0)
+        let reward = try await engine.render(1)
+        XCTAssertGreaterThan(reward.max() ?? 0, 0.01)
+        engine.hold(.video, true)
+        engine.hold(.video, false)
+        engine.ambience("amb_storm", fadeOut: 0.1, fadeIn: 0.1)
+        let after = try await engine.render(1)
+        XCTAssertGreaterThan(after.last ?? 0, 0.001)
+    }
 }
