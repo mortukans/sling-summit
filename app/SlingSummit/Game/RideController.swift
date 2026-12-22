@@ -136,7 +136,6 @@ final class RideController: ObservableObject {
     /// Equipped sled for the 3D ride (`sled_<key>.usdz`).
     var sledKey: String { store.save.equippedSled().sledKey ?? "classic" }
     var riderKey: String? { store.save.riderKey }
-    var slingLevel: Int { store.gear(.sling, on: mapID) }
     var club: Bool { store.save.clubActive || PurchaseService.shared.clubActive }
 
     // MARK: - Launch input (design § 4.1)
@@ -178,7 +177,7 @@ final class RideController: ObservableObject {
         sim = Self.makeSim(course: course, v2: courseV2, sling: store.gear(.sling, on: mapID), sled: store.gear(.sled, on: mapID),
                            income: store.gear(.income, on: mapID), power: p)
         sim.steerAssist = s.settings.steerAssist
-        sim.quickStop = true
+        sim.quickStop = false        // tick() switches it on once Pip has been fast: a weak launch must not die at the sling
         // only a player's ride runs on the glide meter: the bot has to reach every place with any gear
         if bot == nil { simV2?.glide = GlideMeter(save: map, eco: store.economy(mapID)) }
         if s.armedMagnet, (s.boosters["magnet"] ?? 0) > 0 {
@@ -284,6 +283,7 @@ final class RideController: ObservableObject {
             let events = sim.step()
             for e in events { handle(e) }
             report(events)
+            if bot == nil, !sim.quickStop, sim.state.v > 10 { sim.quickStop = true }
             if let f = freezeAt, sim.state.d >= f { break }
             if sim.state.ended { break }
         }
@@ -490,10 +490,9 @@ final class RideController: ObservableObject {
         if rocketActive { rocketActive = false; post(.rocket(on: false)) }
         if magnetThisRun { magnetThisRun = false; post(.magnet(on: false)) }
         // Exactly once per ride, after the save: forced ads and tracking count on it.
-        // minutesOnMap is 0: MapSave has no minutes, Tracking counts them itself
         post(.rideEnded(RideResult(map: mapID, reward: reward, coins: coinPoints, progress: sim.progress, distance: sim.distance, time: s.t,
                                    finished: s.finished, firstFinish: firstFinish, newBest: sum.newBest, stars: sum.starsAfter, flakes: flakes,
-                                   fellAt: s.crashed ? sim.progress : nil, minutesOnMap: 0, rideNumberOnMap: rideNumber)))
+                                   fellAt: s.crashed ? sim.progress : nil, minutesOnMap: store.map(mapID).minutes, rideNumberOnMap: rideNumber)))
         if showCard { phase = s.finished ? .levelComplete : .results }
     }
 
