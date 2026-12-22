@@ -54,7 +54,7 @@ struct ShopView: View {
                         SectionLabel(text: "Boosters")
                         boosterCard("icon.rocket", "Rocket", "+6 m/s once per run", key: "rocket", price: GemPrices.rocket)
                         boosterCard("icon.magnet", "Magnet", "Pulls coins in for one run", key: "magnet", price: GemPrices.magnet)
-                        if store.coinMap != nil { coinBundle }      // every open map fully upgraded: nothing to spend coins on
+                        if let map = store.coinMap { coinBundle(map) }      // every open map fully upgraded: nothing to spend coins on
                         if !store.save.purchasedNoAds {
                             productCard(icon: "icon.ad", title: "No Ads", text: "Removes ads between runs. Bonus videos stay optional.", id: Products.noAds, tag: nil)
                         }
@@ -159,9 +159,9 @@ struct ShopView: View {
         }
     }
 
-    /// Coins for the map the player is on, counted in its own rides.
-    private var coinBundle: some View {
-        let coins = store.gemBundleCoins
+    /// Coins for the map the player is on (a fully upgraded one passes them on, like the free box), counted in its own rides.
+    private func coinBundle(_ map: String) -> some View {
+        let coins = store.coins(forRides: Products.coinBundleRides, on: map)
         return GlassPanel(radius: 18) {
             HStack(spacing: 12) {
                 Image("icon.coin").resizable().frame(width: 40, height: 40)
@@ -173,7 +173,7 @@ struct ShopView: View {
                 Spacer(minLength: 0)
                 Button {
                     MenuPost.button()
-                    if store.buyGemBundle() { GameEvents.shared.post(.purchase) }
+                    if store.spendGems(GemPrices.coinBundle) { store.change(map) { $0.coins += coins }; GameEvents.shared.post(.purchase) }
                     else { router.show(.error(ErrorInfo(title: "Not enough gems", message: "You need \(GemPrices.coinBundle) gems.", retryTitle: "Close", actionTitle: "OK"))) }
                 } label: { GemAmount(value: GemPrices.coinBundle, size: 16) }
                     .buttonStyle(GemButtonStyle(style: .violet, size: .small))

@@ -14,6 +14,8 @@ enum Products {
     static let clubMonthly = "lv.slingsummit.club.monthly"    // €3.99 / month, no trial
     static let clubYearly = "lv.slingsummit.club.yearly"      // €24.99 / year, 3-day free trial
     static let gemPacks: [(id: String, gems: Int, tag: String?)] = [(gemsS, 70, nil), (gemsM, 450, "POPULAR"), (gemsL, 1200, nil), (gemsXL, 2900, "BEST VALUE")]
+    /// The coin bundle for `GemPrices.coinBundle` gems, in rides on the player's map. At 300 coins a ride: 1,200, as before.
+    static let coinBundleRides = 4.0
     static let club: Set<String> = [clubMonthly, clubYearly]
     static let all = [noAds, starterPack, gemsS, gemsM, gemsL, gemsXL, clubMonthly, clubYearly]
 }
