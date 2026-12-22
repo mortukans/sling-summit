@@ -225,4 +225,90 @@ final class GlideRideTests: XCTestCase {
         XCTAssertEqual(r.flakes, 0b1111)
         XCTAssertEqual(r.stars, 3)
     }
+
+    // MARK: a hop before a kicker
+
+    /// A hop right before a kicker isn't reported until it is clear that he misses the kicker: never a lone `landed`.
+    func testHopBeforeAMissedKicker() throws {
+        let log = EventLog.shared
+        let store = GameStore(inMemory: true)
+        let level = try XCTUnwrap(store.catalog.level("1-11"))
+        let c = RideController(mode: .level(level), store: store)
+        c.launch(power: 1)
+        let sim = try XCTUnwrap(c.simV2)
+        let kicker = try XCTUnwrap(sim.c.objects.first { $0.type == "kicker" })
+        sim.s.d = kicker.d - 0.5
+        sim.s.x = (try XCTUnwrap(kicker.x0) + XCTUnwrap(kicker.x1)) / 2
+
+        log.clear()
+        c.report([.jump(airTime: 0.6)])
+        XCTAssertEqual(log.names, [], "the kicker may still take over")
+        c.report([.landed(.clean, airTime: 0.6)])
+        XCTAssertEqual(log.names, ["takeoff", "landed"], "missed: both, in order")
+
+        log.clear()
+        c.report([.jump(airTime: 0.1)])
+        c.report([.landed(.clean, airTime: 0.1)])
+        XCTAssertEqual(log.names, [], "too small to report")
+
+        c.report([.jump(airTime: 0.1)])
+        c.report([.kicker])
+        c.report([.landed(.clean, airTime: 1.2)])
+        XCTAssertEqual(log.names, ["takeoff", "landed"], "caught: one jump")
+
+        log.clear()
+        sim.s.d = kicker.d + 20
+        c.report([.jump(airTime: 0.1)])
+        c.report([.landed(.clean, airTime: 0.1)])
+        XCTAssertEqual(log.names, ["takeoff", "landed"], "no kicker ahead: nothing held back")
+    }
+
+    // MARK: the app is killed
+
+    func testKilledRideIsPaidOnceAtTheNextStart() throws {
+        let file = RunningRideFile(url: FileManager.default.temporaryDirectory.appendingPathComponent("ride-test.json"))
+        file.delete()
+        RideController.recordFile = file
+        defer { RideController.recordFile = nil; file.delete() }
+        let log = EventLog.shared
+        let store = GameStore(inMemory: true)
+        let level = try XCTUnwrap(store.catalog.level("1-11"))
+        let c = RideController(mode: .level(level), store: store)
+        c.launch(power: 1)
+        XCTAssertNotNil(file.unpaid(in: store.save), "written at the launch")
+        c.simV2?.followLine = true
+        for _ in 0..<600 { c.tick(dt: Physics.fixedStep) }
+        let regular = try XCTUnwrap(file.unpaid(in: store.save))
+        XCTAssertGreaterThan(regular.time, 6, "and every few seconds")
+        c.appWentAway()
+        XCTAssertEqual(c.phase, .paused)
+        let ride = try XCTUnwrap(file.unpaid(in: store.save))
+        XCTAssertEqual(ride.reward, c.rewardSoFar)
+        XCTAssertEqual(ride.map, "summit")
+
+        RideController.payLeftover(into: store)
+        XCTAssertEqual(store.map("summit").coins, 0, "the ride is still there")
+
+        // killed: a new process with the same save
+        RideController.running = nil
+        let next = GameStore(inMemory: true, seed: store.save)
+        log.clear()
+        RideController.payLeftover(into: next)
+        XCTAssertEqual(log.names, ["paused", "rideEnded"])
+        XCTAssertEqual(next.map("summit").coins, ride.reward)
+        XCTAssertEqual(next.ridesEver, 1)
+        XCTAssertEqual(next.progress("1-11").bestDistance, ride.distance, accuracy: 1e-9)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.url.path))
+        file.write(ride)                        // killed after the payment, before the record was deleted
+        RideController.payLeftover(into: next)
+        XCTAssertEqual(next.map("summit").coins, ride.reward, "paid once")
+        XCTAssertEqual(next.ridesEver, 1)
+
+        // the normal end pays once and leaves no record
+        c.quitRide()
+        XCTAssertEqual(store.map("summit").coins, ride.reward)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.url.path))
+        c.appWentAway()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.url.path), "nothing is recorded after the payment")
+    }
 }
