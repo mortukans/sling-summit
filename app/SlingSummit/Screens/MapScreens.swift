@@ -178,7 +178,7 @@ struct LevelCardView: View {
                         HStack(spacing: 8) {
                             chip("icon.par", "Par \(l.parSeconds) s")
                             chip("icon.flag", String(format: "%.1f km", l.length / 1000))
-                            if !store.save.chestsOpened.contains(l.id) { chip("icon.chest", "First finish") }
+                            if !store.save.chestsOpened.contains(l.id) { chip("icon.chest", "Chest") }
                         }
                         Button { MenuPost.button(.play); router.play(.level(l)) } label: {
                             HStack(spacing: 10) { Image("icon.play").resizable().frame(width: 22, height: 22); Text("PLAY").font(SSFont.display(30)) }.frame(maxWidth: .infinity)
@@ -233,7 +233,7 @@ struct LevelCardView: View {
                 Image("icon.flag").resizable().scaledToFit().frame(width: 24, height: 24)
             }
             Hairline()
-            goal(done: p.starFlakes, title: "Collect all \(Level.flakesPerLevel) golden flakes", sub: found == 0 || p.starFlakes ? "In one finished run" : "In one finished run · best \(found) of \(flakes.count)") {
+            goal(done: p.starFlakes, title: "All \(Level.flakesPerLevel) golden flakes", sub: found == 0 || p.starFlakes ? "In one finished run" : "In one finished run · best \(found) of \(flakes.count)") {
                 HStack(spacing: 2) {
                     ForEach(flakes.indices, id: \.self) { i in
                         Image("icon.flake").resizable().frame(width: 20, height: 20)

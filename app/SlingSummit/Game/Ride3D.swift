@@ -54,6 +54,9 @@ final class Ride3DRenderer {
 
     // state
     var updateSub: Cancellable?
+    /// Called once, when the first frames of the scene are on the screen (RideView takes the mountain's picture away).
+    var onShown: (() -> Void)?
+    private var shownFrames = 0, shownTime = 0.0
     var time: Double = 0
     var camX: Double = 0
     var fov: Double = CameraRig.fovRest
@@ -148,6 +151,10 @@ final class Ride3DRenderer {
         guard let c = controller else { return }
         c.tick(dt: dt)
         render(dt: dt)
+        if onShown != nil {
+            shownFrames += 1; shownTime += dt
+            if shownFrames >= 8 && shownTime >= 0.4 { onShown?(); onShown = nil }
+        }
         // Pip's body centre (the flip pivot) on screen, for the landing ring in RideView
         c.pipScreen = view.project(pipRig.convert(position: [0, 0.62 * Self.pipScale, 0], to: nil))
     }

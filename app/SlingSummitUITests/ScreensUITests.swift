@@ -25,6 +25,12 @@ final class ScreensUITests: XCTestCase {
         app.launchArguments = ["-uitest", "-seed", seed, "-screen", code] + extra
         app.launch()
         Thread.sleep(forTimeInterval: wait)
+        // rides: the picture of the mountain goes when the 3D scene runs; the simulator then still loads textures
+        if ["02", "03", "08", "09", "10"].contains(String(code.prefix(2))) {
+            let cover = app.descendants(matching: .any)["ride.cover"]
+            for _ in 0..<40 where cover.exists { Thread.sleep(forTimeInterval: 0.5) }
+            Thread.sleep(forTimeInterval: 1.5)
+        }
         Shot.save(app, "\(code)_\(name)")
         return app
     }

@@ -19,10 +19,11 @@ struct SceneBackground: View {
     var name = "bg.home"
     var dim: Double = 0
     var blur: CGFloat = 0
+    var alignment: Alignment = .top         // the edge that stays when a short screen crops the picture
     var body: some View {
         GeometryReader { g in
             Image(name).resizable().scaledToFill()
-                .frame(width: g.size.width, height: g.size.height, alignment: .top)
+                .frame(width: g.size.width, height: g.size.height, alignment: alignment)
                 .clipped()
                 .blur(radius: blur)
                 .overlay(SSColor.ink.opacity(dim))

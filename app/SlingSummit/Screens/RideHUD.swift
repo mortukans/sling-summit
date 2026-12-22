@@ -90,7 +90,7 @@ struct RocketButton: View {
     var action: () -> Void
     var body: some View {
         Button(action: action) {
-            Image("icon.rocket").resizable().scaledToFit().frame(width: 34, height: 34)
+            Image("icon.rocket").resizable().scaledToFit().frame(width: 50, height: 50)      // the picture has a wide empty edge
                 .frame(width: HUDSize.rocket, height: HUDSize.rocket)
                 .background(RoundedRectangle(cornerRadius: 22).fill(active ? AnyShapeStyle(GemStyle.blue.gradient) : AnyShapeStyle(SSColor.ink.opacity(0.86)))
                     .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(.white.opacity(0.3), lineWidth: 1.5)))
