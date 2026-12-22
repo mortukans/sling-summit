@@ -8,43 +8,40 @@ const VERSION = '1.0.0';
 const SITE = 'https://mortukans.github.io/sling-summit';
 const LOCALE = 'en-GB';
 
-const SUBTITLE = 'Slingshot sled ride downhill';
-const PROMO = 'Pull back the giant slingshot, let go in the green, and ride the mountain. How far can Pip fly this week?';
-const KEYWORDS = 'sled,snow,slingshot,launch,ski,tube,downhill,polar bear,winter,upgrade,distance,mountain,toboggan';
-const DESCRIPTION = `Pull back. Let go. Ride the mountain.
+const SUBTITLE = 'Slingshot sled flips & jumps';
+const PROMO = 'Pull back the giant slingshot, fly down four big 3D mountains and land your flips. Don\'t wipe out!';
+const KEYWORDS = 'sled,snow,slingshot,flip,backflip,ski,tube,downhill,polar bear,winter,jump,mountain,toboggan,stunt';
+const DESCRIPTION = `Pull back. Let go. Flip down the mountain.
 
-Pip the polar bear cub sits in a snow tube at the top of a giant slingshot. Pull back, release in the green zone for a perfect launch, and steer with one thumb down a 3D mountain full of trees, rocks, ramps and gold coins.
+Pip the polar bear cub sits in a snow tube at the top of a giant slingshot. Pull back, let go in the green zone for a perfect launch, then ride a big 3D mountain full of jumps, halfpipes, banked turns and gold coins.
 
-ONE THUMB, BIG AIR
+FLIP IT, LAND IT
 • Slide your thumb to steer around trees, rocks and fences
-• Hit ramps for big air and trick landings that give you extra speed
-• Boost pads, golden flakes and coin trails on every slope
-• Fire a Rocket when you need one more push
+• On big jumps, drag up for a front flip or down for a backflip
+• Let go and Pip turns upright for the landing. Still spinning when you touch down? Wipeout!
+• Every flip you land pays coins and gives you extra speed
 
-30 HAND-MADE LEVELS IN 3 WORLDS
-Frostfield Hills, Pinewood Pass and Aurora Ridge, each with its own slopes, weather and sky. Collect three golden flakes in each level and reach the finish flag.
+FOUR HAND-MADE MOUNTAINS
+Frostfield Summit, Frozen Harbor, Timber Mill Run and Crystal Observatory, each with its own jumps, targets, weather and sky. Find the golden flakes, hit the landing targets and reach the finish flag to open the next mountain and a reward chest.
 
-UPGRADE AND FLY FURTHER
-Spend the coins from every run on a stronger sling, a faster tube and better grip. Every run goes a little further than the last.
+UPGRADE AND GO FURTHER
+Spend the coins from every run on a stronger sling, a faster sled and bigger coin income. Every run goes a little further than the last.
 
-FREE RIDE AND THE WEEKLY MOUNTAIN
-An endless ride for your longest distance. Each week everyone rides the same mountain in every world, with Game Center leaderboards to see who went furthest.
+RIDERS AND SLEDS
+Ride as Pip or one of his friends, from the husky to the mountain goat, on tubes, discs and toboggans up to the Golden Saucer.
 
-DRESS UP PIP
-Six sleds from the Classic to the Golden tube, plus hats and scarves from chests and daily rewards.
-
-Every level can be finished without paying. Optional purchases: gem packs, No Ads, a one-time Starter Pack, and the Summit Club subscription (no ads between runs, bonus rewards without videos, 2× Free Ride coins, 50 gems a week and a club sled each season). Summit Club renews automatically, yearly (with a 3-day free trial) or monthly, until you cancel in your Apple Account settings at least 24 hours before renewal.
+Every mountain can be finished without paying. The game is free with ads: a full-screen ad after every third run, and optional videos for bonus rewards. Optional purchases: gem packs, No Ads (removes the ads between runs), a one-time Starter Pack, and the Summit Club subscription (no ads between runs, bonus rewards without videos, 50 gems a week and a club sled each season). Summit Club renews automatically, yearly (with a 3-day free trial) or monthly, until you cancel in your Apple Account settings at least 24 hours before renewal.
 
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: ${SITE}/privacy.html`;
 
 const REVIEW_NOTES = `Sling Summit is a one-thumb slingshot sled game. No account or sign-in is needed.
 
-Main flow: first launch plays a short tutorial ride (pull back the sling, let go in the green zone, then slide a thumb left/right to steer). After that, Home → PLAY opens the world map → pick a level → pull and release the sling.
+Main flow: first launch plays a short tutorial ride (pull back the sling, let go in the green zone, then slide a thumb left/right to steer). On long jumps, drag up or down to flip; let go to land upright. After that, Home → PLAY opens the Levels screen → pick a level → pull and release the sling.
 
-Purchases: Home → Shop (gem packs, Starter Pack lv.slingsummit.starter, No Ads lv.slingsummit.noads). Summit Club subscription (lv.slingsummit.club.yearly with a 3-day free trial, lv.slingsummit.club.monthly): tap the crown on Home. Restore Purchases is in Settings and on the paywall.
+Ads: Google AdMob. A full-screen ad shows when leaving the results of every 3rd run, and optional rewarded videos give bonus rewards (Triple it, Second Push, free Rocket, daily ×2). In the EEA/UK/CH Google's consent form appears after the tutorial; Settings → Ad privacy choices changes it. The app does not use the advertising identifier and shows no tracking prompt.
 
-Game Center is optional; it is used only for the weekly Free Ride leaderboards (Home → Ranks).`;
+Purchases: Home → Shop (gem packs, Starter Pack lv.slingsummit.starter, No Ads lv.slingsummit.noads). Summit Club subscription (lv.slingsummit.club.yearly with a 3-day free trial, lv.slingsummit.club.monthly): tap the crown on Home. Restore Purchases is in Settings and on the paywall.`;
 
 const app = (await asc('GET', `/apps/${APP}`)).data;
 const siteUp = await fetch(`${SITE}/privacy.html`).then(r => r.ok).catch(() => false) && await fetch(`${SITE}/`).then(r => r.ok).catch(() => false);
@@ -75,17 +72,17 @@ await asc('PATCH', `/appInfos/${info.id}`, { data: { type: 'appInfos', id: info.
   primarySubcategoryTwo: { data: { type: 'appCategories', id: 'GAMES_FAMILY' } } } } });
 console.log('subtitle + categories set (Games › Casual, Family)');
 
-// Age rating: cartoon sled game, nothing objectionable → 4+. No ad network in this build (advertising = false).
+// Age rating: cartoon sled game, nothing objectionable → 4+. AdMob ads → advertising = true (Apple rejects a mismatch).
 {
   const decl = (await asc('GET', `/appInfos/${info.id}/ageRatingDeclaration`)).data;
   const skip = ['kidsAgeBand', 'ageRatingOverride', 'ageRatingOverrideV2', 'koreaAgeRatingOverride', 'developerAgeRatingInfoUrl', 'gracRatingClassificationNumber'];
-  const attrs = Object.fromEntries(Object.keys(decl.attributes).filter(k => !skip.includes(k)).map(k => [k, 'NONE']));
+  const attrs = Object.fromEntries(Object.keys(decl.attributes).filter(k => !skip.includes(k)).map(k => [k, typeof decl.attributes[k] === 'boolean' ? (k === 'advertising') : 'NONE']));
   for (let t = 0; t < 40; t++) {
-    try { await asc('PATCH', `/ageRatingDeclarations/${decl.id}`, { data: { type: 'ageRatingDeclarations', id: decl.id, attributes: attrs } }); console.log('age rating answered (4+)'); break; }
+    try { await asc('PATCH', `/ageRatingDeclarations/${decl.id}`, { data: { type: 'ageRatingDeclarations', id: decl.id, attributes: attrs } }); console.log('age rating answered (4+, advertising yes)'); break; }
     catch (e) {
       const bools = [...e.message.matchAll(/attribute '(\w+)'\. Expected a BOOLEAN/g)].map(m => m[1]);
       if (!bools.length) { console.log('age rating:', e.message.slice(0, 300)); break; }
-      for (const k of bools) attrs[k] = false;
+      for (const k of bools) attrs[k] = k === 'advertising';
     }
   }
 }
