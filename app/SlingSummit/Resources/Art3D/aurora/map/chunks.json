@@ -1,0 +1,94 @@
+{
+ "chunks": [
+  {
+   "file": "map/aurora_chunk_00.usdz",
+   "d0": 0.0,
+   "d1": 100.0,
+   "triangles": 20294
+  },
+  {
+   "file": "map/aurora_chunk_01.usdz",
+   "d0": 100.0,
+   "d1": 200.0,
+   "triangles": 27062
+  },
+  {
+   "file": "map/aurora_chunk_02.usdz",
+   "d0": 200.0,
+   "d1": 300.0,
+   "triangles": 25634
+  },
+  {
+   "file": "map/aurora_chunk_03.usdz",
+   "d0": 300.0,
+   "d1": 400.0,
+   "triangles": 24872
+  },
+  {
+   "file": "map/aurora_chunk_04.usdz",
+   "d0": 400.0,
+   "d1": 500.0,
+   "triangles": 26526
+  },
+  {
+   "file": "map/aurora_chunk_05.usdz",
+   "d0": 500.0,
+   "d1": 600.0,
+   "triangles": 19698
+  },
+  {
+   "file": "map/aurora_chunk_06.usdz",
+   "d0": 600.0,
+   "d1": 700.0,
+   "triangles": 19200
+  },
+  {
+   "file": "map/aurora_chunk_07.usdz",
+   "d0": 700.0,
+   "d1": 800.0,
+   "triangles": 24918
+  },
+  {
+   "file": "map/aurora_chunk_08.usdz",
+   "d0": 800.0,
+   "d1": 900.0,
+   "triangles": 22132
+  },
+  {
+   "file": "map/aurora_chunk_09.usdz",
+   "d0": 900.0,
+   "d1": 1000.0,
+   "triangles": 19200
+  },
+  {
+   "file": "map/aurora_chunk_10.usdz",
+   "d0": 1000.0,
+   "d1": 1100.0,
+   "triangles": 22328
+  },
+  {
+   "file": "map/aurora_chunk_11.usdz",
+   "d0": 1100.0,
+   "d1": 1200.0,
+   "triangles": 24572
+  },
+  {
+   "file": "map/aurora_chunk_12.usdz",
+   "d0": 1200.0,
+   "d1": 1300.0,
+   "triangles": 22512
+  },
+  {
+   "file": "map/aurora_chunk_13.usdz",
+   "d0": 1300.0,
+   "d1": 1400.0,
+   "triangles": 20480
+  },
+  {
+   "file": "map/aurora_chunk_14.usdz",
+   "d0": 1400.0,
+   "d1": 1461.0,
+   "triangles": 11712
+  }
+ ]
+}

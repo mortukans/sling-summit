@@ -1,0 +1,116 @@
+[
+ {
+  "file": "express_chunk_00.usdz",
+  "d0": 0,
+  "d1": 100.0,
+  "triangles": 47204
+ },
+ {
+  "file": "express_chunk_01.usdz",
+  "d0": 100,
+  "d1": 200.0,
+  "triangles": 38214
+ },
+ {
+  "file": "express_chunk_02.usdz",
+  "d0": 200,
+  "d1": 300.0,
+  "triangles": 26276
+ },
+ {
+  "file": "express_chunk_03.usdz",
+  "d0": 300,
+  "d1": 400.0,
+  "triangles": 28286
+ },
+ {
+  "file": "express_chunk_04.usdz",
+  "d0": 400,
+  "d1": 500.0,
+  "triangles": 23650
+ },
+ {
+  "file": "express_chunk_05.usdz",
+  "d0": 500,
+  "d1": 600.0,
+  "triangles": 29857
+ },
+ {
+  "file": "express_chunk_06.usdz",
+  "d0": 600,
+  "d1": 700.0,
+  "triangles": 25409
+ },
+ {
+  "file": "express_chunk_07.usdz",
+  "d0": 700,
+  "d1": 800.0,
+  "triangles": 19066
+ },
+ {
+  "file": "express_chunk_08.usdz",
+  "d0": 800,
+  "d1": 900.0,
+  "triangles": 21908
+ },
+ {
+  "file": "express_chunk_09.usdz",
+  "d0": 900,
+  "d1": 1000.0,
+  "triangles": 19006
+ },
+ {
+  "file": "express_chunk_10.usdz",
+  "d0": 1000,
+  "d1": 1100.0,
+  "triangles": 17574
+ },
+ {
+  "file": "express_chunk_11.usdz",
+  "d0": 1100,
+  "d1": 1200.0,
+  "triangles": 18777
+ },
+ {
+  "file": "express_chunk_12.usdz",
+  "d0": 1200,
+  "d1": 1300.0,
+  "triangles": 17869
+ },
+ {
+  "file": "express_chunk_13.usdz",
+  "d0": 1300,
+  "d1": 1400.0,
+  "triangles": 24377
+ },
+ {
+  "file": "express_chunk_14.usdz",
+  "d0": 1400,
+  "d1": 1500.0,
+  "triangles": 40920
+ },
+ {
+  "file": "express_chunk_15.usdz",
+  "d0": 1500,
+  "d1": 1600.0,
+  "triangles": 25770
+ },
+ {
+  "file": "express_chunk_16.usdz",
+  "d0": 1600,
+  "d1": 1700.0,
+  "triangles": 17613
+ },
+ {
+  "file": "express_chunk_17.usdz",
+  "d0": 1700,
+  "d1": 1800.0,
+  "triangles": 27706
+ },
+ {
+  "file": "express_chunk_18.usdz",
+  "d0": 1800,
+  "d1": 1828.25,
+  "triangles": 17436
+ }
+]

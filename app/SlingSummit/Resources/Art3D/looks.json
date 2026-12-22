@@ -1,0 +1,18 @@
+{"timber":[
+ {"d":0,"backdrops":["timber","aurora"],"mix":0.0,"sun":3.7,"sunColor":"#FFC08C","ambient":0.95,"ambientColor":"#D6C6F0","fog":"#E8B7A6","from":[-7,6,5]},
+ {"d":780,"backdrops":["timber","aurora"],"mix":0.0,"sun":3.7,"sunColor":"#FFB684","ambient":0.95,"ambientColor":"#D2C0EE","fog":"#E8B7A6","from":[-7,6,5]},
+ {"d":1000,"backdrops":["timber","aurora"],"mix":0.5,"sun":2.5,"sunColor":"#EFA6B8","ambient":0.9,"ambientColor":"#A79CE2","fog":"#866690","from":[-6,7,6]},
+ {"d":1160,"backdrops":["timber","aurora"],"mix":1.0,"sun":2.3,"sunColor":"#C6D4FF","ambient":0.9,"ambientColor":"#7F98EA","fog":"#24457F","from":[-5,8,6]},
+ {"d":1870,"backdrops":["timber","aurora"],"mix":1.0,"sun":2.3,"sunColor":"#C6D4FF","ambient":0.9,"ambientColor":"#7F98EA","fog":"#24457F","from":[-5,8,6]}],
+"express":[
+ {"d":0,"backdrops":["summit","timber"],"mix":0.0,"sun":3.2,"sunColor":"#FFF0DC","ambient":0.6,"ambientColor":"#BFD8FF","fog":"#CFE3F6","from":[-5,8,6]},
+ {"d":560,"backdrops":["summit","timber"],"mix":0.0,"sun":3.2,"sunColor":"#FFF0DC","ambient":0.6,"ambientColor":"#BFD8FF","fog":"#CFE3F6","from":[-5,8,6]},
+ {"d":780,"backdrops":["summit","timber"],"mix":0.6,"sun":3.4,"sunColor":"#FFD6A8","ambient":0.8,"ambientColor":"#D0CCF2","fog":"#DECAC8","from":[-6,7,6]},
+ {"d":912,"backdrops":["summit","timber"],"mix":1.0,"sun":3.7,"sunColor":"#FFC08C","ambient":0.95,"ambientColor":"#D6C6F0","fog":"#E8B7A6","from":[-7,6,5]},
+ {"d":1240,"backdrops":["timber","aurora"],"mix":0.0,"sun":3.7,"sunColor":"#FFC08C","ambient":0.95,"ambientColor":"#D6C6F0","fog":"#E8B7A6","from":[-7,6,5]},
+ {"d":1350,"backdrops":["timber","aurora"],"mix":0.55,"sun":2.5,"sunColor":"#EFA6B8","ambient":0.9,"ambientColor":"#A79CE2","fog":"#7C6290","from":[-6,7,6]},
+ {"d":1460,"backdrops":["timber","aurora"],"mix":1.0,"sun":2.3,"sunColor":"#C6D4FF","ambient":0.9,"ambientColor":"#7F98EA","fog":"#24457F","from":[-5,8,6]},
+ {"d":1830,"backdrops":["timber","aurora"],"mix":1.0,"sun":2.3,"sunColor":"#C6D4FF","ambient":0.9,"ambientColor":"#7F98EA","fog":"#24457F","from":[-5,8,6]}],
+"aurora":[
+ {"d":0,"backdrops":["aurora","aurora"],"mix":0.0,"sun":2.4,"sunColor":"#C6D4FF","ambient":0.95,"ambientColor":"#7F98EA","fog":"#24457F","from":[-5,8,6]},
+ {"d":1461,"backdrops":["aurora","aurora"],"mix":0.0,"sun":2.4,"sunColor":"#C6D4FF","ambient":0.95,"ambientColor":"#7F98EA","fog":"#24457F","from":[-5,8,6]}]}
