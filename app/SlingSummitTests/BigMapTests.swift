@@ -51,6 +51,18 @@ final class BigMapTests: XCTestCase {
         }
     }
 
+    /// Every chunk of the three maps loads, from the sling to the arch, with sky, lamps and weather updating.
+    func testWholeMapLoads() throws {
+        for (dir, count) in maps {
+            let map = MapStreamer(dir: dir, prefix: dir + "_chunk_", courseEnd: 0, parent: Entity())
+            XCTAssertFalse(map.isEmpty, dir)
+            XCTAssertNotNil(map.weather, dir)
+            for i in 0..<count { map.update(pipD: Double(i) * 100 + 50) }
+            XCTAssertEqual(map.failed, 0, dir)
+            XCTAssertEqual(map.weather?.volcano != nil, dir == "boiling")
+        }
+    }
+
     /// A map folder that isn't there: no chunks, no crash.
     func testMissingMapFolder() {
         let map = MapStreamer(dir: "nowhere", prefix: "nowhere_chunk_", courseEnd: 1000, parent: Entity())

@@ -175,6 +175,8 @@ final class MapStreamer {
     private var broken = Set<Int>()         // files that would not load: don't try again every frame
     private var landmarks: Live?            // towers and peaks seen from everywhere (clockwork)
     private var apron: Entity?
+    /// Sky, lamps and weather of a map with its own looks.json (levels 6 and up); nil on the others.
+    private(set) var weather: RideWeather?
     private var lastD = 0.0
     private static let behind = 100.0, ahead = 300.0
 
@@ -210,16 +212,23 @@ final class MapStreamer {
             RideModels.forEach(e) { RideModels.noShadow($0) }       // one 99,000-triangle model: keep it out of the shadow pass
             parent.addChild(e)
         }
+        let look = RideLook(dir: dir)
+        if let own = look.own, !chunks.isEmpty {
+            weather = RideWeather(dir: dir, look: look, own: own, parent: parent, textures: textures)
+        }
     }
 
     /// true = the map folder is missing or has no chunks: don't start a ride on it.
     var isEmpty: Bool { chunks.isEmpty }
+    /// Chunk files that would not load (0 in a healthy build).
+    var failed: Int { broken.count }
 
     func update(pipD: Double) {
         let jumped = live.isEmpty || abs(pipD - lastD) > 50                  // start, restart, test jump
         lastD = pipD
         stream(pipD, now: jumped ? 120 : 60)
         apron?.isEnabled = pipD < 150
+        weather?.update(pipD: pipD)
     }
 
     /// Chunks that begin within `now` metres can't wait for the background.
