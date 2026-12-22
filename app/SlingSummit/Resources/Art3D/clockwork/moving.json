@@ -1,0 +1,2663 @@
+{
+"note": "hazards: how each gameplay blocker or sliding platform is drawn. moving: decorative moving parts at world positions. See REPORT.md.",
+"hazards": [
+{
+"id": "timed001",
+"asset": "pendulum_17",
+"pivot": -37.032,
+"length": 11.5
+},
+{
+"id": "timed002",
+"asset": "pendulum_20",
+"pivot": -43.212,
+"length": 11.5
+},
+{
+"id": "timed003",
+"asset": "pendulum_20",
+"pivot": -48.972,
+"length": 11.5
+},
+{
+"id": "timed004",
+"asset": "pendulum_20",
+"pivot": -51.852,
+"length": 11.5
+},
+{
+"id": "timed012",
+"asset": "pendulum_18",
+"pivot": -169.873,
+"length": 11.5
+},
+{
+"id": "timed015",
+"asset": "pendulum_20",
+"pivot": -236.136,
+"length": 11.5
+},
+{
+"id": "plat002",
+"asset": "cogPlatform_34",
+"moves": "platform"
+},
+{
+"id": "plat003",
+"asset": "cogPlatform_34",
+"moves": "platform"
+},
+{
+"id": "plat004",
+"asset": "cogPlatform_38",
+"moves": "platform"
+},
+{
+"id": "plat005",
+"asset": "cogPlatform_38",
+"moves": "platform"
+},
+{
+"id": "plat006",
+"asset": "cogPlatform_38",
+"moves": "platform"
+},
+{
+"id": "timed005",
+"asset": "clockHand",
+"pivot": -108.206,
+"length": 12.5
+},
+{
+"id": "timed006",
+"asset": "clockHand",
+"pivot": -114.83,
+"length": 12.5
+},
+{
+"id": "timed007",
+"asset": "clockHand",
+"pivot": -121.454,
+"length": 12.5
+},
+{
+"id": "timed008",
+"asset": "door",
+"leaves": [
+4,
+0
+],
+"lift": 6.4,
+"behind": 0.75
+},
+{
+"id": "timed009",
+"asset": "door",
+"leaves": [
+-4
+],
+"lift": 6.4,
+"behind": 0.75
+},
+{
+"id": "timed010",
+"asset": "door",
+"leaves": [
+4
+],
+"lift": 6.4,
+"behind": 0.75
+},
+{
+"id": "timed011",
+"asset": "door",
+"leaves": [
+-4,
+0
+],
+"lift": 6.4,
+"behind": 0.75
+},
+{
+"id": "plat008",
+"asset": "chainDeck_1",
+"moves": "platform"
+},
+{
+"id": "plat009",
+"asset": "chainDeck_2",
+"moves": "platform"
+},
+{
+"id": "timed013",
+"asset": "rollingCog",
+"pivot": -227.343,
+"radius": 1.9000000000000001
+},
+{
+"id": "timed014",
+"asset": "rollingCog",
+"pivot": -237.334,
+"radius": 1.9000000000000001
+}
+],
+"moving": [
+{
+"asset": "gear_copper_32",
+"d": 213.1,
+"pos": [
+-1.0,
+-22.413,
+-213.1
+],
+"yaw": 0.0,
+"axis": "z",
+"rpm": -1.5,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "tick"
+},
+{
+"asset": "gear_copper_32",
+"d": 213.1,
+"pos": [
+5.8,
+-22.413,
+-213.1
+],
+"yaw": 0.0,
+"axis": "z",
+"rpm": 1.5,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "tick"
+},
+{
+"asset": "minuteHand",
+"d": 276.3,
+"pos": [
+0.0,
+-28.412,
+-276.3
+],
+"yaw": 0.0,
+"axis": "z",
+"rpm": -1.2,
+"scale": 0.42,
+"phase": 0.0,
+"kind": "hand"
+},
+{
+"asset": "gear_iron_16",
+"d": 335.9,
+"pos": [
+2.3,
+-36.732,
+-335.9
+],
+"yaw": 0.0,
+"axis": "z",
+"rpm": 6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_16",
+"d": 389.9,
+"pos": [
+2.3,
+-42.912,
+-389.9
+],
+"yaw": 0.0,
+"axis": "z",
+"rpm": 6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_16",
+"d": 437.9,
+"pos": [
+2.3,
+-48.672,
+-437.9
+],
+"yaw": 0.0,
+"axis": "z",
+"rpm": 6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_16",
+"d": 461.9,
+"pos": [
+2.3,
+-51.552,
+-461.9
+],
+"yaw": 0.0,
+"axis": "z",
+"rpm": 6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_16",
+"d": 1588.65,
+"pos": [
+-63.871,
+-169.573,
+-1309.881
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_16",
+"d": 2116.9,
+"pos": [
+-63.871,
+-235.836,
+-1838.131
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_52",
+"d": 304.0,
+"pos": [
+-5.55,
+-33.732,
+-304.0
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": -1.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_52",
+"d": 304.0,
+"pos": [
+5.55,
+-33.732,
+-304.0
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": 1.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 330.0,
+"pos": [
+-5.55,
+-36.852,
+-330.0
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": -3,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 330.0,
+"pos": [
+5.55,
+-36.852,
+-330.0
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": 3,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_52",
+"d": 356.0,
+"pos": [
+-5.55,
+-39.972,
+-356.0
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": -1.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_52",
+"d": 356.0,
+"pos": [
+5.55,
+-39.972,
+-356.0
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": 1.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 382.0,
+"pos": [
+-5.55,
+-43.092,
+-382.0
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": -3,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 382.0,
+"pos": [
+5.55,
+-43.092,
+-382.0
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": 3,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_52",
+"d": 408.0,
+"pos": [
+-5.55,
+-46.212,
+-408.0
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": -1.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_52",
+"d": 408.0,
+"pos": [
+5.55,
+-46.212,
+-408.0
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": 1.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 434.0,
+"pos": [
+-5.55,
+-49.332,
+-434.0
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": -3,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 434.0,
+"pos": [
+5.55,
+-49.332,
+-434.0
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": 3,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_52",
+"d": 460.0,
+"pos": [
+-5.55,
+-52.452,
+-460.0
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": -1.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_52",
+"d": 460.0,
+"pos": [
+5.55,
+-52.452,
+-460.0
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": 1.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_52",
+"d": 533.0,
+"pos": [
+-10.65,
+-70.083,
+-533.0
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": 2.2,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_32",
+"d": 537.4,
+"pos": [
+-10.5,
+-64.683,
+-537.4
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": -3.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "piston",
+"d": 527.5,
+"pos": [
+-9.7,
+-72.008,
+-527.5
+],
+"yaw": 0.0,
+"axis": "y",
+"rpm": 18,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "pump"
+},
+{
+"asset": "gear_iron_52",
+"d": 547.0,
+"pos": [
+-10.65,
+-71.033,
+-547.0
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": -2.2,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 551.4,
+"pos": [
+-10.5,
+-65.633,
+-551.4
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": 3.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "piston",
+"d": 541.5,
+"pos": [
+-9.7,
+-72.958,
+-541.5
+],
+"yaw": 0.0,
+"axis": "y",
+"rpm": 22,
+"scale": 1.0,
+"phase": 0.3,
+"kind": "pump"
+},
+{
+"asset": "gear_copper_52",
+"d": 561.0,
+"pos": [
+-10.65,
+-71.984,
+-561.0
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": 2.2,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_32",
+"d": 565.4,
+"pos": [
+-10.5,
+-66.584,
+-565.4
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": -3.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "piston",
+"d": 555.5,
+"pos": [
+-9.7,
+-73.908,
+-555.5
+],
+"yaw": 0.0,
+"axis": "y",
+"rpm": 26,
+"scale": 1.0,
+"phase": 0.6,
+"kind": "pump"
+},
+{
+"asset": "gear_copper_52",
+"d": 575.0,
+"pos": [
+-10.65,
+-72.934,
+-575.0
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": -2.2,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_32",
+"d": 579.4,
+"pos": [
+-10.5,
+-67.534,
+-579.4
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": 3.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "piston",
+"d": 569.5,
+"pos": [
+-9.7,
+-74.859,
+-569.5
+],
+"yaw": 0.0,
+"axis": "y",
+"rpm": 18,
+"scale": 1.0,
+"phase": 0.8999999999999999,
+"kind": "pump"
+},
+{
+"asset": "gear_iron_52",
+"d": 589.0,
+"pos": [
+-10.65,
+-73.884,
+-589.0
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": 2.2,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 593.4,
+"pos": [
+-10.5,
+-68.484,
+-593.4
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": -3.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "piston",
+"d": 583.5,
+"pos": [
+-9.7,
+-75.809,
+-583.5
+],
+"yaw": 0.0,
+"axis": "y",
+"rpm": 22,
+"scale": 1.0,
+"phase": 1.2,
+"kind": "pump"
+},
+{
+"asset": "gear_copper_52",
+"d": 603.0,
+"pos": [
+-10.65,
+-74.835,
+-603.0
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": -2.2,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_32",
+"d": 607.4,
+"pos": [
+-10.5,
+-69.435,
+-607.4
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": 3.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "piston",
+"d": 597.5,
+"pos": [
+-9.7,
+-76.76,
+-597.5
+],
+"yaw": 0.0,
+"axis": "y",
+"rpm": 26,
+"scale": 1.0,
+"phase": 1.5,
+"kind": "pump"
+},
+{
+"asset": "gear_copper_52",
+"d": 617.0,
+"pos": [
+-10.65,
+-75.785,
+-617.0
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": 2.2,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_32",
+"d": 621.4,
+"pos": [
+-10.5,
+-70.385,
+-621.4
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": -3.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "piston",
+"d": 611.5,
+"pos": [
+-9.7,
+-77.71,
+-611.5
+],
+"yaw": 0.0,
+"axis": "y",
+"rpm": 18,
+"scale": 1.0,
+"phase": 1.7999999999999998,
+"kind": "pump"
+},
+{
+"asset": "gear_iron_52",
+"d": 631.0,
+"pos": [
+-10.65,
+-76.735,
+-631.0
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": -2.2,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 635.4,
+"pos": [
+-10.5,
+-71.335,
+-635.4
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": 3.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "piston",
+"d": 625.5,
+"pos": [
+-9.7,
+-78.66,
+-625.5
+],
+"yaw": 0.0,
+"axis": "y",
+"rpm": 22,
+"scale": 1.0,
+"phase": 2.1,
+"kind": "pump"
+},
+{
+"asset": "gear_copper_52",
+"d": 645.0,
+"pos": [
+-10.65,
+-77.686,
+-645.0
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": 2.2,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_32",
+"d": 649.4,
+"pos": [
+-10.5,
+-72.286,
+-649.4
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": -3.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "piston",
+"d": 639.5,
+"pos": [
+-9.7,
+-79.611,
+-639.5
+],
+"yaw": 0.0,
+"axis": "y",
+"rpm": 26,
+"scale": 1.0,
+"phase": 2.4,
+"kind": "pump"
+},
+{
+"asset": "gear_copper_52",
+"d": 659.0,
+"pos": [
+-10.65,
+-78.636,
+-659.0
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": -2.2,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_32",
+"d": 663.4,
+"pos": [
+-10.5,
+-73.236,
+-663.4
+],
+"yaw": 1.5708,
+"axis": "z",
+"rpm": 3.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "piston",
+"d": 653.5,
+"pos": [
+-9.7,
+-80.561,
+-653.5
+],
+"yaw": 0.0,
+"axis": "y",
+"rpm": 18,
+"scale": 1.0,
+"phase": 2.6999999999999997,
+"kind": "pump"
+},
+{
+"asset": "gear_copper_52",
+"d": 533.0,
+"pos": [
+10.65,
+-70.083,
+-533.0
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": -2.2,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_32",
+"d": 537.4,
+"pos": [
+10.5,
+-64.683,
+-537.4
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": 3.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "piston",
+"d": 527.5,
+"pos": [
+9.7,
+-72.008,
+-527.5
+],
+"yaw": 0.0,
+"axis": "y",
+"rpm": 18,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "pump"
+},
+{
+"asset": "gear_iron_52",
+"d": 547.0,
+"pos": [
+10.65,
+-71.033,
+-547.0
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": 2.2,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 551.4,
+"pos": [
+10.5,
+-65.633,
+-551.4
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": -3.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "piston",
+"d": 541.5,
+"pos": [
+9.7,
+-72.958,
+-541.5
+],
+"yaw": 0.0,
+"axis": "y",
+"rpm": 22,
+"scale": 1.0,
+"phase": 0.3,
+"kind": "pump"
+},
+{
+"asset": "gear_copper_52",
+"d": 561.0,
+"pos": [
+10.65,
+-71.984,
+-561.0
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": -2.2,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_32",
+"d": 565.4,
+"pos": [
+10.5,
+-66.584,
+-565.4
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": 3.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "piston",
+"d": 555.5,
+"pos": [
+9.7,
+-73.908,
+-555.5
+],
+"yaw": 0.0,
+"axis": "y",
+"rpm": 26,
+"scale": 1.0,
+"phase": 0.6,
+"kind": "pump"
+},
+{
+"asset": "gear_copper_52",
+"d": 575.0,
+"pos": [
+10.65,
+-72.934,
+-575.0
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": 2.2,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_32",
+"d": 579.4,
+"pos": [
+10.5,
+-67.534,
+-579.4
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": -3.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "piston",
+"d": 569.5,
+"pos": [
+9.7,
+-74.859,
+-569.5
+],
+"yaw": 0.0,
+"axis": "y",
+"rpm": 18,
+"scale": 1.0,
+"phase": 0.8999999999999999,
+"kind": "pump"
+},
+{
+"asset": "gear_iron_52",
+"d": 589.0,
+"pos": [
+10.65,
+-73.884,
+-589.0
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": -2.2,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 593.4,
+"pos": [
+10.5,
+-68.484,
+-593.4
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": 3.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "piston",
+"d": 583.5,
+"pos": [
+9.7,
+-75.809,
+-583.5
+],
+"yaw": 0.0,
+"axis": "y",
+"rpm": 22,
+"scale": 1.0,
+"phase": 1.2,
+"kind": "pump"
+},
+{
+"asset": "gear_copper_52",
+"d": 603.0,
+"pos": [
+10.65,
+-74.835,
+-603.0
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": 2.2,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_32",
+"d": 607.4,
+"pos": [
+10.5,
+-69.435,
+-607.4
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": -3.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "piston",
+"d": 597.5,
+"pos": [
+9.7,
+-76.76,
+-597.5
+],
+"yaw": 0.0,
+"axis": "y",
+"rpm": 26,
+"scale": 1.0,
+"phase": 1.5,
+"kind": "pump"
+},
+{
+"asset": "gear_copper_52",
+"d": 617.0,
+"pos": [
+10.65,
+-75.785,
+-617.0
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": -2.2,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_32",
+"d": 621.4,
+"pos": [
+10.5,
+-70.385,
+-621.4
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": 3.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "piston",
+"d": 611.5,
+"pos": [
+9.7,
+-77.71,
+-611.5
+],
+"yaw": 0.0,
+"axis": "y",
+"rpm": 18,
+"scale": 1.0,
+"phase": 1.7999999999999998,
+"kind": "pump"
+},
+{
+"asset": "gear_iron_52",
+"d": 631.0,
+"pos": [
+10.65,
+-76.735,
+-631.0
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": 2.2,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 635.4,
+"pos": [
+10.5,
+-71.335,
+-635.4
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": -3.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "piston",
+"d": 625.5,
+"pos": [
+9.7,
+-78.66,
+-625.5
+],
+"yaw": 0.0,
+"axis": "y",
+"rpm": 22,
+"scale": 1.0,
+"phase": 2.1,
+"kind": "pump"
+},
+{
+"asset": "gear_copper_52",
+"d": 645.0,
+"pos": [
+10.65,
+-77.686,
+-645.0
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": -2.2,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_32",
+"d": 649.4,
+"pos": [
+10.5,
+-72.286,
+-649.4
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": 3.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "piston",
+"d": 639.5,
+"pos": [
+9.7,
+-79.611,
+-639.5
+],
+"yaw": 0.0,
+"axis": "y",
+"rpm": 26,
+"scale": 1.0,
+"phase": 2.4,
+"kind": "pump"
+},
+{
+"asset": "gear_copper_52",
+"d": 659.0,
+"pos": [
+10.65,
+-78.636,
+-659.0
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": 2.2,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_32",
+"d": 663.4,
+"pos": [
+10.5,
+-73.236,
+-663.4
+],
+"yaw": -1.5708,
+"axis": "z",
+"rpm": -3.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "piston",
+"d": 653.5,
+"pos": [
+9.7,
+-80.561,
+-653.5
+],
+"yaw": 0.0,
+"axis": "y",
+"rpm": 18,
+"scale": 1.0,
+"phase": 2.6999999999999997,
+"kind": "pump"
+},
+{
+"asset": "gear_copper_32",
+"d": 706.65,
+"pos": [
+-1.9,
+-76.606,
+-706.65
+],
+"yaw": 0.0,
+"axis": "z",
+"rpm": 4,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_32",
+"d": 706.65,
+"pos": [
+3.7,
+-75.406,
+-706.65
+],
+"yaw": 0.0,
+"axis": "z",
+"rpm": -4,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "campFlame",
+"d": null,
+"pos": [
+-34.267,
+-101.206,
+-795.521
+],
+"yaw": 0.0,
+"axis": "y",
+"rpm": 0,
+"scale": 1.2,
+"phase": 0.0,
+"kind": "flame"
+},
+{
+"asset": "flag",
+"d": null,
+"pos": [
+-38.21,
+-94.106,
+-799.458
+],
+"yaw": 0.4189,
+"axis": "y",
+"rpm": 0,
+"scale": 0.8,
+"phase": 0.0,
+"kind": "flag"
+},
+{
+"asset": "gear_copper_32",
+"d": 952.75,
+"pos": [
+-58.368,
+-107.34,
+-938.571
+],
+"yaw": -1.7907,
+"axis": "z",
+"rpm": 2.5,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 985.75,
+"pos": [
+-42.855,
+-110.376,
+-961.147
+],
+"yaw": -2.5629,
+"axis": "z",
+"rpm": 2.5,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 1018.75,
+"pos": [
+-15.996,
+-113.412,
+-966.284
+],
+"yaw": -3.3424,
+"axis": "z",
+"rpm": 2.5,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 1051.75,
+"pos": [
+6.718,
+-116.448,
+-951.058
+],
+"yaw": -4.1219,
+"axis": "z",
+"rpm": 2.5,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 1084.75,
+"pos": [
+12.172,
+-119.484,
+-924.262
+],
+"yaw": -4.9014,
+"axis": "z",
+"rpm": 2.5,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 1117.75,
+"pos": [
+-2.785,
+-122.52,
+-901.369
+],
+"yaw": -5.6808,
+"axis": "z",
+"rpm": 2.5,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 1150.75,
+"pos": [
+-29.515,
+-125.556,
+-895.6
+],
+"yaw": -6.4603,
+"axis": "z",
+"rpm": 2.5,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 1183.75,
+"pos": [
+-52.582,
+-128.592,
+-910.284
+],
+"yaw": -7.2398,
+"axis": "z",
+"rpm": 2.5,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 1216.75,
+"pos": [
+-59.79,
+-131.628,
+-938.085
+],
+"yaw": -7.8376,
+"axis": "z",
+"rpm": 2.5,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "minuteHand",
+"d": null,
+"pos": [
+-22.587,
+-63.516,
+-907.479
+],
+"yaw": 0.0249,
+"axis": "z",
+"rpm": -1.2,
+"scale": 1.2,
+"phase": 0.17,
+"kind": "hand"
+},
+{
+"asset": "hourHand",
+"d": null,
+"pos": [
+-22.592,
+-63.516,
+-907.679
+],
+"yaw": 0.0249,
+"axis": "z",
+"rpm": -0.09999999999999999,
+"scale": 1.2,
+"phase": 0.83,
+"kind": "hand"
+},
+{
+"asset": "minuteHand",
+"d": null,
+"pos": [
+0.37,
+-63.516,
+-931.608
+],
+"yaw": 1.5957,
+"axis": "z",
+"rpm": -1.2,
+"scale": 1.2,
+"phase": 0.17,
+"kind": "hand"
+},
+{
+"asset": "hourHand",
+"d": null,
+"pos": [
+0.17,
+-63.516,
+-931.603
+],
+"yaw": 1.5957,
+"axis": "z",
+"rpm": -0.09999999999999999,
+"scale": 1.2,
+"phase": 0.83,
+"kind": "hand"
+},
+{
+"asset": "minuteHand",
+"d": null,
+"pos": [
+-23.759,
+-63.516,
+-954.564
+],
+"yaw": -3.1167,
+"axis": "z",
+"rpm": -1.2,
+"scale": 1.2,
+"phase": 0.17,
+"kind": "hand"
+},
+{
+"asset": "hourHand",
+"d": null,
+"pos": [
+-23.754,
+-63.516,
+-954.364
+],
+"yaw": -3.1167,
+"axis": "z",
+"rpm": -0.09999999999999999,
+"scale": 1.2,
+"phase": 0.83,
+"kind": "hand"
+},
+{
+"asset": "minuteHand",
+"d": null,
+"pos": [
+-46.716,
+-63.516,
+-930.436
+],
+"yaw": -1.5459,
+"axis": "z",
+"rpm": -1.2,
+"scale": 1.2,
+"phase": 0.17,
+"kind": "hand"
+},
+{
+"asset": "hourHand",
+"d": null,
+"pos": [
+-46.516,
+-63.516,
+-930.441
+],
+"yaw": -1.5459,
+"axis": "z",
+"rpm": -0.09999999999999999,
+"scale": 1.2,
+"phase": 0.83,
+"kind": "hand"
+},
+{
+"asset": "bell",
+"d": null,
+"pos": [
+-17.62,
+-22.52,
+-917.63
+],
+"yaw": 0.39269908169872414,
+"axis": "z",
+"rpm": 14,
+"scale": 2.0,
+"phase": 0.0,
+"kind": "bell"
+},
+{
+"asset": "bell",
+"d": null,
+"pos": [
+-9.78,
+-22.52,
+-936.57
+],
+"yaw": 1.9634954084936207,
+"axis": "z",
+"rpm": 14,
+"scale": 2.0,
+"phase": 0.6,
+"kind": "bell"
+},
+{
+"asset": "bell",
+"d": null,
+"pos": [
+-28.72,
+-22.52,
+-944.42
+],
+"yaw": 3.5342917352885173,
+"axis": "z",
+"rpm": 14,
+"scale": 2.0,
+"phase": 1.2,
+"kind": "bell"
+},
+{
+"asset": "bell",
+"d": null,
+"pos": [
+-36.57,
+-22.52,
+-925.47
+],
+"yaw": 5.105088062083414,
+"axis": "z",
+"rpm": 14,
+"scale": 2.0,
+"phase": 1.7999999999999998,
+"kind": "bell"
+},
+{
+"asset": "doorLampOpen",
+"d": null,
+"pos": [
+-70.171,
+-142.56,
+-1007.281
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 0,
+"scale": 1.25,
+"phase": 0.0,
+"kind": "doorLamp",
+"row": 1286.75
+},
+{
+"asset": "doorLamp",
+"d": null,
+"pos": [
+-66.171,
+-142.56,
+-1007.281
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 0,
+"scale": 1.25,
+"phase": 0.0,
+"kind": "doorLamp",
+"row": 1286.75
+},
+{
+"asset": "doorLamp",
+"d": null,
+"pos": [
+-62.171,
+-142.56,
+-1007.281
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 0,
+"scale": 1.25,
+"phase": 0.0,
+"kind": "doorLamp",
+"row": 1286.75
+},
+{
+"asset": "gear_copper_16",
+"d": 1286.0,
+"pos": [
+-71.071,
+-139.66,
+-1007.231
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 4,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_16",
+"d": 1286.0,
+"pos": [
+-61.271,
+-139.66,
+-1007.231
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": -4,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "doorLamp",
+"d": null,
+"pos": [
+-70.171,
+-148.56,
+-1057.281
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 0,
+"scale": 1.25,
+"phase": 0.0,
+"kind": "doorLamp",
+"row": 1336.75
+},
+{
+"asset": "doorLampOpen",
+"d": null,
+"pos": [
+-66.171,
+-148.56,
+-1057.281
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 0,
+"scale": 1.25,
+"phase": 0.0,
+"kind": "doorLamp",
+"row": 1336.75
+},
+{
+"asset": "doorLamp",
+"d": null,
+"pos": [
+-62.171,
+-148.56,
+-1057.281
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 0,
+"scale": 1.25,
+"phase": 0.0,
+"kind": "doorLamp",
+"row": 1336.75
+},
+{
+"asset": "gear_copper_16",
+"d": 1336.0,
+"pos": [
+-71.071,
+-145.66,
+-1057.231
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 4,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_16",
+"d": 1336.0,
+"pos": [
+-61.271,
+-145.66,
+-1057.231
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": -4,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "doorLamp",
+"d": null,
+"pos": [
+-70.171,
+-154.56,
+-1107.281
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 0,
+"scale": 1.25,
+"phase": 0.0,
+"kind": "doorLamp",
+"row": 1386.75
+},
+{
+"asset": "doorLamp",
+"d": null,
+"pos": [
+-66.171,
+-154.56,
+-1107.281
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 0,
+"scale": 1.25,
+"phase": 0.0,
+"kind": "doorLamp",
+"row": 1386.75
+},
+{
+"asset": "doorLampOpen",
+"d": null,
+"pos": [
+-62.171,
+-154.56,
+-1107.281
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 0,
+"scale": 1.25,
+"phase": 0.0,
+"kind": "doorLamp",
+"row": 1386.75
+},
+{
+"asset": "gear_copper_16",
+"d": 1386.0,
+"pos": [
+-71.071,
+-151.66,
+-1107.231
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 4,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_16",
+"d": 1386.0,
+"pos": [
+-61.271,
+-151.66,
+-1107.231
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": -4,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 1436.65,
+"pos": [
+-68.071,
+-153.98,
+-1157.881
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 4,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_32",
+"d": 1436.65,
+"pos": [
+-62.471,
+-152.78,
+-1157.881
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": -4,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "campFlame",
+"d": null,
+"pos": [
+-56.171,
+-172.01,
+-1195.381
+],
+"yaw": 0.0,
+"axis": "y",
+"rpm": 0,
+"scale": 1.2,
+"phase": 0.0,
+"kind": "flame"
+},
+{
+"asset": "flag",
+"d": null,
+"pos": [
+-54.171,
+-164.91,
+-1200.581
+],
+"yaw": -6.2832,
+"axis": "y",
+"rpm": 0,
+"scale": 0.8,
+"phase": 0.0,
+"kind": "flag"
+},
+{
+"asset": "gear_copper_16",
+"d": 1508.35,
+"pos": [
+-66.171,
+-164.237,
+-1229.581
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 3,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "tick"
+},
+{
+"asset": "gear_copper_16",
+"d": 1557.35,
+"pos": [
+-66.171,
+-169.085,
+-1278.581
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 3,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "tick"
+},
+{
+"asset": "gear_copper_16",
+"d": 1608.35,
+"pos": [
+-66.171,
+-173.77,
+-1329.581
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 3,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "tick"
+},
+{
+"asset": "gear_copper_16",
+"d": 1657.35,
+"pos": [
+-66.171,
+-178.618,
+-1378.581
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 3,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "tick"
+},
+{
+"asset": "gear_copper_52",
+"d": 1791.75,
+"pos": [
+-75.771,
+-203.4,
+-1512.981
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": -2.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_52",
+"d": 1817.75,
+"pos": [
+-75.771,
+-196.8,
+-1538.981
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": -2.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_52",
+"d": 1813.75,
+"pos": [
+-76.571,
+-206.2,
+-1534.981
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 2.2,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 1813.75,
+"pos": [
+-74.171,
+-192.6,
+-1534.981
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": -3.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_52",
+"d": 1791.75,
+"pos": [
+-56.571,
+-203.4,
+-1512.981
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 2.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_52",
+"d": 1817.75,
+"pos": [
+-56.571,
+-196.8,
+-1538.981
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 2.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_52",
+"d": 1813.75,
+"pos": [
+-55.771,
+-206.2,
+-1534.981
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": -2.2,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_32",
+"d": 1813.75,
+"pos": [
+-58.171,
+-192.6,
+-1534.981
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 3.6,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "ringMinute",
+"d": null,
+"pos": [
+-66.171,
+-200.0,
+-1523.731
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": -1.2,
+"scale": 1.0,
+"phase": 0.1,
+"kind": "clockRing"
+},
+{
+"asset": "ringHour",
+"d": null,
+"pos": [
+-66.171,
+-200.0,
+-1523.981
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": -0.24,
+"scale": 1.0,
+"phase": 0.8,
+"kind": "clockRing"
+},
+{
+"asset": "irisBlade",
+"d": null,
+"pos": [
+-59.661,
+-200.0,
+-1526.601
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 0,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "iris",
+"open": -66.0
+},
+{
+"asset": "irisBlade",
+"d": null,
+"pos": [
+-60.904,
+-196.174,
+-1526.623
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 0,
+"scale": 1.0,
+"phase": 0.1,
+"kind": "iris",
+"open": -66.0
+},
+{
+"asset": "irisBlade",
+"d": null,
+"pos": [
+-64.159,
+-193.809,
+-1526.645
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 0,
+"scale": 1.0,
+"phase": 0.2,
+"kind": "iris",
+"open": -66.0
+},
+{
+"asset": "irisBlade",
+"d": null,
+"pos": [
+-68.183,
+-193.809,
+-1526.667
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 0,
+"scale": 1.0,
+"phase": 0.3,
+"kind": "iris",
+"open": -66.0
+},
+{
+"asset": "irisBlade",
+"d": null,
+"pos": [
+-71.438,
+-196.174,
+-1526.689
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 0,
+"scale": 1.0,
+"phase": 0.4,
+"kind": "iris",
+"open": -66.0
+},
+{
+"asset": "irisBlade",
+"d": null,
+"pos": [
+-72.681,
+-200.0,
+-1526.711
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 0,
+"scale": 1.0,
+"phase": 0.5,
+"kind": "iris",
+"open": -66.0
+},
+{
+"asset": "irisBlade",
+"d": null,
+"pos": [
+-71.438,
+-203.826,
+-1526.733
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 0,
+"scale": 1.0,
+"phase": 0.6,
+"kind": "iris",
+"open": -66.0
+},
+{
+"asset": "irisBlade",
+"d": null,
+"pos": [
+-68.183,
+-206.191,
+-1526.755
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 0,
+"scale": 1.0,
+"phase": 0.7,
+"kind": "iris",
+"open": -66.0
+},
+{
+"asset": "irisBlade",
+"d": null,
+"pos": [
+-64.159,
+-206.191,
+-1526.777
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 0,
+"scale": 1.0,
+"phase": 0.8,
+"kind": "iris",
+"open": -66.0
+},
+{
+"asset": "irisBlade",
+"d": null,
+"pos": [
+-60.904,
+-203.826,
+-1526.799
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 0,
+"scale": 1.0,
+"phase": 0.9,
+"kind": "iris",
+"open": -66.0
+},
+{
+"asset": "gear_iron_16",
+"d": 1904.3,
+"pos": [
+-69.171,
+-219.763,
+-1625.531
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 5,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_16",
+"d": 1904.3,
+"pos": [
+-66.071,
+-219.763,
+-1625.531
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": -5,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_iron_16",
+"d": 2006.3,
+"pos": [
+-69.171,
+-229.754,
+-1727.531
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 5,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "gear_copper_16",
+"d": 2006.3,
+"pos": [
+-66.071,
+-229.754,
+-1727.531
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": -5,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "spin"
+},
+{
+"asset": "flag",
+"d": null,
+"pos": [
+-77.671,
+-245.536,
+-1876.231
+],
+"yaw": -6.2832,
+"axis": "y",
+"rpm": 0,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "finishFlag",
+"low": 6.4
+},
+{
+"asset": "flag",
+"d": null,
+"pos": [
+-77.671,
+-247.836,
+-1896.231
+],
+"yaw": -6.2832,
+"axis": "y",
+"rpm": 0,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "finishFlag",
+"low": 6.4
+},
+{
+"asset": "flag",
+"d": null,
+"pos": [
+-77.671,
+-251.827,
+-1933.231
+],
+"yaw": -6.2832,
+"axis": "y",
+"rpm": 0,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "finishFlag",
+"low": 6.4
+},
+{
+"asset": "flag",
+"d": null,
+"pos": [
+-77.671,
+-252.39,
+-1953.231
+],
+"yaw": -6.2832,
+"axis": "y",
+"rpm": 0,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "finishFlag",
+"low": 6.4
+},
+{
+"asset": "flag",
+"d": null,
+"pos": [
+-54.671,
+-245.536,
+-1876.231
+],
+"yaw": -6.2832,
+"axis": "y",
+"rpm": 0,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "finishFlag",
+"low": 6.4
+},
+{
+"asset": "flag",
+"d": null,
+"pos": [
+-54.671,
+-247.836,
+-1896.231
+],
+"yaw": -6.2832,
+"axis": "y",
+"rpm": 0,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "finishFlag",
+"low": 6.4
+},
+{
+"asset": "flag",
+"d": null,
+"pos": [
+-54.671,
+-251.827,
+-1933.231
+],
+"yaw": -6.2832,
+"axis": "y",
+"rpm": 0,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "finishFlag",
+"low": 6.4
+},
+{
+"asset": "flag",
+"d": null,
+"pos": [
+-54.671,
+-252.39,
+-1953.231
+],
+"yaw": -6.2832,
+"axis": "y",
+"rpm": 0,
+"scale": 1.0,
+"phase": 0.0,
+"kind": "finishFlag",
+"low": 6.4
+},
+{
+"asset": "minuteHand",
+"d": null,
+"pos": [
+-66.171,
+-238.27,
+-2002.281
+],
+"yaw": -0.0,
+"axis": "z",
+"rpm": -1.2,
+"scale": 0.66,
+"phase": 0.17,
+"kind": "hand"
+},
+{
+"asset": "hourHand",
+"d": null,
+"pos": [
+-66.171,
+-238.27,
+-2002.481
+],
+"yaw": -0.0,
+"axis": "z",
+"rpm": -0.09999999999999999,
+"scale": 0.66,
+"phase": 0.83,
+"kind": "hand"
+},
+{
+"asset": "bell",
+"d": null,
+"pos": [
+-66.171,
+-249.37,
+-2001.631
+],
+"yaw": -6.2832,
+"axis": "z",
+"rpm": 20,
+"scale": 1.2,
+"phase": 0.0,
+"kind": "bell"
+}
+]
+}

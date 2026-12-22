@@ -1,0 +1,655 @@
+{
+ "note": "sun and ambient: 1 = the normal daylight values of Frostfield (sun 3.3, ambient 0.6). sunDir points towards the light, Y up, downhill -Z. Blend neighbouring keys by d, colours in linear light. skyImage in textures/.",
+ "keys": [
+  {
+   "d": 0,
+   "skyImage": "sky_storm.jpg",
+   "skyTop": "#2C3A50",
+   "skyHorizon": "#73869F",
+   "fog": "#73869F",
+   "fogStart": 11.4,
+   "fogEnd": 340.9,
+   "sun": 1.0,
+   "sunColor": "#C9D8F2",
+   "sunDir": [
+    -0.42,
+    0.66,
+    -0.62
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#93A7C6",
+   "ambientGround": "#4C5970",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 0.75,
+    "clouds": 0.85,
+    "shafts": 0.75,
+    "rainbow": 0
+   }
+  },
+  {
+   "d": 60.0,
+   "skyImage": "sky_storm.jpg",
+   "skyTop": "#2C3A50",
+   "skyHorizon": "#73869F",
+   "fog": "#73869F",
+   "fogStart": 12.5,
+   "fogEnd": 375.0,
+   "sun": 1.0,
+   "sunColor": "#C9D8F2",
+   "sunDir": [
+    -0.42,
+    0.66,
+    -0.62
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#93A7C6",
+   "ambientGround": "#4C5970",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 0.75,
+    "clouds": 0.85,
+    "shafts": 0.55,
+    "rainbow": 0
+   }
+  },
+  {
+   "d": 274.0,
+   "skyImage": "sky_storm.jpg",
+   "skyTop": "#2C3A50",
+   "skyHorizon": "#73869F",
+   "fog": "#73869F",
+   "fogStart": 11.4,
+   "fogEnd": 340.9,
+   "sun": 1.0,
+   "sunColor": "#C9D8F2",
+   "sunDir": [
+    -0.42,
+    0.66,
+    -0.62
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#93A7C6",
+   "ambientGround": "#4C5970",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 1,
+    "clouds": 0.85,
+    "shafts": 0.55,
+    "rainbow": 0
+   }
+  },
+  {
+   "d": 454.0,
+   "skyImage": "sky_storm.jpg",
+   "skyTop": "#263347",
+   "skyHorizon": "#677A94",
+   "fog": "#677A94",
+   "fogStart": 11.4,
+   "fogEnd": 340.9,
+   "sun": 1.0,
+   "sunColor": "#C9D8F2",
+   "sunDir": [
+    -0.42,
+    0.66,
+    -0.62
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#93A7C6",
+   "ambientGround": "#4C5970",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 0.75,
+    "clouds": 0.85,
+    "shafts": 0.9,
+    "rainbow": 0
+   }
+  },
+  {
+   "d": 736.0,
+   "skyImage": "sky_storm.jpg",
+   "skyTop": "#2F3F57",
+   "skyHorizon": "#8296AE",
+   "fog": "#8296AE",
+   "fogStart": 12.8,
+   "fogEnd": 384.6,
+   "sun": 1.407,
+   "sunColor": "#C9D8F2",
+   "sunDir": [
+    -0.42,
+    0.66,
+    -0.62
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#93A7C6",
+   "ambientGround": "#4C5970",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 0.75,
+    "clouds": 0.85,
+    "shafts": 1.0,
+    "rainbow": 0
+   }
+  },
+  {
+   "d": 986.0,
+   "skyImage": "sky_storm.jpg",
+   "skyTop": "#2F3F57",
+   "skyHorizon": "#8296AE",
+   "fog": "#8296AE",
+   "fogStart": 12.8,
+   "fogEnd": 384.6,
+   "sun": 1.407,
+   "sunColor": "#C9D8F2",
+   "sunDir": [
+    -0.42,
+    0.66,
+    -0.62
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#93A7C6",
+   "ambientGround": "#4C5970",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 0.75,
+    "clouds": 0.85,
+    "shafts": 1.0,
+    "rainbow": 0
+   }
+  },
+  {
+   "d": 1081.5,
+   "skyImage": "sky_storm.jpg",
+   "skyTop": "#28344A",
+   "skyHorizon": "#5C6C86",
+   "fog": "#5C6C86",
+   "fogStart": 11.4,
+   "fogEnd": 340.9,
+   "sun": 0.741,
+   "sunColor": "#C9D8F2",
+   "sunDir": [
+    -0.42,
+    0.66,
+    -0.62
+   ],
+   "ambient": 0.867,
+   "ambientSky": "#93A7C6",
+   "ambientGround": "#4C5970",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 0.25,
+    "clouds": 0.85,
+    "shafts": 0.25,
+    "rainbow": 0
+   }
+  },
+  {
+   "d": 1141.5,
+   "skyImage": "sky_storm.jpg",
+   "skyTop": "#28344A",
+   "skyHorizon": "#5C6C86",
+   "fog": "#5C6C86",
+   "fogStart": 11.4,
+   "fogEnd": 340.9,
+   "sun": 0.741,
+   "sunColor": "#C9D8F2",
+   "sunDir": [
+    -0.42,
+    0.66,
+    -0.62
+   ],
+   "ambient": 0.867,
+   "ambientSky": "#93A7C6",
+   "ambientGround": "#4C5970",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 0.3,
+    "clouds": 0.85,
+    "shafts": 0.25,
+    "rainbow": 0
+   }
+  },
+  {
+   "d": 1187.5,
+   "skyImage": "sky_storm.jpg",
+   "skyTop": "#2C3A50",
+   "skyHorizon": "#73869F",
+   "fog": "#73869F",
+   "fogStart": 11.8,
+   "fogEnd": 352.9,
+   "sun": 1.0,
+   "sunColor": "#C9D8F2",
+   "sunDir": [
+    -0.42,
+    0.66,
+    -0.62
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#93A7C6",
+   "ambientGround": "#4C5970",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 0.8,
+    "clouds": 0.85,
+    "shafts": 0.8,
+    "rainbow": 0
+   }
+  },
+  {
+   "d": 1437.5,
+   "skyImage": "sky_storm.jpg",
+   "skyTop": "#5B6A80",
+   "skyHorizon": "#8C9BB0",
+   "fog": "#8C9BB0",
+   "fogStart": 9.5,
+   "fogEnd": 285.7,
+   "sun": 1.0,
+   "sunColor": "#C9D8F2",
+   "sunDir": [
+    -0.42,
+    0.66,
+    -0.62
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#93A7C6",
+   "ambientGround": "#4C5970",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 0.75,
+    "clouds": 0.85,
+    "shafts": 0.2,
+    "rainbow": 0
+   }
+  },
+  {
+   "d": 1491.5,
+   "skyImage": "sky_storm.jpg",
+   "skyTop": "#8896AA",
+   "skyHorizon": "#A3AFC0",
+   "fog": "#A3AFC0",
+   "fogStart": 4.3,
+   "fogEnd": 127.7,
+   "sun": 0.37,
+   "sunColor": "#C9D8F2",
+   "sunDir": [
+    -0.42,
+    0.66,
+    -0.62
+   ],
+   "ambient": 1.333,
+   "ambientSky": "#93A7C6",
+   "ambientGround": "#4C5970",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 1.0,
+    "clouds": 0.1,
+    "shafts": 0,
+    "rainbow": 0
+   }
+  },
+  {
+   "d": 1687.5,
+   "skyImage": "sky_storm.jpg",
+   "skyTop": "#8896AA",
+   "skyHorizon": "#A3AFC0",
+   "fog": "#A3AFC0",
+   "fogStart": 4.3,
+   "fogEnd": 127.7,
+   "sun": 0.37,
+   "sunColor": "#C9D8F2",
+   "sunDir": [
+    -0.42,
+    0.66,
+    -0.62
+   ],
+   "ambient": 1.333,
+   "ambientSky": "#93A7C6",
+   "ambientGround": "#4C5970",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 1.0,
+    "clouds": 0.1,
+    "shafts": 0,
+    "rainbow": 0
+   }
+  },
+  {
+   "d": 1735.5,
+   "skyImage": "sky_storm.jpg",
+   "skyTop": "#2C3A50",
+   "skyHorizon": "#73869F",
+   "fog": "#73869F",
+   "fogStart": 10.5,
+   "fogEnd": 315.8,
+   "sun": 1.0,
+   "sunColor": "#C9D8F2",
+   "sunDir": [
+    -0.42,
+    0.66,
+    -0.62
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#93A7C6",
+   "ambientGround": "#4C5970",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 0.75,
+    "clouds": 0.85,
+    "shafts": 0.9,
+    "rainbow": 0
+   }
+  },
+  {
+   "d": 1953.0,
+   "skyImage": "sky_storm.jpg",
+   "skyTop": "#1D2738",
+   "skyHorizon": "#4D5D77",
+   "fog": "#4D5D77",
+   "fogStart": 11.4,
+   "fogEnd": 340.9,
+   "sun": 0.778,
+   "sunColor": "#C9D8F2",
+   "sunDir": [
+    -0.42,
+    0.66,
+    -0.62
+   ],
+   "ambient": 0.9,
+   "ambientSky": "#93A7C6",
+   "ambientGround": "#4C5970",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 0.75,
+    "clouds": 1,
+    "shafts": 0.3,
+    "rainbow": 0
+   }
+  },
+  {
+   "d": 2179.0,
+   "skyImage": "sky_storm.jpg",
+   "skyTop": "#1D2738",
+   "skyHorizon": "#4D5D77",
+   "fog": "#4D5D77",
+   "fogStart": 11.4,
+   "fogEnd": 340.9,
+   "sun": 0.778,
+   "sunColor": "#C9D8F2",
+   "sunDir": [
+    -0.42,
+    0.66,
+    -0.62
+   ],
+   "ambient": 0.9,
+   "ambientSky": "#93A7C6",
+   "ambientGround": "#4C5970",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 0.75,
+    "clouds": 1,
+    "shafts": 0.3,
+    "rainbow": 0
+   }
+  },
+  {
+   "d": 2233.0,
+   "skyImage": "sky_storm.jpg",
+   "skyTop": "#263246",
+   "skyHorizon": "#5D6D87",
+   "fog": "#5D6D87",
+   "fogStart": 8.3,
+   "fogEnd": 250.0,
+   "sun": 1.0,
+   "sunColor": "#C9D8F2",
+   "sunDir": [
+    -0.42,
+    0.66,
+    -0.62
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#93A7C6",
+   "ambientGround": "#4C5970",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 0.75,
+    "clouds": 0.85,
+    "shafts": 0.55,
+    "rainbow": 0
+   }
+  },
+  {
+   "d": 2240.0,
+   "skyImage": "sky_storm.jpg",
+   "skyTop": "#97A5BA",
+   "skyHorizon": "#C4CEDC",
+   "fog": "#C4CEDC",
+   "fogStart": 2.0,
+   "fogEnd": 60.0,
+   "sun": 0.889,
+   "sunColor": "#C9D8F2",
+   "sunDir": [
+    -0.42,
+    0.66,
+    -0.62
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#93A7C6",
+   "ambientGround": "#4C5970",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 0.75,
+    "clouds": 0,
+    "shafts": 0,
+    "rainbow": 0
+   }
+  },
+  {
+   "d": 2248.0,
+   "skyImage": "sky_clear.jpg",
+   "skyTop": "#1F5CB4",
+   "skyHorizon": "#86B4E0",
+   "fog": "#9DBCDD",
+   "fogStart": 55.6,
+   "fogEnd": 1666.7,
+   "sun": 1.704,
+   "sunColor": "#FFE0AE",
+   "sunDir": [
+    0.36,
+    0.3,
+    -0.88
+   ],
+   "ambient": 1.033,
+   "ambientSky": "#A9CBF2",
+   "ambientGround": "#B8BED0",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 0,
+    "clouds": 0.12,
+    "shafts": 0,
+    "rainbow": 1
+   }
+  },
+  {
+   "d": 2294.9,
+   "skyImage": "sky_clear.jpg",
+   "skyTop": "#1F5CB4",
+   "skyHorizon": "#86B4E0",
+   "fog": "#9DBCDD",
+   "fogStart": 55.6,
+   "fogEnd": 1666.7,
+   "sun": 1.704,
+   "sunColor": "#FFE0AE",
+   "sunDir": [
+    0.36,
+    0.3,
+    -0.88
+   ],
+   "ambient": 1.033,
+   "ambientSky": "#A9CBF2",
+   "ambientGround": "#B8BED0",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 0,
+    "clouds": 0.12,
+    "shafts": 0,
+    "rainbow": 1
+   }
+  },
+  {
+   "d": 2306.9,
+   "skyImage": "sky_storm.jpg",
+   "skyTop": "#8897AE",
+   "skyHorizon": "#B4C0D0",
+   "fog": "#B4C0D0",
+   "fogStart": 3.6,
+   "fogEnd": 107.1,
+   "sun": 0.741,
+   "sunColor": "#C9D8F2",
+   "sunDir": [
+    -0.42,
+    0.66,
+    -0.62
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#93A7C6",
+   "ambientGround": "#4C5970",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 0.75,
+    "clouds": 0.2,
+    "shafts": 0,
+    "rainbow": 0
+   }
+  },
+  {
+   "d": 2326.9,
+   "skyImage": "sky_storm.jpg",
+   "skyTop": "#2C3A50",
+   "skyHorizon": "#73869F",
+   "fog": "#73869F",
+   "fogStart": 10.5,
+   "fogEnd": 315.8,
+   "sun": 1.0,
+   "sunColor": "#C9D8F2",
+   "sunDir": [
+    -0.42,
+    0.66,
+    -0.62
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#93A7C6",
+   "ambientGround": "#4C5970",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 0.75,
+    "clouds": 0.85,
+    "shafts": 0.55,
+    "rainbow": 0
+   }
+  },
+  {
+   "d": 2450.8,
+   "skyImage": "sky_storm.jpg",
+   "skyTop": "#222D41",
+   "skyHorizon": "#62748E",
+   "fog": "#62748E",
+   "fogStart": 11.4,
+   "fogEnd": 340.9,
+   "sun": 1.0,
+   "sunColor": "#C9D8F2",
+   "sunDir": [
+    -0.42,
+    0.66,
+    -0.62
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#93A7C6",
+   "ambientGround": "#4C5970",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 1,
+    "clouds": 0.85,
+    "shafts": 0.85,
+    "rainbow": 0
+   }
+  },
+  {
+   "d": 2698.2,
+   "skyImage": "sky_storm.jpg",
+   "skyTop": "#222D41",
+   "skyHorizon": "#62748E",
+   "fog": "#62748E",
+   "fogStart": 11.4,
+   "fogEnd": 340.9,
+   "sun": 1.0,
+   "sunColor": "#C9D8F2",
+   "sunDir": [
+    -0.42,
+    0.66,
+    -0.62
+   ],
+   "ambient": 1.0,
+   "ambientSky": "#93A7C6",
+   "ambientGround": "#4C5970",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 1,
+    "clouds": 0.85,
+    "shafts": 0.9,
+    "rainbow": 0
+   }
+  },
+  {
+   "d": 2764.2,
+   "skyImage": "sky_clear.jpg",
+   "skyTop": "#24569E",
+   "skyHorizon": "#F0B27C",
+   "fog": "#B9A9B8",
+   "fogStart": 83.3,
+   "fogEnd": 2500.0,
+   "sun": 1.63,
+   "sunColor": "#FFC27E",
+   "sunDir": [
+    0.176,
+    0.164,
+    -0.971
+   ],
+   "ambient": 0.967,
+   "ambientSky": "#A6C2E6",
+   "ambientGround": "#A8A6B4",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 0.1,
+    "clouds": 0.12,
+    "shafts": 0,
+    "rainbow": 0
+   }
+  },
+  {
+   "d": 2862.2,
+   "skyImage": "sky_clear.jpg",
+   "skyTop": "#24569E",
+   "skyHorizon": "#F0B27C",
+   "fog": "#B9A9B8",
+   "fogStart": 83.3,
+   "fogEnd": 2500.0,
+   "sun": 1.63,
+   "sunColor": "#FFC27E",
+   "sunDir": [
+    0.176,
+    0.164,
+    -0.971
+   ],
+   "ambient": 0.967,
+   "ambientSky": "#A6C2E6",
+   "ambientGround": "#A8A6B4",
+   "exposure": 1.0,
+   "extra": {
+    "snowfall": 0.1,
+    "clouds": 0.12,
+    "shafts": 0,
+    "rainbow": 0
+   }
+  }
+ ]
+}
