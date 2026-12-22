@@ -331,7 +331,16 @@ final class RideController: ObservableObject {
     }
 
     /// Appears when a flip starts, follows Pip, fades 0.2 s after touchdown; a light tick when the dot enters the green.
+    /// UI tests (screen 10): the posed flip keeps its ring even where the frozen frame is not airborne.
+    private var ringPinned: Double?
+
     private func updateRing(_ dt: Double) {
+        if let a = ringPinned {
+            ring.shown = true
+            ring.degrees = remainder(a, 2 * .pi) * 180 / .pi
+            if ring.centre != pipScreen { ring.centre = pipScreen }
+            return
+        }
         let p = prevState, s = sim.state
         if s.air > 0 && s.flipArmed {
             let flip = p.air > 0 ? p.flip + (s.flip - p.flip) * renderAlpha : s.flip     // the angle Pip is drawn at
@@ -525,7 +534,7 @@ final class RideController: ObservableObject {
 
     func previewBanner(_ title: String, _ sub: String?) { banner = .init(title: title, subtitle: sub, style: .trick) }
     /// UI tests: the rider frozen mid-flip with the flip hint showing.
-    func previewFlip(_ angle: Double) { simV2?.previewFlip(angle); prevState = sim.state; flipHint = true }
+    func previewFlip(_ angle: Double) { simV2?.previewFlip(angle); prevState = sim.state; flipHint = true; ringPinned = angle == 0 ? nil : angle }
     /// UI tests: the banner of a landed flip (n turns, + = front).
     func previewFlipBanner(_ n: Int) { banner = flipBanner(n) }
 
