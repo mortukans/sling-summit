@@ -397,8 +397,11 @@ import XCTest
                 for n in watch.step(clock: ride.clock, from: row.before.d, d: a.d, time: a.time) {
                     switch n {
                     case .warning(_, let kind, let x): b.director.handle(.hazardWarning(kind: kind, x: x))
-                    case .passed(let id, let kind, let x, let last):
-                        b.director.handle(.hazardPassed(kind: kind, x: x, lastOfSeries: last))
+                    case .passed(let id, let kind, let x, let lastOne):
+                        b.director.handle(.hazardPassed(kind: kind, x: x, lastOfSeries: lastOne))
+                        // two side by side at the end are both the last
+                        let at = try XCTUnwrap(spots.first { $0.id == id }).d
+                        let last = !spots.contains { $0.name == kind && $0.d > at && $0.d - at < 4 * max(8, a.speed) }
                         guard let h = rules.hazards[kind] else { continue }
                         // the locked clock of the drawing says when it really happened
                         let hit = a.time - (ride.clock.phase(id, period: 1, time: a.time) ?? 0) - (HazardPlan.seen[kind] ?? 0)

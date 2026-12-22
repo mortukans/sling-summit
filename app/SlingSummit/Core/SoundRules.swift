@@ -218,7 +218,7 @@ struct HazardPlan {
     static let seen: [String: Double] = ["door": 0.45, "caveStone": 0.3, "lavaBomb": 0.3, "lightning": 0.13]
 
     struct Sound: Equatable { let kind: String, x: Double, isWarning: Bool }
-    private struct Item { let kind: String, x: Double, warnAt: Double?, passAt: Double; var warned = false, passed = false }
+    private struct Item { let kind: String, x: Double, warnAt: Double?, passAt: Double; var warned = false, passed = false, behind = false }
     private var items: [Item] = []
     init() {}
 
@@ -229,6 +229,7 @@ struct HazardPlan {
     /// What starts now. Every frame, with the time of the ride.
     mutating func due(now: Double) -> [Sound] {
         var out: [Sound] = []
+        defer { items.removeAll { $0.behind && $0.passed } }
         for i in items.indices {
             if let t = items[i].warnAt, !items[i].warned, now >= t {
                 items[i].warned = true
@@ -241,9 +242,11 @@ struct HazardPlan {
         }
         return out
     }
-    /// Pip is past it. True: its sound has not come yet (he was faster than expected, or nobody announced it) and must come now.
-    mutating func passed(_ kind: String, x: Double) -> Bool {
-        guard let i = items.firstIndex(where: { $0.kind == kind && $0.x == x }) else { return true }
+    /// Pip is past it. True: its sound must come now, because nobody announced it or it was announced late (right behind a
+    /// rescue point). When Pip is only a little faster than expected, the drawing strikes just behind him: the sound waits for it.
+    mutating func passed(_ kind: String, x: Double, now: Double) -> Bool {
+        guard let i = items.firstIndex(where: { $0.kind == kind && $0.x == x && !$0.behind }) else { return true }
+        if !items[i].passed, items[i].passAt - now < 0.3 { items[i].behind = true; items[i].warned = true; return false }
         return !items.remove(at: i).passed
     }
     /// Another one of this kind is still to come.
@@ -603,7 +606,9 @@ enum SoundHold: Hashable { case video, background, interruption, switchedOff }
             if kind == "train" { haptic(.hit) }                       // its horn stands in soundmap.json, by distance
             if let rule = library.map.hazards[kind] { hazards.announce(kind, x: x, rule: rule, now: max(0, rideTime)) }
         case .hazardPassed(let kind, let x, let last):
-            if library.map.hazards[kind] != nil, hazards.passed(kind, x: x) { strike(kind, x: x, last: last) }
+            if library.map.hazards[kind] != nil, hazards.passed(kind, x: x, now: max(0, rideTime)) {
+                strike(kind, x: x, last: isLast(kind, x: x) ?? last)
+            }
         case .wipeout: play("tumble"); haptic(.hit)
         case .trapFell:
             play("trap_fall")
@@ -661,17 +666,18 @@ enum SoundHold: Hashable { case video, background, interruption, switchedOff }
     }
 
     private func play(_ h: HazardPlan.Sound) {
-        guard h.isWarning else { strike(h.kind, x: h.x, last: isLast(h.kind, x: h.x)); return }
+        guard h.isWarning else { strike(h.kind, x: h.x, last: isLast(h.kind, x: h.x) ?? !hazards.waits(h.kind)); return }
         if let n = library.map.hazards[h.kind]?.warn, play(n, pan: side(h.x)) != nil || !soundOn { haptic(.light) }
     }
     private func strike(_ kind: String, x: Double, last: Bool) {
         guard let h = library.map.hazards[kind], let n = last ? h.last ?? h.pass : h.pass else { return }
         if play(n, pan: side(x)) != nil || !soundOn, kind == "lightning" { haptic(.heavy) }
     }
-    /// No other one of this kind follows within 4 s: the same rule as HazardWatch, but the sound needs it before Pip is there.
-    private func isLast(_ kind: String, x: Double) -> Bool {
+    /// No other one of this kind follows within 4 s: HazardWatch's rule, but the sound needs it before Pip is there, and two
+    /// side by side are both the last. nil: not in the course file.
+    private func isLast(_ kind: String, x: Double) -> Bool? {
         let all = hazardSpots(rideMap ?? "").filter { $0.name == kind }
-        guard let me = all.first(where: { abs($0.arrivalX - x) < 0.01 && $0.d > rideD - 5 }) else { return !hazards.waits(kind) }
+        guard let me = all.first(where: { abs($0.arrivalX - x) < 0.01 && $0.d > rideD - 12 }) else { return nil }
         return !all.contains { $0.d > me.d && $0.d - me.d < 4 * max(8, rideSpeed) }
     }
 
