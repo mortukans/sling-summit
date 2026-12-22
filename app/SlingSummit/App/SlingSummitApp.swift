@@ -59,8 +59,6 @@ struct ErrorInfo: Equatable {
 final class Router: ObservableObject {
     @Published var route: Route = .splash
     @Published var overlay: Overlay? = nil
-    /// Chests waiting to open after a level-complete card closes.
-    @Published var pendingChest: String? = nil
     var hideStatusBar: Bool { if case .ride = route { true } else { false } }
 
     func go(_ r: Route) {
@@ -108,7 +106,7 @@ struct RootView: View {
     @ViewBuilder private var content: some View {
         switch router.route {
         case .splash: SplashView()
-        case .home: HomeView()
+        case .home: HomeView().opensWaitingChest()
         case .levels: LevelsView()
         case .loading(let m): LoadingView(mode: m)
         case .ride(let m): RideView(mode: m).id(rideKey(m))
