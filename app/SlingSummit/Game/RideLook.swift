@@ -57,10 +57,10 @@ struct RideLook {
     /// Per-sky trims (linear RGB) on top of the relative keys, solved so each level's sunlit and shaded track
     /// land on the target pixels of TASKS fix 1 through that tone map. A key's trim blends with its backdrop mix.
     private static let sunTrim: [String: SIMD3<Float>] = [
-        "summit": [1.00, 1.30, 1.70], "harbor": [1.24, 1.47, 1.68], "timber": [1.58, 1.18, 0.61], "aurora": [1.76, 1.42, 0.77],
+        "summit": [1.00, 1.17, 1.70], "harbor": [1.05, 1.25, 1.43], "timber": [1.58, 1.18, 0.61], "aurora": [1.76, 1.42, 0.77],
     ]
     private static let ambientTrim: [String: SIMD3<Float>] = [
-        "summit": [0.79, 0.77, 0.87], "harbor": [0.80, 0.83, 0.81], "timber": [0.77, 0.74, 0.92], "aurora": [1.43, 1.11, 0.74],
+        "summit": [0.79, 0.77, 0.87], "harbor": [0.68, 0.71, 0.69], "timber": [0.77, 0.74, 0.92], "aurora": [1.43, 1.11, 0.74],
     ]
 
     /// One fixed look for maps that do not change along the ride.
@@ -196,7 +196,7 @@ final class RideAtmosphere {
     init(view: ARView, root: Entity, look: RideLook) {
         self.view = view
         self.look = look
-        sun.shadow = DirectionalLightComponent.Shadow(maximumDistance: 55, depthBias: 2)
+        sun.shadow = DirectionalLightComponent.Shadow(maximumDistance: 55, depthBias: 0.5)   // a larger bias loses Pip's shadow while he sits on the snow
         root.addChild(sun)
         for name in look.backdropNames { if let d = Self.dome(name) { domes[name] = d; root.addChild(d.e) } }
         if let grad = Self.fogGradient() {
@@ -455,20 +455,28 @@ final class SharedTextures {
         }
     }
 
-    func share(_ root: Entity, dir: String) {
+    /// Returns how many materials now use a shared texture.
+    @discardableResult
+    func share(_ root: Entity, dir: String) -> Int {
+        var shared = 0
         RideModels.forEach(root) { m in
             guard var model = m.model else { return }
+            // a material's name, or else the name of the mesh part (USD GeomSubset) drawn with it
+            var parts: [Int: String] = [:]
+            for mm in model.mesh.contents.models { for part in mm.parts { parts[part.materialIndex] = part.id } }
             var changed = false
             for i in model.materials.indices {
                 guard var p = model.materials[i] as? PhysicallyBasedMaterial else { continue }
-                let name = String((p.name ?? "").split(separator: "/").last ?? "")
+                let own = p.name ?? ""
+                let name = String((own.isEmpty ? parts[i] ?? "" : own).split(separator: "/").last ?? "")
                 guard let f = Self.files(dir, name) else { continue }
-                if var t = p.baseColor.texture, let s = texture(f.base) { t.resource = s; p.baseColor.texture = t; changed = true }
+                if var t = p.baseColor.texture, let s = texture(f.base) { t.resource = s; p.baseColor.texture = t; changed = true; shared += 1 }
                 if let e = f.emissive, var t = p.emissiveColor.texture, let s = texture(e) { t.resource = s; p.emissiveColor.texture = t; changed = true }
                 model.materials[i] = p
             }
             if changed { m.model = model }
         }
+        return shared
     }
 }
 
