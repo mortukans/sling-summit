@@ -97,8 +97,10 @@ struct RootView: View {
             // a tap on the free box message; a paused ride is paid by RideView when it closes
             FreeBoxNotifications.onOpen = { if router.route != .splash { router.go(.home) } }
             store.startSession()
+            RideController.payLeftover(into: store)        // a ride the app was closed in
             ScreenJump.apply(store: store, router: router)
         }
+        .onChange(of: scenePhase) { _, p in if p != .active { RideController.running?.appWentAway() } }
         .task { if store.save.tutorialDone { await AdService.shared.prepare() } }
         .onChange(of: store.save.tutorialDone) { _, done in if done { Task { await AdService.shared.prepare() } } }
     }
