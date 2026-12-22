@@ -49,7 +49,7 @@ jobs:
       - name: Generate Xcode project
         working-directory: app
         run: |
-          brew install xcodegen
+          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen || brew install xcodegen
           xcodegen generate
           xcodebuild -list -project SlingSummit.xcodeproj
 
@@ -66,17 +66,34 @@ jobs:
           echo "Using simulator: $NAME"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
 
-      - name: Build + unit tests
+      # Everything is built once here. All later steps only run tests (test-without-building).
+      # ENABLE_ONLY_ACTIVE_RESOURCES=NO: the same build also runs on the iPhone SE, the Pro Max and the iPad.
+      - name: Build
+        id: build
         working-directory: app
         run: |
-          xcodebuild test \
+          OK=1
+          xcodebuild build-for-testing \
+            -project SlingSummit.xcodeproj -scheme SlingSummit -configuration Debug \
+            -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            ENABLE_ONLY_ACTIVE_RESOURCES=NO \
+            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || OK=0
+          grep -E "error:|[*][*] (TEST|BUILD)" "$RUNNER_TEMP/xcodebuild.log" | sort -u | head -200 || true
+          [ "$OK" = 1 ]
+
+      - name: Unit tests
+        working-directory: app
+        run: |
+          OK=1
+          xcodebuild test-without-building \
             -project SlingSummit.xcodeproj -scheme SlingSummit -configuration Debug \
             -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
             -derivedDataPath "$RUNNER_TEMP/dd" \
             -only-testing:SlingSummitTests -parallel-testing-enabled NO \
-            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/xcodebuild.log" 2>&1 || true
-          grep -E "error:|Test Case .* failed|XCTAssert|Executed [0-9]+ tests|[*][*] (TEST|BUILD)" "$RUNNER_TEMP/xcodebuild.log" | sort -u | head -200 || true
-          grep -qF "** TEST SUCCEEDED **" "$RUNNER_TEMP/xcodebuild.log"
+            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/xcodebuild-unit.log" 2>&1 || OK=0
+          grep -E "error:|Test Case .* failed|XCTAssert|Executed [0-9]+ tests|[*][*] (TEST|BUILD)" "$RUNNER_TEMP/xcodebuild-unit.log" | sort -u | head -200 || true
+          [ "$OK" = 1 ]
 
       - name: Clean status bar for store screenshots
         if: ${{ inputs.store_shots }}
@@ -93,23 +110,24 @@ jobs:
           TEST_RUNNER_STORE_SHOTS: ${{ inputs.store_shots && '1' || '0' }}
         run: |
           mkdir -p "$RUNNER_TEMP/screenshots"
+          OK=1
           ONLY="-only-testing:SlingSummitUITests"
           if [ -n "${{ inputs.ui_only }}" ]; then
             ONLY=""; for t in ${{ inputs.ui_only }}; do ONLY="$ONLY -only-testing:SlingSummitUITests/$t"; done
           fi
-          xcodebuild test \
+          xcodebuild test-without-building \
             -project SlingSummit.xcodeproj -scheme SlingSummit -configuration Debug \
             -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
             -derivedDataPath "$RUNNER_TEMP/dd" \
             $ONLY -parallel-testing-enabled NO \
             -skip-testing:SlingSummitUITests/ScreensUITests/test50_PlayLevelForRecording \
-            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/xcodebuild-ui.log" 2>&1 || true
+            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/xcodebuild-ui.log" 2>&1 || OK=0
           grep -E "error:|Test Case .* (failed|passed)|Executed [0-9]+ tests|[*][*] (TEST|BUILD)" "$RUNNER_TEMP/xcodebuild-ui.log" | sort -u | head -150 || true
           ls "$RUNNER_TEMP/screenshots" | head -80 || true
-          grep -qF "** TEST SUCCEEDED **" "$RUNNER_TEMP/xcodebuild-ui.log"
+          [ "$OK" = 1 ]
 
       - name: Screen recording of one level
-        if: ${{ always() && !inputs.quick && inputs.ui_only == '' }}
+        if: ${{ always() && steps.build.outcome == 'success' && !inputs.quick && inputs.ui_only == '' }}
         continue-on-error: true
         working-directory: app
         run: |
@@ -118,7 +136,7 @@ jobs:
           xcrun simctl io booted recordVideo --codec=h264 --force "$RUNNER_TEMP/recording/level-1-09.mp4" &
           REC=$!
           sleep 2
-          xcodebuild test \
+          xcodebuild test-without-building \
             -project SlingSummit.xcodeproj -scheme SlingSummit -configuration Debug \
             -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
             -derivedDataPath "$RUNNER_TEMP/dd" \
@@ -138,7 +156,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: iPhone SE pass (smallest screen) — every screen
-        if: ${{ always() && !inputs.quick && inputs.ui_only == '' }}
+        if: ${{ always() && steps.build.outcome == 'success' && !inputs.quick && inputs.ui_only == '' }}
         continue-on-error: true
         working-directory: app
         env:
@@ -152,7 +170,7 @@ jobs:
           fi
           echo "Using $SE"
           mkdir -p "$RUNNER_TEMP/screenshots-se"
-          xcodebuild test \
+          xcodebuild test-without-building \
             -project SlingSummit.xcodeproj -scheme SlingSummit -configuration Debug \
             -destination "platform=iOS Simulator,name=$SE" \
             -derivedDataPath "$RUNNER_TEMP/dd" \
@@ -165,7 +183,7 @@ jobs:
           ls "$RUNNER_TEMP/screenshots-se" | head -80 || true
 
       - name: Largest iPhone and an iPad — Home and one level
-        if: ${{ always() && !inputs.quick && inputs.ui_only == '' }}
+        if: ${{ always() && steps.build.outcome == 'success' && !inputs.quick && inputs.ui_only == '' }}
         continue-on-error: true
         working-directory: app
         run: |
@@ -177,7 +195,7 @@ jobs:
             OUT="$RUNNER_TEMP/screenshots-devices/$TAG"
             mkdir -p "$OUT"
             echo "Using $DEV -> $OUT"
-            TEST_RUNNER_SCREENSHOT_DIR="$OUT" xcodebuild test \
+            TEST_RUNNER_SCREENSHOT_DIR="$OUT" xcodebuild test-without-building \
               -project SlingSummit.xcodeproj -scheme SlingSummit -configuration Debug \
               -destination "platform=iOS Simulator,name=$DEV" \
               -derivedDataPath "$RUNNER_TEMP/dd" \
@@ -232,6 +250,7 @@ jobs:
           name: test-results
           path: |
             ${{ runner.temp }}/xcodebuild.log
+            ${{ runner.temp }}/xcodebuild-unit.log
             ${{ runner.temp }}/xcodebuild-ui.log
             ${{ runner.temp }}/crashes/
           retention-days: 7

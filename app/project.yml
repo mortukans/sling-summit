@@ -32,7 +32,20 @@ targets:
       - path: SlingSummit
         excludes:
           - "Resources/Art3D"
+          - "Resources/Sounds"
+          - "Resources/gear"
+          - "Resources/economy"
+      # Folder references: new files inside them never change the project. Each lands in the bundle under its own name.
       - path: SlingSummit/Resources/Art3D
+        type: folder
+        buildPhase: resources
+      - path: SlingSummit/Resources/Sounds
+        type: folder
+        buildPhase: resources
+      - path: SlingSummit/Resources/gear
+        type: folder
+        buildPhase: resources
+      - path: SlingSummit/Resources/economy
         type: folder
         buildPhase: resources
       # The game rules: the same files as the SwiftPM package app/SummitRules (`swift test`, no Mac needed).
