@@ -472,33 +472,32 @@ struct PaywallView: View {
             ZStack(alignment: .topTrailing) {
                 SceneBackground(name: "bg.aurora")
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: 14) {
+                    VStack(spacing: 12) {
                         Image("rider.pip").resizable().scaledToFit()
-                            .frame(height: compact ? 140 : min(240, g.size.height * 0.28))
-                            .mask(LinearGradient(stops: [.init(color: .black, location: 0.7), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
-                            .padding(.top, compact ? 4 : 20)
+                            .frame(height: compact ? 120 : min(190, g.size.height * 0.22))
+                            .mask(LinearGradient(stops: [.init(color: .black, location: 0.65), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+                            .padding(.bottom, -12)
                             .accessibilityHidden(true)
                         HStack(spacing: 14) {
-                            Image("icon.crown").resizable().scaledToFit().frame(width: 46, height: 46)
+                            Image("icon.crown").resizable().scaledToFit().frame(width: 42, height: 42)
                             Text("Summit Club").font(SSFont.display(40)).foregroundStyle(.white).titleShadow().lineLimit(1).minimumScaleFactor(0.7)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
-                        VStack(alignment: .leading, spacing: compact ? 10 : 16) {
+                        VStack(alignment: .leading, spacing: compact ? 8 : 12) {
                             perk("icon.ad", "No ads between runs")
                             perk("icon.rocket", "Bonus rewards without videos")
                             perk("icon.gem", "50 gems every week")
                             perk("icon.sled", "An exclusive sled every season")
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        Spacer(minLength: 8)
+                        Spacer(minLength: 4)
                         plan(true, "Yearly", detail: yearlyDetail,
                              price: price(Products.clubYearly), per: "a year", badge: saving.map { "SAVE \($0)%" })
                         plan(false, "Monthly", detail: "No trial", price: price(Products.clubMonthly), per: "a month", badge: nil)
                         Button { subscribe() } label: { Text(yearly && trial != nil ? "START FREE TRIAL" : "SUBSCRIBE").frame(maxWidth: .infinity) }
                             .buttonStyle(GemButtonStyle(style: .primary, size: .large))
                             .accessibilityIdentifier("paywall.subscribe")
-                            .padding(.top, 4)
                         Text(terms).font(SSFont.body(13, relativeTo: .footnote)).foregroundStyle(SSColor.textSecondary).multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: 20) {
@@ -551,7 +550,7 @@ struct PaywallView: View {
     }
 
     private var terms: String {
-        let renew = "Renews automatically unless cancelled at least 24 hours before the period ends. Manage or cancel in your Apple Account settings."
+        let renew = "Renews automatically unless cancelled at least 24 hours before the period ends."
         if !yearly { return "\(price(Products.clubMonthly) ?? "The monthly price") per month. \(renew)" }
         let year = "\(price(Products.clubYearly) ?? "the yearly price") per year"
         return trial.map { "Free for \($0), then \(year). \(renew)" } ?? "\(year.prefix(1).uppercased() + year.dropFirst()). \(renew)"
@@ -570,12 +569,12 @@ struct PaywallView: View {
         return Button { yearly = isYearly } label: {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(SSFont.display(24))
-                    if !detail.isEmpty { Text(detail).font(SSFont.body(14, relativeTo: .footnote)).foregroundStyle(SSColor.textSecondary).lineLimit(2).minimumScaleFactor(0.8) }
+                    Text(title).font(SSFont.display(22))
+                    if !detail.isEmpty { Text(detail).font(SSFont.body(13, relativeTo: .footnote)).foregroundStyle(SSColor.textSecondary).lineLimit(2).minimumScaleFactor(0.85) }
                 }
                 Spacer(minLength: 6)
                 VStack(alignment: .trailing, spacing: 0) {
-                    Text(price ?? "—").font(SSFont.display(isYearly ? 32 : 24)).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(price ?? "—").font(SSFont.display(isYearly ? 30 : 22)).lineLimit(1).minimumScaleFactor(0.6)
                     Text(per).font(SSFont.body(14, weight: .black)).foregroundStyle(SSColor.textSecondary)
                 }
             }
