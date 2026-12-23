@@ -138,7 +138,9 @@ final class Ride3DRenderer {
         }
         render(dt: 1.0 / 60)
         let off = LaunchConfig.shared.off
-        if off.contains("particles") { for e in [spray, snowfall, speedLines, bursts] { e.isEnabled = false } }
+        for (name, e) in [("snowfall", snowfall), ("spray", spray), ("speedlines", speedLines), ("bursts", bursts)] where off.contains(name) || off.contains("particles") {
+            e.isEnabled = false
+        }
         if off.contains("pip") { pipRig.isEnabled = false }
         atmosphere?.leaveOut(off)
     }

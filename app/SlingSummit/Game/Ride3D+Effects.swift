@@ -110,7 +110,7 @@ extension Ride3DRenderer {
     /// Exactly one rider is in the scene, always (review of build 14, fault 2). Test builds count once a second.
     func checkRiders() {
         #if DEBUG || TESTER_MAX
-        guard Int(time) != Self.ridersCheckedAt else { return }
+        guard Int(time) != Self.ridersCheckedAt, !LaunchConfig.shared.off.contains("pip") else { return }
         Self.ridersCheckedAt = Int(time)
         let n = countRiders(root)
         guard n > 1 || (n == 0 && controller?.phase == .riding) else { return }
