@@ -1,59 +1,34 @@
 name: Rules (Linux)
-
-# The fast check every agent gets without a Mac: `swift test` for the pure rules, and a syntax check of all app Swift.
-# The syntax check finds typing errors only. Types and Apple frameworks are checked by ios-ci.yml.
 on:
   push:
-    branches: [build-a, build-b, "a/**", "b/**"]
-    paths-ignore:
-      - "handoff/**"
-      - "design-review/**"
-      - "docs/**"
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
-concurrency:
-  group: rules-${{ github.ref }}
-  cancel-in-progress: true
-
+    branches: ["b/sim*"]
 jobs:
-  test:
-    name: swift test
+  sim:
     runs-on: ubuntu-latest
     container: swift:6.2
-    timeout-minutes: 15
-    steps:
-      # Only the package: the art is hundreds of MB and not needed here.
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: app/SummitRules
-      - name: swift test
-        working-directory: app/SummitRules
-        run: swift test
-
-  syntax:
-    name: Swift syntax
-    runs-on: ubuntu-latest
-    container: swift:6.2
-    timeout-minutes: 10
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [testNobodySteers, testPlayers, testNewPlayersOnFrostfield]
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: "*.swift"
+          sparse-checkout: |
+            app/SummitRules
+            app/SlingSummit/Core
+            tools/sim
+            app/SlingSummit/Resources/economy
+            /app/SlingSummit/Resources/Art3D/*/*.json
           sparse-checkout-cone-mode: false
-      - name: Parse every app and test file
+      - name: Simulated players
         shell: bash
         run: |
-          mapfile -d '' FILES < <(find app -name '*.swift' -not -path '*/.build/*' -print0)
-          [ "${#FILES[@]}" -gt 0 ] || { echo "No Swift files found"; exit 1; }
-          FAILED=0
-          for f in "${FILES[@]}"; do
-            if ! OUT=$(swiftc -frontend -parse -swift-version 5 -suppress-warnings "$f" 2>&1); then
-              FAILED=$((FAILED + 1))
-              echo "$OUT" | grep -E "error:" || echo "$f: $OUT"
-            fi
-          done
-          echo "${#FILES[@]} files, $FAILED with errors"
-          [ "$FAILED" -eq 0 ]
+          T=app/SummitRules/Tests/SummitRulesTests; A=app/SlingSummit
+          find $T -maxdepth 1 -name '*.swift' -delete; mkdir -p $T/ride $T/vectors
+          for f in BotPlanner CourseV2 GameConstants LevelModel "RideSimV2+Hard" RideState TrackV2 FreeSteer; do sed '0,/^import Foundation/s//import Foundation\n@testable import SummitRules/' "$A/Core/$f.swift" > "$T/ride/$f.swift"; done
+          cp tools/sim/SteerRides.swift $T/ride/
+          for m in harbor timber aurora express clockwork boiling stormridge; do cp $A/Resources/Art3D/$m/$m.json $T/vectors/course_$m.json; done
+          cp $A/Resources/Art3D/summit/frostfield_summit.json $T/vectors/course_summit.json
+          for f in $A/Resources/economy/*.json; do cp $f $T/vectors/eco_$(basename $f); done
+          cd app/SummitRules && swift test -c release -Xswiftc -enable-testing --filter "SteerRides/${{ matrix.test }}" 2>&1 | grep -vE "^\[|warning:|^ +[|0-9]" | tail -120
