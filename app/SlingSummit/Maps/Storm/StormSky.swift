@@ -46,6 +46,7 @@ final class StormSky {
         }
 
         if let t = Art3D.shared.texture("effects", "fx_glow_warm") {
+            haloMaterial.writesDepth = false
             haloMaterial.color = .init(tint: UIColor(red: 1, green: 0.82, blue: 0.48, alpha: 1), texture: .init(t))
             for i in 0..<24 {
                 let e = ModelEntity(mesh: Art3D.shared.uprightPlane(1, 1), materials: [])
@@ -156,6 +157,7 @@ final class StormSky {
         m.color = .init(tint: color)
         m.blending = .transparent(opacity: .init(scale: opacity))
         m.faceCulling = .none
+        m.writesDepth = false               // the fog further away goes on behind it
         return m
     }
 }

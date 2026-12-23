@@ -52,6 +52,7 @@ final class BoilingEruption {
         m.color = .init(tint: color, texture: t.map { MaterialParameters.Texture($0) })
         m.blending = .transparent(opacity: .init(scale: opacity))
         m.faceCulling = .none
+        m.writesDepth = false
         return m
     }
 
@@ -86,6 +87,7 @@ final class BoilingEruption {
             var u = UnlitMaterial(applyPostProcessToneMap: false)
             u.color = .init(tint: UIColor(red: 1, green: 0.82, blue: 0.56, alpha: 1), texture: t)
             u.blending = .transparent(opacity: .init(scale: 0.999))      // see-through things are drawn after the fog
+            u.writesDepth = false
             m.model?.materials = [u]
             m.components.set(ModelSortGroupComponent(group: RideWeather.sortGroup, order: 25))
             RideModels.noShadow(m)

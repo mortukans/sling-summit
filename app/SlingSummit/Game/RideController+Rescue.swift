@@ -123,14 +123,11 @@ extension RideController {
 
     // MARK: test screens
 
-    /// UI tests: the question after a ride without steering (it ends in the first trap).
+    /// UI tests: the question, with Pip at the first trap of the map.
     func previewRescue() {
-        launch(power: 1)
-        guard let v2 = simV2 else { return }
-        while !v2.s.ended { v2.step() }
-        prevState = sim.state
-        renderAlpha = 1
-        publishHUD()
-        if v2.trappedIn != nil { phase = .rescue }
+        guard let v2 = simV2, let trap = v2.c.data.hard?.traps.first else { return }
+        previewFreeze(at: trap.d0 + 1)
+        v2.trappedIn = trap
+        phase = .rescue
     }
 }

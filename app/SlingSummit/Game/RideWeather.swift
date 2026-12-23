@@ -148,6 +148,9 @@ final class RideWeather {
             var l = l
             paint(&l, [1, 1, 1], opacity: second ? s.mix : first ? 1 : 0, eye: eye)
             l.e.scale = SIMD3(repeating: Self.skyRadius * (second ? 0.98 : 1))
+            if second != l.e.components.has(ModelSortGroupComponent.self) {        // over the first picture, under the fog
+                if second { l.e.components.set(ModelSortGroupComponent(group: Self.sortGroup, order: 1)) } else { l.e.components.remove(ModelSortGroupComponent.self) }
+            }
             pictures[name] = l
         }
         if var l = base { paint(&l, s.horizon, opacity: 1, eye: eye); base = l }
@@ -165,6 +168,7 @@ final class RideWeather {
         l.shown = new
         l.m.color = .init(tint: RideLook.color(c), texture: l.m.color.texture)
         l.m.blending = opacity >= 1 ? .opaque : .transparent(opacity: .init(scale: opacity))
+        l.m.writesDepth = opacity >= 1
         l.e.model?.materials = [l.m]
     }
 
@@ -304,15 +308,52 @@ final class RideWeather {
         volcano = e
         if let c = object("obj_smokeColumn", textures) {
             sort(c, order: 21)
+            RideModels.seeThrough(c, order: nil)
             c.position = [0, 296, 20]            // the crater
             e.addChild(c)
             smoke = c
         }
+        setupHaze()
+    }
+
+    /// The foot of the mountain disappears in the haze, as everything else on the horizon does: a band of fog in front of it.
+    private var hazeBand: Layer?
+
+    private func setupHaze() {
+        let low: Float = -14, high: Float = 4.5, radius: Float = 560, segs = 48
+        guard let t = Self.alphaTexture(4, 64, { _, v in 1 - Self.smooth((low + v * (high - low) - 0.5) / (high - 0.5)) }) else { return }
+        var pos: [SIMD3<Float>] = [], uv: [SIMD2<Float>] = [], idx: [UInt32] = []
+        for (v, lat) in [(Float(0.01), low * .pi / 180), (0.99, high * .pi / 180)] {
+            for j in 0...segs {
+                let a = Float(j) / Float(segs) * 2 * .pi
+                pos.append([radius * sin(a), radius * tan(lat), -radius * cos(a)])
+                uv.append([0.5, v])
+            }
+        }
+        for j in 0..<UInt32(segs) {
+            let a = j, b = j + 1, c = j + UInt32(segs) + 1, d = c + 1
+            idx += [a, b, c, b, d, c]
+        }
+        var desc = MeshDescriptor(name: "haze")
+        desc.positions = MeshBuffers.Positions(pos)
+        desc.normals = MeshBuffers.Normals(pos.map { -simd_normalize($0) })
+        desc.textureCoordinates = MeshBuffers.TextureCoordinates(uv)
+        desc.primitives = .triangles(idx)
+        guard let mesh = try? MeshResource.generate(from: [desc]) else { return }
+        var m = UnlitMaterial(applyPostProcessToneMap: false)
+        m.color = .init(tint: .white, texture: .init(t))
+        m.faceCulling = .none
+        let e = ModelEntity(mesh: mesh, materials: [m])
+        e.components.set(ModelSortGroupComponent(group: Self.sortGroup, order: 28))      // after mountain, smoke and eruption (19–26)
+        RideModels.noShadow(e)
+        root.addChild(e)
+        hazeBand = Layer(e: e, m: m, shown: nil)
     }
 
     private func updateVolcano(_ s: SkySample, d: Double, eye: SIMD3<Float>) {
         guard let volcano, let v = own.volcano, v.scale.count == 2 else { return }
         volcano.isEnabled = s.fogEnd > 140               // not from inside the Lava Tube
+        if var h = hazeBand { paint(&h, s.fog, opacity: volcano.isEnabled ? 0.97 : 0, eye: eye); hazeBand = h }
         guard volcano.isEnabled else { return }
         let grow = Self.smooth(Float(d / 2300))
         volcano.position = eye + [Float(sin(v.bearing) * v.distance), -48, Float(-cos(v.bearing) * v.distance)]
@@ -350,6 +391,7 @@ final class RideWeather {
                 var u = UnlitMaterial(applyPostProcessToneMap: false)
                 if let t = (old as? PhysicallyBasedMaterial)?.baseColor.texture { u.color = .init(tint: .white, texture: t) }
                 u.faceCulling = .none
+                u.writesDepth = false
                 return u
             }
             m.model = model
@@ -385,6 +427,7 @@ final class RideWeather {
         shaftMaterial = UnlitMaterial(applyPostProcessToneMap: false)
         shaftMaterial.color = .init(tint: RideLook.color([0.62, 0.74, 0.92]), texture: .init(t))
         shaftMaterial.faceCulling = .none
+        shaftMaterial.writesDepth = false
         for (i, a) in [Float(-0.62), -0.24, 0.2, 0.66].enumerated() {
             let e = ModelEntity(mesh: .generatePlane(width: 13 + Float(i % 3) * 5, height: 120), materials: [shaftMaterial])
             RideModels.noShadow(e)

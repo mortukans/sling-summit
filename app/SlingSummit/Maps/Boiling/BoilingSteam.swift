@@ -212,9 +212,11 @@ final class BoilingSteam {
             m.color = .init(tint: UIColor(red: 1, green: 0.62, blue: 0.24, alpha: 1), texture: glow.map { MaterialParameters.Texture($0) })
             m.blending = .transparent(opacity: .init(scale: 0.8))
             m.faceCulling = .none
+            m.writesDepth = false
             let light = ModelEntity(mesh: .generatePlane(width: size * 3.4, height: size * 3.4), materials: [m])
             light.position = [0, size * 0.7, 0]
             RideModels.noShadow(light)
+            RideModels.seeThrough(light, order: 46)
             e.addChild(light)
             guard !calm else { return e }
             var p = ParticleEmitterComponent()

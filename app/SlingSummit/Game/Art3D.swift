@@ -40,6 +40,8 @@ final class Art3D {
         }
         if let name = key.split(separator: "/").last, Self.gold.contains(String(name)) { RideModels.matteMetal(e) }
         shareObjectTextures(e, key: key)
+        // the golden flake's glow, steam, smoke and geyser jets: soft pictures that must not cut a square out of the fog
+        if key.hasSuffix("/obj_flake") || key.hasPrefix("boiling/objects/") { RideModels.seeThrough(e, order: key.hasSuffix("obj_geyserPlume") ? 44 : 45) }
         protos[key] = e
         return e.clone(recursive: true)
     }

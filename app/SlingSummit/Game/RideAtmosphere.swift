@@ -26,6 +26,30 @@ enum RideModels {
         }
     }
 
+    /// Every material writes depth unless told otherwise, see-through ones too: a glow then hides the fog behind it (a clear
+    /// square in the haze) and a fog shell hides the volcano. This makes the see-through parts of `e` hide nothing and,
+    /// with `order`, draws them after the fog shells (10–17).
+    @MainActor static func seeThrough(_ e: Entity, order: Int32?) {
+        forEach(e) { m in
+            guard var model = m.model else { return }
+            var clear = 0
+            for i in model.materials.indices {
+                if var p = model.materials[i] as? PhysicallyBasedMaterial, case .transparent = p.blending {
+                    p.writesDepth = false
+                    model.materials[i] = p
+                    clear += 1
+                } else if var u = model.materials[i] as? UnlitMaterial, case .transparent = u.blending {
+                    u.writesDepth = false
+                    model.materials[i] = u
+                    clear += 1
+                }
+            }
+            guard clear > 0 else { return }
+            m.model = model
+            if let order, clear == model.materials.count { m.components.set(ModelSortGroupComponent(group: RideWeather.sortGroup, order: order)) }
+        }
+    }
+
     /// Sky, fog and effect geometry must not block the sun.
     static func noShadow(_ e: Entity) { e.components.set(DynamicLightShadowComponent(castsShadow: false)) }
 }
@@ -69,6 +93,7 @@ final class RideAtmosphere {
                 m.color = .init(tint: .white, texture: VeilTexture.clamped(grad))
                 m.blending = .transparent(opacity: .init(scale: Self.shellOpacity[i]))
                 m.faceCulling = .none
+                m.writesDepth = false               // the volcano and the rainbow behind it are drawn later
                 let e = ModelEntity(mesh: mesh, materials: [m])
                 e.components.set(ModelSortGroupComponent(group: sortGroup, order: Int32(10 + i)))
                 RideModels.noShadow(e)
@@ -158,6 +183,7 @@ final class RideAtmosphere {
             var m = d.m
             if b {
                 m.blending = .transparent(opacity: .init(scale: opacity))
+                m.writesDepth = false
                 d.e.components.set(ModelSortGroupComponent(group: sortGroup, order: 0))
             } else {
                 d.e.components.remove(ModelSortGroupComponent.self)
@@ -176,6 +202,7 @@ final class RideAtmosphere {
             var m = UnlitMaterial(applyPostProcessToneMap: false)
             m.color = .init(tint: .white, texture: .init(t))
             m.blending = .transparent(opacity: .init(scale: 0.4))
+            m.writesDepth = false
             m.faceCulling = .none
             let e = ModelEntity(mesh: .generatePlane(width: dist * 1.4, height: dist * 0.35), materials: [m])
             e.components.set(ModelSortGroupComponent(group: sortGroup, order: Int32(1 + i)))

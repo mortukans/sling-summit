@@ -125,6 +125,7 @@ final class ClockworkExtras: MapExtras {
                 var soft = UnlitMaterial(applyPostProcessToneMap: false)
                 soft.color = .init(tint: Self.mint, texture: .init(glow))
                 soft.blending = .transparent(opacity: .init(scale: 1))
+                soft.writesDepth = false
                 let halo = ModelEntity(mesh: .generatePlane(width: 3, height: 3), materials: [soft])
                 halo.position = [0, 0, 0.56]                 // just in front of the lamp, facing Pip
                 halo.components.set(ModelSortGroupComponent(group: RideWeather.sortGroup, order: 24))     // after the fog
