@@ -82,13 +82,13 @@ final class StormSky {
 
     private func updateFog(_ color: SIMD3<Float>, _ density: Double, eye: SIMD3<Float>) {
         let opacity = StormAir.shells(density: density).map(Float.init)
-        let recolor = simd_reduce_max(simd_abs(color - fogColor)) > 0.004
+        let recolor = simd_reduce_max(simd_abs(color - fogColor)) > 0.008
         if recolor { fogColor = color }
         for (i, e) in shells.enumerated() {
             e.isEnabled = opacity[i] > 0.004
             guard e.isEnabled else { shown[i] = 0; continue }
             e.position = eye
-            guard recolor || abs(opacity[i] - shown[i]) > 0.004 else { continue }
+            guard recolor || abs(opacity[i] - shown[i]) > 0.01 else { continue }
             shown[i] = opacity[i]
             e.model?.materials = [Self.plain(RideLook.color(color), opacity[i])]
         }

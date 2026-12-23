@@ -164,7 +164,7 @@ final class RideWeather {
         guard l.e.isEnabled else { return }
         l.e.position = eye
         let new = SIMD4<Float>(c, opacity)
-        if let old = l.shown, simd_reduce_max(simd_abs(old - new)) < 0.003 { return }
+        if let old = l.shown, simd_reduce_max(simd_abs(old - new)) < 0.008 { return }
         l.shown = new
         l.m.color = .init(tint: RideLook.color(c), texture: l.m.color.texture)
         l.m.blending = opacity >= 1 ? .opaque : .transparent(opacity: .init(scale: opacity))
@@ -248,11 +248,21 @@ final class RideWeather {
 
     private var sea: ModelEntity?
     private var puffs: [(e: Entity, x: Float, z: Float, y: Float, size: Float)] = []
-    private static let seaTile: Float = 0.0111111                         // its texture: repeats per metre
+    private var seaMiddle = SIMD3<Float>.zero
 
     private func setupClouds(_ textures: SharedTextures) {
         if let e = object("cloudSea", textures) {
             RideModels.forEach(e) { if sea == nil, $0.model != nil { sea = $0 } }
+            // It lies still in the world, twice as wide, under the middle of the course. Following the camera would need its
+            // picture moved back in every frame, and that makes a new material each time.
+            if let id = CourseV2.maps.first(where: { $0.dir == dir })?.levelId, let c = CourseV2.forLevel(id) {
+                seaMiddle = (c.world(0, 0, 0) + c.world(c.length, 0, 0)) / 2
+            }
+            if let sea, var p = sea.model?.materials.first as? PhysicallyBasedMaterial {
+                p.textureCoordinateTransform.scale = [2, 2]
+                sea.model?.materials = [p]
+                sea.setScale([2, 1, 2], relativeTo: nil)
+            }
             root.addChild(e)
         }
         guard let puff = object("cloudPuff", textures) else { return }
@@ -269,15 +279,7 @@ final class RideWeather {
         guard sea != nil || !puffs.isEmpty, let under = s.extra["cloud"] else { return }
         let y = height(d) + under
         let drift = Float(clock) * 1.5
-        if let sea {
-            // the sheet follows the camera, its picture stays where it is in the world
-            sea.setPosition([eye.x, y, eye.z], relativeTo: nil)
-            if var p = sea.model?.materials.first as? PhysicallyBasedMaterial {
-                let u = (eye.x - drift) * Self.seaTile, v = eye.z * Self.seaTile
-                p.textureCoordinateTransform.offset = [u - floor(u), v - floor(v)]
-                sea.model?.materials = [p]
-            }
-        }
+        sea?.setPosition([seaMiddle.x + drift, y, seaMiddle.z], relativeTo: nil)
         // puffs stand still in the world; whoever falls behind comes back in front
         let span: Float = 1400
         for p in puffs {

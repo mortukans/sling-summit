@@ -94,6 +94,7 @@ final class RideAtmosphere {
     private var envColor: SIMD3<Float>?
     private var envPending = false
     private static var environments: [String: Task<EnvironmentResource?, Never>] = [:]
+    private static var recent: [String] = []            // the last few stay: each one costs memory on the graphics chip
     private var fogColor: SIMD3<Float>?
     private var fogOpacity: [Float] = []
     private let sortGroup = RideWeather.sortGroup      // one group with the weather: rainbow and volcano draw after the fog
@@ -176,8 +177,8 @@ final class RideAtmosphere {
     }
 
     private func updateFog(_ fog: SIMD3<Float>, opacity: [Float]) {
-        let recolour = fogColor.map({ simd_reduce_max(simd_abs($0 - fog)) > 0.002 }) ?? true
-        let refade = fogOpacity.count != opacity.count || zip(fogOpacity, opacity).contains { abs($0 - $1) > 0.004 }
+        let recolour = fogColor.map({ simd_reduce_max(simd_abs($0 - fog)) > 0.006 }) ?? true      // each repaint makes 8 new materials
+        let refade = fogOpacity.count != opacity.count || zip(fogOpacity, opacity).contains { abs($0 - $1) > 0.01 }
         guard recolour || refade else { return }
         fogColor = fog
         fogOpacity = opacity
@@ -296,14 +297,17 @@ final class RideAtmosphere {
     /// The light of this place is in the scene (RideView waits for it before it shows the ride).
     var lit: Bool { !envPending }
 
-    /// Image-based light: the ambient colour from above, a little darker from below. One per colour, kept.
+    /// Image-based light: the ambient colour from above, a little darker from below. One per colour; the last four are kept.
     static func environment(_ exact: SIMD3<Float>) async -> EnvironmentResource? {
         // steps of 1/32: neighbouring colours share one light map
         let tint = (exact * 32).rounded(.toNearestOrAwayFromZero) / 32
         let key = "\(Int(tint.x * 128))-\(Int(tint.y * 128))-\(Int(tint.z * 128))"
+        recent.removeAll { $0 == key }
+        recent.append(key)
         if let t = environments[key] { return await t.value }
         let t = Task { await makeEnvironment(tint) }
         environments[key] = t
+        while recent.count > 4 { environments[recent.removeFirst()] = nil }
         return await t.value
     }
 

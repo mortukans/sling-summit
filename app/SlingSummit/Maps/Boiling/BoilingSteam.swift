@@ -15,7 +15,7 @@ final class BoilingSteam {
     private var landed = Set<String>()
     private var thundered = false
     private var lava: [ModelEntity] = []
-    private var lookForLava = 0.0
+    private var lookForLava = 0.0, lavaMoved = -1.0
 
     init(ride: Ride3DRenderer, things: MovingThings) {
         self.ride = ride
@@ -260,7 +260,7 @@ final class BoilingSteam {
         // The water in the jets turns around its axis. Not upwards: the picture fades out at its top, and running along
         // the height would bring its solid foot round to the top as a hard band.
         for h in awake where h.d > m.d - 20 && h.d < m.d + 110 {
-            if let e = things.entity(h.id + "#plume") { Self.swirl(e, by: m.time * 0.3) }
+            things.entity(h.id + "#plume")?.orientation *= simd_quatf(angle: Float(remainder(m.time * 0.8, 2 * .pi)), axis: [0, 1, 0])
         }
         flowLava(m, ride)
     }
@@ -290,21 +290,10 @@ final class BoilingSteam {
             lookForLava = 1
             lava = ride.root.children.compactMap { $0.findEntity(named: "lava") as? ModelEntity }
         }
+        // 8 times a second is enough for 25 cm a second; every step makes new materials
+        guard abs(m.time - lavaMoved) > 0.125 else { return }
+        lavaMoved = m.time
         for e in lava { Self.slide(e, by: -m.time * 0.03, scale: 1) }
-    }
-
-    /// Turns the picture of a model around it.
-    private static func swirl(_ e: Entity, by u: Double) {
-        let offset = Float(BoilingExtras.part(u))
-        RideModels.forEach(e) { m in
-            guard var model = m.model else { return }
-            for i in model.materials.indices {
-                guard var p = model.materials[i] as? PhysicallyBasedMaterial else { continue }
-                p.textureCoordinateTransform.offset = [offset, 0]
-                model.materials[i] = p
-            }
-            m.model = model
-        }
     }
 
     /// Moves the picture of a model along its height.
