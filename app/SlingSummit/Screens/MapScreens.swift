@@ -28,7 +28,13 @@ struct LevelsView: View {
                     ScrollView(showsIndicators: false) {
                         LazyVStack(spacing: 14) {
                             ForEach(chapters) { ch in
-                                if chapters.count > 1 { SectionLabel(text: ch.title) }
+                                if chapters.count > 1 {
+                                    // on a dark pill: the clouds behind it are nearly white
+                                    Text(ch.title.uppercased()).font(SSFont.body(13, weight: .black)).tracking(1.2).foregroundStyle(.white)
+                                        .padding(.horizontal, 14).frame(height: 30).background(Capsule().fill(SSColor.ink.opacity(0.7)))
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .accessibilityAddTraits(.isHeader)
+                                }
                                 ForEach(ch.rows) { row in
                                     if let l = Level.of(map: row.map.id) { card(row, l).id(row.id) }
                                 }
