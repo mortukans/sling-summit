@@ -14,14 +14,15 @@ enum FreeSteer {
     static let grip = 9.0                   // 1/s: how quickly Pip takes up the sideways speed the player asks for
     static let gripOnIce = 3.5              // …he slides on
     static let gripInAir = 5.0
-    // bends
-    static let slide = 0.45                 // s: sideways speed outwards per m/s² of the bend's push
+    // bends. Chosen with simulated players who steer with a finger (skilled, typical, clumsy; branch b/sim): without steering
+    // no mountain can be finished with any gear, and those who steer get as far as before.
+    static let slide = 0.85                 // s: sideways speed outwards per m/s² of the bend's push
     static let maxSlide = 0.62              // × the full steering rate: with full tilt there is always a way back
-    static let bankHold = 0.6               // how much of its slope a banked turn holds him
+    static let bankHold = 0.3               // how much of its slope a banked turn holds him
     static let wallPull = 0.55              // how much of its slope a halfpipe wall pulls back down
     // the edge
     static let edgePush = 0.5               // m/s: from this push on, the outer edge of a bend is dangerous
-    static let edgeTime = 0.5               // s against the outer edge, then Pip flies off the track
+    static let edgeTime = 0.4               // s against the outer edge, then Pip flies off the track
 
     /// Finger distance → stick −1…1. Gentle in the middle: a quarter of the way gives an eighth of the tilt.
     static func stick(_ dx: Double) -> Double {
