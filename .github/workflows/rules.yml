@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [testSweep]
+        test: [testNobodySteers, testPlayers, testNewPlayersOnFrostfield]
     steps:
       - uses: actions/checkout@v4
         with:
