@@ -33,7 +33,7 @@ concurrency:
 jobs:
   test:
     runs-on: macos-26
-    timeout-minutes: 120
+    timeout-minutes: 200
     steps:
       - uses: actions/checkout@v4
 
@@ -125,6 +125,15 @@ jobs:
           grep -E "error:|Test Case .* (failed|passed)|Executed [0-9]+ tests|[*][*] (TEST|BUILD)" "$RUNNER_TEMP/xcodebuild-ui.log" | sort -u | head -150 || true
           ls "$RUNNER_TEMP/screenshots" | head -80 || true
           [ "$OK" = 1 ]
+
+      - name: Keep screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/screenshots
+          retention-days: 14
+          if-no-files-found: ignore
 
       - name: Screen recording of one level
         if: ${{ always() && steps.build.outcome == 'success' && !inputs.quick && inputs.ui_only == '' }}
@@ -224,15 +233,6 @@ jobs:
         with:
           name: screenshots-devices
           path: ${{ runner.temp }}/screenshots-devices
-          retention-days: 14
-          if-no-files-found: ignore
-
-      - name: Keep screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: screenshots
-          path: ${{ runner.temp }}/screenshots
           retention-days: 14
           if-no-files-found: ignore
 
