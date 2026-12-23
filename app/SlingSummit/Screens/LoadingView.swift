@@ -41,7 +41,10 @@ struct LoadingView: View {
             }
         }
         .postsScreen("loading")
-        .onAppear { GameSound.prepare(map: level.mapID) }
+        .onAppear {
+            GameSound.prepare(map: level.mapID)
+            if let dir = CourseV2.maps.first(where: { $0.levelId == level.id })?.dir { RideAtmosphere.prepare(map: dir) }
+        }
         .onAppear {
             withAnimation(.easeInOut(duration: 0.9)) { progress = 1 }
             guard LaunchConfig.shared.screen != "27" else { return }

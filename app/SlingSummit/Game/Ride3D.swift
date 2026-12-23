@@ -155,7 +155,7 @@ final class Ride3DRenderer {
         render(dt: dt)
         if onShown != nil {
             shownFrames += 1; shownTime += dt
-            if shownFrames >= 8 && shownTime >= 0.4 { onShown?(); onShown = nil }
+            if shownFrames >= 8 && shownTime >= 0.4 && (atmosphere?.lit != false || shownTime > 3) { onShown?(); onShown = nil }
         }
         // Pip's body centre (the flip pivot) on screen, for the landing ring in RideView
         c.pipScreen = view.project(pipRig.convert(position: [0, 0.62 * Self.pipScale, 0], to: nil))

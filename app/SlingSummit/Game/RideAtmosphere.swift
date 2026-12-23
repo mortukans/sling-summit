@@ -158,7 +158,7 @@ final class RideAtmosphere {
         sun.light.intensity = peak * 3.3 * RideLook.luxPerSun
         // ambient: image-based light in the ambient colour, its strength through the exponent
         let tint = s.ambientTint, ambPeak = s.ambientPeak * keep
-        if !envPending, envColor.map({ simd_reduce_max(simd_abs($0 - tint)) > 0.015 }) ?? true {
+        if !envPending, envColor.map({ simd_reduce_max(simd_abs($0 - tint)) > 0.03 }) ?? true {
             envPending = true
             envColor = tint
             Task { [weak self] in
@@ -286,17 +286,20 @@ final class RideAtmosphere {
         return (e, m)
     }
 
-    /// Starts building the light maps of every map's opening look (Art3D does this at launch), so a ride
-    /// starts in its own light instead of RealityKit's default.
-    static func prewarm() {
-        for dir in CourseV2.maps.map(\.dir) {
-            let tint = RideLook(dir: dir, still: true).at(0).ambientTint
-            Task { _ = await environment(tint) }
-        }
+    /// Builds the light map of one map's opening look (the loading screen asks for it), so a ride starts in its own light
+    /// instead of RealityKit's default. Only this one: making a light map is heavy work for the graphics chip.
+    static func prepare(map dir: String) {
+        let tint = RideLook(dir: dir, still: true).at(0).ambientTint
+        Task { _ = await environment(tint) }
     }
 
+    /// The light of this place is in the scene (RideView waits for it before it shows the ride).
+    var lit: Bool { !envPending }
+
     /// Image-based light: the ambient colour from above, a little darker from below. One per colour, kept.
-    static func environment(_ tint: SIMD3<Float>) async -> EnvironmentResource? {
+    static func environment(_ exact: SIMD3<Float>) async -> EnvironmentResource? {
+        // steps of 1/32: neighbouring colours share one light map
+        let tint = (exact * 32).rounded(.toNearestOrAwayFromZero) / 32
         let key = "\(Int(tint.x * 128))-\(Int(tint.y * 128))-\(Int(tint.z * 128))"
         if let t = environments[key] { return await t.value }
         let t = Task { await makeEnvironment(tint) }
