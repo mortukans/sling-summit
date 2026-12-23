@@ -14,7 +14,8 @@ import UIKit
 
 // MARK: - Shared textures
 
-/// Every chunk USDZ carries its own copy of the same textures (fix 2). After loading, materials point at one
+/// The map files carry 12 px placeholders for the pictures they share (tools/slim_usdz.py: a new map file must go through it,
+/// and a change to `slots` or `files` here belongs there too). After loading, materials point at one
 /// shared `TextureResource` per file: `Art3D/<dir>/textures` if the map has that folder, else `Art3D/textures`.
 /// Anything that does not match keeps its own texture.
 @MainActor

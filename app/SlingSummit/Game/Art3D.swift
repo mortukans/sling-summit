@@ -46,11 +46,12 @@ final class Art3D {
         return e.clone(recursive: true)
     }
 
-    /// Levels 6–8: every file in `<map>/objects` brings its own copy of the map's pictures (17 files on Storm Ridge).
-    /// They share one copy instead, and only the objects of the map ridden last stay in memory.
+    /// The files in `<map>/objects` use the map's pictures (19 files the same one on Runaway Express). They share one copy;
+    /// inside the files there are only 12 px placeholders (tools/slim_usdz.py). Only the objects of the map ridden last stay
+    /// in memory.
     private func shareObjectTextures(_ e: Entity, key: String) {
         let parts = key.split(separator: "/").map(String.init)
-        guard parts.count == 3, parts[1] == "objects", ["clockwork", "boiling", "stormridge"].contains(parts[0]) else { return }
+        guard parts.count == 3, parts[1] == "objects", ["timber", "express", "clockwork", "boiling", "stormridge"].contains(parts[0]) else { return }
         if objectMap != parts[0] {
             if let old = objectMap { for k in protos.keys.filter({ $0.hasPrefix(old + "/objects/") }) { protos[k] = nil } }
             objectMap = parts[0]
