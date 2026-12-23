@@ -73,10 +73,11 @@ final class RideController: ObservableObject {
     var stickTarget: Double = 0
     var stickSmoothed: Double = 0
     // flips: vertical drag since takeoff (or since the touch began in the air)
-    var dragDY: Double = 0
-    var flipOriginDY: Double? = nil
+    var finger = (x: 0.0, y: 0.0)           // where the finger is, from where it touched
+    var stickMiddle = 0.0                   // follows a finger that goes past full tilt
+    var flipSwipe = FlipSwipe()
+    var edgeWarned = false
     var touching = false
-    var wasAirborne = false
     static let flipsLandedKey = "slingsummit.flipsLanded"
     var needlePhase: Double = 0
     // what has been posted to GameEvents already
@@ -186,6 +187,7 @@ final class RideController: ObservableObject {
         sim = Self.makeSim(course: course, v2: courseV2, sling: store.gear(.sling, on: mapID), sled: store.gear(.sled, on: mapID),
                            income: store.gear(.income, on: mapID), power: p)
         sim.steerAssist = s.settings.steerAssist
+        simV2?.freeSteer = bot == nil
         sim.quickStop = false        // tick() switches it on once Pip has been fast: a weak launch must not die at the sling
         // only a player's ride runs on the glide meter: the bot has to reach every place with any gear
         if bot == nil { simV2?.glide = GlideMeter(save: map, eco: store.economy(mapID)) }
@@ -221,38 +223,40 @@ final class RideController: ObservableObject {
 
     func steerBegan(at p: CGPoint) {
         stickOrigin = p; stickVisible = true; stickOffset = 0
-        touching = true; dragDY = 0
-        flipOriginDY = sim.state.air > 0 ? 0 : nil
+        touching = true; finger = (0, 0); stickMiddle = 0
     }
     /// One finger does both: sideways steers, and in the air up/down flips (§ flips).
     func steerChanged(dx: CGFloat, dy: CGFloat = 0) {
-        stickOffset = max(-Steering.fullDeflection, min(Steering.fullDeflection, dx))
-        stickTarget = Double(stickOffset) / Steering.fullDeflection
-        dragDY = Double(dy)
+        finger = (Double(dx), Double(dy))
+        stickMiddle = FreeSteer.anchor(stickMiddle, finger: finger.x)
+        let from = finger.x - stickMiddle
+        stickOffset = CGFloat(from / FreeSteer.fullDrag * Steering.fullDeflection)      // the knob on the screen
+        stickTarget = FreeSteer.stick(from)
     }
     /// The finger lifts: on the Great Wheel that lets go (from its earliest release angle on).
     func steerEnded() {
         if phase == .riding, simV2?.wheel != nil { simV2?.wheelLetGo = true }
         releaseStick()
     }
-    func releaseStick() { stickTarget = 0; stickOffset = 0; stickVisible = false; touching = false; dragDY = 0; flipOriginDY = nil; sim.flipInput = 0 }
+    func releaseStick() { stickTarget = 0; stickOffset = 0; stickVisible = false; touching = false; sim.flipInput = 0 }
 
-    /// Drag up = front flip (+), down = backflip (−), measured from where the finger was at takeoff.
-    func updateFlipInput() {
+    /// A quick swipe up in the air = front flip (+), down = backflip (−). Steering never starts one (FlipSwipe).
+    func updateFlipInput(_ dt: Double) {
         let st = sim.state
-        let airborne = st.air > 0
-        if airborne && !wasAirborne { flipOriginDY = touching ? dragDY : nil }
-        if !airborne { flipOriginDY = nil }
-        wasAirborne = airborne
-        if airborne, st.flipArmed, touching {
-            if flipOriginDY == nil { flipOriginDY = dragDY }
-            let d = -(dragDY - (flipOriginDY ?? 0)) / TrackV2.flipFullDrag
-            sim.flipInput = abs(d) < 0.12 ? 0 : max(-1, min(1, d))
-        } else {
-            sim.flipInput = 0
-        }
-        let hint = airborne && st.flipArmed && UserDefaults.standard.integer(forKey: Self.flipsLandedKey) < 3 && bot == nil
+        let ready = st.air > 0 && st.flipArmed
+        sim.flipInput = flipSwipe.update(dt: dt, finger: ready && touching ? finger : nil)
+        let hint = ready && UserDefaults.standard.integer(forKey: Self.flipsLandedKey) < 3 && bot == nil
         if hint != flipHint { flipHint = hint }
+    }
+
+    /// Pressed against the outside of a bend: he has a moment to steer back.
+    private func warnAtTheEdge() {
+        let e = sim.state.edge
+        if e <= 0 { edgeWarned = false }
+        guard e > 0.15, !edgeWarned, !sim.state.ended else { return }
+        edgeWarned = true
+        show(.init(title: "STEER!", subtitle: nil, style: .warn))
+        UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
     }
 
     func fireRocket() {
@@ -281,11 +285,11 @@ final class RideController: ObservableObject {
         }
         guard phase == .riding else { return }
         if let f = freezeAt, sim.state.d >= f { renderAlpha = 1; publishHUD(); updateRing(dt); return }
-        // stick smoothing (first-order, 0.12 s)
-        let k = 1 - exp(-dt / Steering.smoothing)
+        // stick smoothing (first-order)
+        let k = 1 - exp(-dt / 0.06)              // the rest of the smoothness is Pip's own sideways inertia
         stickSmoothed += (stickTarget - stickSmoothed) * k
         sim.stick = stickSmoothed
-        updateFlipInput()
+        updateFlipInput(dt)
         acc += dt
         var steps = 0
         while acc >= Physics.fixedStep && steps < 8 {
@@ -300,6 +304,7 @@ final class RideController: ObservableObject {
             if sim.state.ended { break }
         }
         renderAlpha = acc / Physics.fixedStep
+        warnAtTheEdge()
         updateRing(dt)
         if rocketActive && sim.state.rocketLeft <= 0 { rocketActive = false; post(.rocket(on: false)) }
         postFrame(dt)
@@ -545,6 +550,7 @@ final class RideController: ObservableObject {
         sum.gems = s.gems
         sum.flips = s.flips
         sum.crashed = s.crashed
+        sum.wentOver = s.wentOver
         sum.starsBefore = before.stars
         sum.starsAfter = after.stars
         sum.setBest(distance: ride.distance, previous: before.bestDistance)

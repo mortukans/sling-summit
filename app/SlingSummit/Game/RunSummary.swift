@@ -14,6 +14,7 @@ struct RunSummary: Equatable {
     var hits = 0
     var flips = 0
     var crashed = false
+    var wentOver = false        // crashed because he flew off a bend, not off a flip
     var newBest = false
     var oldBest: Double = 0
     var starsBefore = 0

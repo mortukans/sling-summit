@@ -71,7 +71,7 @@ extension Ride3DRenderer {
         let (name, loops) = desiredClip(c, st: st)
         guard name != currentClip, let pip, let clip = Art3D.shared.clip(name, loops: loops) else { return }
         let target = Self.find(pip, path: clip.path) ?? pip
-        target.playAnimation(clip.anim, transitionDuration: reduceMotion ? 0.05 : 0.2, startsPaused: false)
+        target.playAnimation(clip.anim, transitionDuration: reduceMotion ? 0.05 : name.hasPrefix("ride_") ? 0.4 : 0.2, startsPaused: false)
         currentClip = name
         clipStarted = time
     }
@@ -111,8 +111,9 @@ extension Ride3DRenderer {
         if st.wobble > 0 { return ("wobble", true) }
         if c.rocketActive || time < boostUntil { return ("boost", true) }
         let s = c.sim.stick
-        if s < -0.3 { return ("ride_lean_left", true) }
-        if s > 0.3 { return ("ride_lean_right", true) }
+        // the clips only for a real lean; everything smaller is the smooth tilt in updatePipV2
+        if s < -0.5 { return ("ride_lean_left", true) }
+        if s > 0.5 { return ("ride_lean_right", true) }
         return ("ride_center", true)
     }
 
@@ -140,11 +141,13 @@ extension Ride3DRenderer {
         }
         pitch += atan(rampNow.slope)
         let roll = pipRoll(v2, st: st, d: pipD)
-        let steerYaw = reduceMotion ? 0 : -c.sim.stick * 0.22
+        // he turns towards where he is really going, a little for a little steering; in a bend he looks into it
+        let drift = c.simV2?.freeSteer == true ? atan2(st.side, max(9, st.v)) * 0.55 : 0
+        let steerYaw = reduceMotion ? 0 : -c.sim.stick * 0.17 - drift
         // secondary motion: lean into turns, wobble after knocks, bob with speed over the snow
         let dt = frameDt
         let live = c.phase == .riding && !reduceMotion
-        lean.step(dt, target: live ? -c.sim.stick * 0.28 : 0)
+        lean.step(dt, target: live ? -c.sim.stick * 0.34 : 0)
         wobbleYaw.step(dt, target: 0)
         squash.step(dt, target: 0)
         pop = max(0, pop - dt * 6)

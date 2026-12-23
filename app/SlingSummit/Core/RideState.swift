@@ -29,6 +29,8 @@ struct RideState {
     var flipArmed = false
     var flips = 0
     var crashed = false
+    // steering (player rides): sideways speed in m/s, 0…1 how close he is to flying off the bend, flew off
+    var side: Double = 0, edge: Double = 0, wentOver = false
 }
 
 enum RideEvent: Equatable {

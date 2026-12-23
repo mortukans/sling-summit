@@ -98,7 +98,7 @@ extension RideSimV2 {
         s.v = trap.rescueSpeed; s.vd = 0; s.vy = 0
         s.air = false; s.airT = 0; s.airPredicted = 0
         s.trickArmed = false; s.trickDone = false; s.flip = 0; s.flipRate = 0
-        s.slow = 0; s.wobble = 0
+        s.slow = 0; s.wobble = 0; s.side = 0; s.edgeFor = 0
         s.ended = false
         passing = []
         speedAvg = s.v

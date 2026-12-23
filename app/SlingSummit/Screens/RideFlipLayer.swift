@@ -41,15 +41,15 @@ struct FlipLayer: View {
 private struct FlipHint: View {
     var body: some View {
         HStack(spacing: 6) {
-            side("icon.flip.front", "Drag up", "Front flip")
+            side("icon.flip.front", "Swipe up", "Front flip")
             Image("ui.flip.drag").resizable().scaledToFit().frame(height: 66)
-            side("icon.flip.back", "Drag down", "Backflip")
+            side("icon.flip.back", "Swipe down", "Backflip")
         }
         .padding(.horizontal, 14).padding(.vertical, 8)
         .frame(maxWidth: 360)
         .background(RoundedRectangle(cornerRadius: 26).fill(SSColor.ink.opacity(0.82)).overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(.white.opacity(0.3), lineWidth: 1.5)))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Drag up for a front flip, drag down for a backflip. Let go to straighten up.")
+        .accessibilityLabel("Swipe up and hold for a front flip, down for a backflip. Let go to straighten up.")
     }
 
     private func side(_ icon: String, _ title: String, _ sub: String) -> some View {

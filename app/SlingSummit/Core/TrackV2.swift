@@ -25,7 +25,7 @@ enum TrackV2 {
     static let ringBoost = 2.0         // aurora rings (maps/aurora/sim_ext.py)
     static let ringCoins = 5
     static let ringReach = 1.2
-    // Flips (game only, never in the validator): drag up in the air = front flip, down = backflip.
+    // Flips (game only, never in the validator): swipe up in the air = front flip, down = backflip (FlipSwipe).
     // Land within `flipLandDeg` of upright or the run ends in a wipeout.
     static let flipMaxRate = 2 * Double.pi / 0.55   // rad/s at full drag: one turn in 0.55 s
     static let flipResponse = 14.0                   // 1/s: how fast the spin follows the finger
@@ -33,7 +33,6 @@ enum TrackV2 {
     static let flipSettleResponse = 16.0             // 1/s: how fast the spin hands over to the settle
     static let flipLandDeg = 50.0                    // further off than this on touchdown = wipeout
     static let flipCoins = 5                         // coins per landed flip (× coin value)
-    static let flipFullDrag = 110.0                  // pt of vertical drag for full spin rate
     // Map mechanics (build 12 MapMechanics.swift): the Great Wheel and the oncoming trains
     static let wheelSteer = 0.5                      // steering on the wheel = half the ground rate
     static let wheelIdleSpin = 0.32                  // rad/s before Pip is caught (model only)
@@ -64,6 +63,8 @@ struct RideStateV2 {
     // flips (radians, + = forward)
     var flip = 0.0, flipRate = 0.0, flips = 0, flipCoins = 0
     var crashed = false
+    // player rides (FreeSteer.swift): sideways speed, seconds against the outer edge of a bend, flew off there
+    var side = 0.0, edgeFor = 0.0, wentOver = false
 }
 
 /// Events recorded the same way as trackkit.py (`sim.events`), for the parity test.
@@ -82,6 +83,8 @@ final class RideSimV2 {
     var followLine = false
     var stick = 0.0
     var steerAssist = false
+    /// A player steers (FreeSteer.swift): Pip has sideways speed, and bends push him outwards.
+    var freeSteer = false
     var magnet = false
     /// Game only: brake when slow and end the run sooner (`Pace`).
     var quickStop = false
@@ -174,6 +177,8 @@ final class RideSimV2 {
         if followLine {
             let tx = c.racingLine(s.d) + lineShift
             s.x += max(-rate * dt, min(rate * dt, tx - s.x))
+        } else if freeSteer {
+            steerFreely(rate0)
         } else {
             if steerAssist { rate *= Boosters.assistSteerFactor }
             s.x += max(-1, min(1, stick)) * rate * dt
@@ -675,6 +680,7 @@ extension RideSimV2: RideEngine {
         r.hits = s.hits; r.coins = s.coins + s.targetCoins + s.ringCoins + s.flipCoins; r.gems = s.gems; r.flakes = s.flakes; r.tricks = s.tricks
         r.maxSpeed = s.maxSpeed
         r.y = s.y; r.vd = s.vd; r.vy = s.vy; r.onPlatform = s.on != nil
+        r.side = s.side; r.edge = min(1, s.edgeFor / FreeSteer.edgeTime); r.wentOver = s.wentOver
         r.finished = s.finished; r.ended = s.ended
         return r
     }

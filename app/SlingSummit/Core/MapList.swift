@@ -65,7 +65,7 @@ extension Level {
                      length: c.length, targetTier: 1, firstRunFinish: true, finishBonus: 600, trackHalfWidth: 6,
                      theme: theme, profile: [], surfaces: [], checkpoints: [], objects: [],
                      intendedSolution: "", hints: ["Steer onto the blue kickers: they always land you safely.",
-                                                   "On long jumps, drag up for a front flip or down for a backflip. Let go before you land.",
+                                                   "On long jumps, swipe up for a front flip or down for a backflip and hold. Let go before you land.",
                                                    "Land in the middle of the targets for 20 coins."],
                      parSeconds: m.par ?? Int((c.length / 17.5).rounded()))
     }

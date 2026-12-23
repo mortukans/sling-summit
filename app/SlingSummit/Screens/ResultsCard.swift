@@ -103,7 +103,8 @@ struct ResultsCard: View {
     /// One tip at most: the wipeout reason, else an upgrade the player can pay, else the level hint, else the next upgrade.
     @ViewBuilder private func tip(_ s: RunSummary) -> some View {
         if s.crashed {
-            TipBox(icon: "icon.flip", text: "Almost! Let go a little earlier so \(riderName) lands upright.")
+            TipBox(icon: "icon.flip", text: s.wentOver ? "Too wide! Steer into the bend sooner, or \(riderName) flies off the track."
+                   : "Almost! Let go a little earlier so \(riderName) lands upright.")
         } else if let hint = c.hint, !(c.suggestedUpgrade.map { store.canBuy($0, on: c.mapID) } ?? false) {
             TipBox(icon: "icon.info", text: hint)
         } else if let k = c.suggestedUpgrade {

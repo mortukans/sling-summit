@@ -57,7 +57,8 @@ struct LoadingView: View {
     private var subtitle: String { level.teaches }
     private var tip: (icon: String, text: String) {
         let tips = [("icon.info.blue", "Release in the green zone for a Perfect launch: +8 % speed."),
-                    ("icon.flip", "On long jumps, drag up or down to flip. Let go in the green to land."),
+                    ("icon.flip", "On long jumps, swipe up or down and hold to flip. Let go in the green to land."),
+                    ("icon.info.blue", "Bends push you outwards. Steer into them early, more when you are fast."),
                     ("icon.flip", "Each landed flip adds speed and carries you further."),
                     ("icon.info.blue", "Blue pads add speed. Hitting a tree keeps only 55 % of it."),
                     ("icon.info.blue", "Steer onto the blue kickers: they always land you safely.")]

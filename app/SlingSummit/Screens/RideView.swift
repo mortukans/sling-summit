@@ -151,7 +151,7 @@ private struct RideScreen: View {
                 .onChanged { v in onDrag(v, g) }
                 .onEnded { v in onEnd(v, g) })
             .accessibilityElement()
-            .accessibilityLabel(c.phase == .launch ? "Sling. Drag down to pull, let go to launch." : "Slope. Drag left or right to steer. On long jumps drag up to front flip or down to backflip.")
+            .accessibilityLabel(c.phase == .launch ? "Sling. Drag down to pull, let go to launch." : "Slope. Drag left or right to steer. On long jumps swipe up to front flip or down to backflip.")
             .accessibilityAddTraits(.allowsDirectInteraction)
     }
 
@@ -169,7 +169,7 @@ private struct RideScreen: View {
             case .launch:
                 dragMode = v.startLocation.y > h * 0.4 ? .pull : .ignore
             case .riding:
-                // in the air the whole screen flips (drag up / down); on the ground the lower part steers
+                // in the air the whole screen flips (swipe up / down); on the ground the lower part steers
                 if !inButtonFrames(v.startLocation, g) && (c.state.air > 0 || v.startLocation.y > h * 0.45) { dragMode = .steer; c.steerBegan(at: v.startLocation) }
                 else { dragMode = .ignore }
             default: dragMode = .ignore
