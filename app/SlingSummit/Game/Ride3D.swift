@@ -61,6 +61,7 @@ final class Ride3DRenderer {
     var camX: Double = 0
     var fov: Double = CameraRig.fovRest
     var shake: Double = 0
+    var rampNow: (up: Double, slope: Double) = (0, 0)      // the kicker ramp Pip is on (CourseV2.rampLift)
     var currentClip = ""
     var overrideClip: (name: String, until: Double)? = nil
     var boostUntil: Double = 0
@@ -204,7 +205,8 @@ extension Ride3DRenderer {
         // Pip's world position
         let onBase = st.air <= 0 && !st.onPlatform
         let lift = onBase ? v2.vis(pipD, st.x) : 0
-        let pipY = (c.launched ? st.y : v2.baseY(pipD)) + lift
+        rampNow = c.launched && st.air <= 0 ? v2.rampLift(pipD, st.x, y: st.y, moved: moved) : (up: 0, slope: 0)
+        let pipY = (c.launched ? st.y : v2.baseY(pipD)) + lift + rampNow.up
         updateCameraV2(c, v2, st: st, pipD: pipD, pipY: pipY, dt: dt)
         map?.update(pipD: pipD)
         atmosphere?.update(d: pipD, heading: v2.heading(pipD), pip: v2.world(pipD, st.x, pipY), camera: camera.position, yaw: camYaw, time: time)

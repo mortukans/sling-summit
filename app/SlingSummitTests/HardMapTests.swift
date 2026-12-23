@@ -173,3 +173,19 @@ final class HardMapTests: XCTestCase {
         }
     }
 }
+
+/// The picture of Pip follows the ramp of a kicker; the ride itself knows nothing of it.
+final class RampLiftTests: XCTestCase {
+    func testPipIsLiftedOnlyOnTheRamp() throws {
+        for id in ["1-11", "5-11", "6-11", "7-11"] {
+            let c = try XCTUnwrap(CourseV2.forLevel(id))
+            let o = try XCTUnwrap(c.data.objects.first { $0.type == "kicker" && $0.style != "skijump" && $0.on == nil })
+            let long = o.rampLength ?? 4, high = o.lipHeight ?? 1
+            XCTAssertEqual(c.rampLift(o.d, o.x, y: o.y).up, high, accuracy: 0.001, id)
+            XCTAssertEqual(c.rampLift(o.d - long * 0.75, o.x, y: c.ground(o.d - long * 0.75, o.x, below: o.y + 1.5).y).up, high * 0.125, accuracy: 0.01, id)
+            XCTAssertEqual(c.rampLift(o.d - long - 0.1, o.x, y: o.y).up, 0, id)
+            XCTAssertEqual(c.rampLift(o.d + 0.1, o.x, y: o.y).up, 0, accuracy: 0.001, id)
+            XCTAssertEqual(c.rampLift(o.d - 0.5, o.x + (o.width ?? 3) / 2 + 0.5, y: o.y).up, 0, id)
+        }
+    }
+}

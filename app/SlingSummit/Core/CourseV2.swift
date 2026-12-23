@@ -194,6 +194,18 @@ final class CourseV2 {
         return objects[lo..<max(lo, a)]
     }
 
+    /// How far the ramp of a kicker lifts whoever slides over it at (d, x), and how steep it is there. Only for the picture:
+    /// the ride itself takes off at the lip. `moved`: metres sideways of the sliding platforms.
+    func rampLift(_ d: Double, _ x: Double, y: Double, moved: [String: Double] = [:]) -> (up: Double, slope: Double) {
+        for o in objects(between: d, d + 6) where o.type == "kicker" && o.style != "skijump" {
+            let long = o.rampLength ?? 4, high = o.lipHeight ?? 1, half = (o.width ?? 3) / 2
+            let k = 1 - (o.d - d) / long, side = moved[o.on?.text ?? ""] ?? 0
+            guard k > 0, k <= 1, abs(x - o.x - side) < half + 0.2, abs(y - o.y) < 1.8 else { continue }
+            return (high * pow(k, 1.5), 1.5 * high / long * k.squareRoot())        // the curve of the ramp models
+        }
+        return (0, 0)
+    }
+
     /// World position of (d, x) at height y. Downhill at heading 0 is −Z.
     func world(_ d: Double, _ x: Double, _ y: Double) -> SIMD3<Float> {
         let (cx, cz) = centre(d), h = heading(d)

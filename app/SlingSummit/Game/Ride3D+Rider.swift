@@ -130,7 +130,7 @@ extension Ride3DRenderer {
     func updatePipV2(_ c: RideController, _ v2: CourseV2, st: RideState, pipD: Double, pipY: Double) {
         let inAir = st.air > 0
         let h = v2.heading(pipD)
-        let pitch: Double
+        var pitch: Double
         if inAir {
             pitch = atan2(st.vy, max(0.1, st.vd)) * 0.6
         } else if st.onPlatform, let p = v2.platformAt(pipD, st.x, moved: moved) {
@@ -138,6 +138,7 @@ extension Ride3DRenderer {
         } else {
             pitch = atan((v2.baseY(pipD + 1) - v2.baseY(pipD - 1)) / 2)
         }
+        pitch += atan(rampNow.slope)
         let roll = pipRoll(v2, st: st, d: pipD)
         let steerYaw = reduceMotion ? 0 : -c.sim.stick * 0.22
         // secondary motion: lean into turns, wobble after knocks, bob with speed over the snow
