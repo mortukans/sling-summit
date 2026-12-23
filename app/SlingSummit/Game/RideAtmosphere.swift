@@ -50,6 +50,28 @@ enum RideModels {
         }
     }
 
+    /// Flat cards of smoke and steam: a lit material still reflects the sky where the picture is clear, which shows the
+    /// card's edges. These get their light through `tint` (linear RGB).
+    @MainActor static func flatCards(_ e: Entity, tint: SIMD3<Float>) {
+        forEach(e) { m in
+            guard var model = m.model else { return }
+            model.materials = model.materials.map { old -> any Material in
+                var u = UnlitMaterial(applyPostProcessToneMap: false)
+                var t: MaterialParameters.Texture?
+                if let p = old as? PhysicallyBasedMaterial { t = p.baseColor.texture } else if let o = old as? UnlitMaterial {
+                    t = o.color.texture
+                    u.blending = o.blending
+                }
+                if case .opaque = u.blending { u.blending = .transparent(opacity: .init(scale: 1)) }
+                u.color = .init(tint: RideLook.color(tint), texture: t)
+                u.faceCulling = .none
+                u.writesDepth = false
+                return u
+            }
+            m.model = model
+        }
+    }
+
     /// Sky, fog and effect geometry must not block the sun.
     static func noShadow(_ e: Entity) { e.components.set(DynamicLightShadowComponent(castsShadow: false)) }
 }

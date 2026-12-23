@@ -125,9 +125,9 @@ extension RideController {
 
     /// UI tests: the question, with Pip at the first trap of the map.
     func previewRescue() {
-        guard let v2 = simV2, let trap = v2.c.data.hard?.traps.first else { return }
-        previewFreeze(at: trap.d0 + 1)
-        v2.trappedIn = trap
+        guard let trap = simV2?.c.data.hard?.traps.first else { return }
+        previewFreeze(at: trap.d0 + 1)          // makes a new sim
+        simV2?.trappedIn = trap
         phase = .rescue
     }
 }

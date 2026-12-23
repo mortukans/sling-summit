@@ -36,11 +36,12 @@ final class BoilingSteam {
     private func setupClouds() {
         for kind in ["steam", "smoke"] {
             things.range[kind] = (behind: 12, ahead: Self.seen)
-            things.model(kind) { _ in
+            things.model(kind) { [weak ride] item in
                 let all = Entity()
+                let light: SIMD3<Float> = ride.map { BoilingExtras.light($0, item.d ?? 0) } ?? [1, 1, 1]
                 for _ in 0..<Self.cards {
                     guard let card = Art3D.shared.instance(BoilingExtras.objects, "obj_steamPuff") else { return nil }
-                    if kind == "smoke" { Self.tint(card, UIColor(white: 0.62, alpha: 1)) }
+                    RideModels.flatCards(card, tint: light * (kind == "smoke" ? 0.34 : 0.92))
                     all.addChild(card)
                 }
                 return all
@@ -66,18 +67,6 @@ final class BoilingSteam {
                     card.components.set(OpacityComponent(opacity: Float(shown)))
                 }
             }
-        }
-    }
-
-    private static func tint(_ e: Entity, _ c: UIColor) {
-        RideModels.forEach(e) { m in
-            guard var model = m.model else { return }
-            for i in model.materials.indices {
-                guard var p = model.materials[i] as? PhysicallyBasedMaterial else { continue }
-                p.baseColor.tint = c
-                model.materials[i] = p
-            }
-            m.model = model
         }
     }
 
@@ -268,9 +257,10 @@ final class BoilingSteam {
         guard let ride else { return }
         splash(m, ride)
         guard !m.reduceMotion else { return }
-        // the water in the jets runs upwards
+        // The water in the jets turns around its axis. Not upwards: the picture fades out at its top, and running along
+        // the height would bring its solid foot round to the top as a hard band.
         for h in awake where h.d > m.d - 20 && h.d < m.d + 110 {
-            if let e = things.entity(h.id + "#plume") { Self.slide(e, by: -m.time * 1.5, scale: 0.55) }
+            if let e = things.entity(h.id + "#plume") { Self.swirl(e, by: m.time * 0.3) }
         }
         flowLava(m, ride)
     }
@@ -301,6 +291,20 @@ final class BoilingSteam {
             lava = ride.root.children.compactMap { $0.findEntity(named: "lava") as? ModelEntity }
         }
         for e in lava { Self.slide(e, by: -m.time * 0.03, scale: 1) }
+    }
+
+    /// Turns the picture of a model around it.
+    private static func swirl(_ e: Entity, by u: Double) {
+        let offset = Float(BoilingExtras.part(u))
+        RideModels.forEach(e) { m in
+            guard var model = m.model else { return }
+            for i in model.materials.indices {
+                guard var p = model.materials[i] as? PhysicallyBasedMaterial else { continue }
+                p.textureCoordinateTransform.offset = [offset, 0]
+                model.materials[i] = p
+            }
+            m.model = model
+        }
     }
 
     /// Moves the picture of a model along its height.

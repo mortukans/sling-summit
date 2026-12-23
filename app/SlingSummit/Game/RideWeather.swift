@@ -300,6 +300,9 @@ final class RideWeather {
     // MARK: volcano and smoke (boiling)
 
     private var haze: Float = -1, plume: Float = -1
+    /// 0 = white steam … 1 = the dark smoke of the eruption (set by Maps/Boiling).
+    var smokeDark: Float = 0
+    private var smokeTint = SIMD3<Float>(repeating: -1)
 
     private func setupVolcano(_ textures: SharedTextures) {
         guard let e = object("obj_volcano", textures) else { return }
@@ -308,7 +311,7 @@ final class RideWeather {
         volcano = e
         if let c = object("obj_smokeColumn", textures) {
             sort(c, order: 21)
-            RideModels.seeThrough(c, order: nil)
+            RideModels.flatCards(c, tint: [0.9, 0.9, 0.9])
             c.position = [0, 296, 20]            // the crater
             e.addChild(c)
             smoke = c
@@ -365,6 +368,12 @@ final class RideWeather {
             smoke.scale = SIMD3(repeating: 0.45 + 0.9 * k)
             smoke.orientation = simd_quatf(angle: 0.03 * Float(sin(clock * 0.2)), axis: [0, 0, 1])
             let o = 0.55 + 0.4 * k
+            // the light at this place, dimmed and browned as the volcano erupts
+            let l = look.at(d), sum: SIMD3<Float> = l.ambient * 0.75 + l.sun * 0.3
+            let light = simd_min(sum, SIMD3<Float>(repeating: 0.95))
+            let shade = simd_mix(SIMD3<Float>(repeating: 1), SIMD3<Float>(0.13, 0.105, 0.11), SIMD3<Float>(repeating: smokeDark))
+            let tint: SIMD3<Float> = light * shade
+            if simd_reduce_max(simd_abs(tint - smokeTint)) > 0.01 { smokeTint = tint; RideModels.flatCards(smoke, tint: tint); plume = -1 }
             if abs(o - plume) > 0.005 { plume = o; fade(smoke, o) }
         }
     }

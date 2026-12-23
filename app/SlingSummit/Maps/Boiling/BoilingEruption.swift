@@ -18,7 +18,7 @@ final class BoilingEruption {
     private var glows: [(e: ModelEntity, most: Double)] = []
     private var flash: ModelEntity?
     private let sparks = Entity()
-    private var strength = 0.0, sinceStart = 0.0, smokeShown = 0.0
+    private var strength = 0.0, sinceStart = 0.0
 
     init(ride: Ride3DRenderer) {
         self.ride = ride
@@ -219,18 +219,5 @@ final class BoilingEruption {
     }
 
     /// The smoke column of RideWeather turns from white to dark. Its opacity stays RideWeather's.
-    private func darken(_ ride: Ride3DRenderer) {
-        guard strength - smokeShown > 0.1 || (strength == 1 && smokeShown < 1), let smoke = ride.map?.weather?.smoke else { return }
-        smokeShown = strength
-        let k = CGFloat(strength), c = UIColor(red: 1 - 0.6 * k, green: 1 - 0.64 * k, blue: 1 - 0.63 * k, alpha: 1)
-        RideModels.forEach(smoke) { m in
-            guard var model = m.model else { return }
-            for i in model.materials.indices {
-                guard var p = model.materials[i] as? PhysicallyBasedMaterial else { continue }
-                p.baseColor.tint = c
-                model.materials[i] = p
-            }
-            m.model = model
-        }
-    }
+    private func darken(_ ride: Ride3DRenderer) { ride.map?.weather?.smokeDark = Float(strength) }
 }
