@@ -16,6 +16,8 @@ final class LaunchConfig {
     let rideLevel: String?
     let rideAt: Double?
     let forceDaily: Bool
+    /// -off trail,fog,…  leaves parts of the ride out, to see what costs memory (ProbeUITests)
+    let off: Set<String>
 
     init(args: [String] = ProcessInfo.processInfo.arguments) {
         func value(_ k: String) -> String? { args.firstIndex(of: k).flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil } }
@@ -25,5 +27,6 @@ final class LaunchConfig {
         rideLevel = value("-ride")
         rideAt = value("-at").flatMap(Double.init)
         forceDaily = args.contains("-forceDaily")
+        off = args.contains("-uitest") ? Set((value("-off") ?? "").split(separator: ",").map(String.init)) : []
     }
 }

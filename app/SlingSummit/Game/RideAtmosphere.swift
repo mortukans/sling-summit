@@ -143,6 +143,12 @@ final class RideAtmosphere {
         update(d: 0, heading: 0, pip: .zero, camera: .zero, yaw: 0, time: 0)
     }
 
+    func leaveOut(_ off: Set<String>) {
+        if off.contains("fog") { for s in shells { s.e.removeFromParent() } }
+        if off.contains("shadow") { sun.shadow = nil }
+        if off.contains("sky") { for d in domes.values { d.e.removeFromParent() } }
+    }
+
     /// Every frame: `d` = Pip's course distance, `heading` = the course heading there, `yaw` = the camera's.
     func update(d: Double, heading h: Double, pip: SIMD3<Float>, camera: SIMD3<Float>, yaw: Double, time: Double) {
         let s = look.at(d)

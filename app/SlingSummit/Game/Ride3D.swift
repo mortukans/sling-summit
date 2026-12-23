@@ -137,6 +137,10 @@ final class Ride3DRenderer {
             MainActor.assumeIsolated { self?.frame(dt: dt) }
         }
         render(dt: 1.0 / 60)
+        let off = LaunchConfig.shared.off
+        if off.contains("particles") { for e in [spray, snowfall, speedLines, bursts] { e.isEnabled = false } }
+        if off.contains("pip") { pipRig.isEnabled = false }
+        atmosphere?.leaveOut(off)
     }
 
     func stop() { updateSub?.cancel(); updateSub = nil; extras?.unload(); extras = nil }
@@ -208,10 +212,13 @@ extension Ride3DRenderer {
         rampNow = c.launched && st.air <= 0 ? v2.rampLift(pipD, st.x, y: st.y, moved: moved) : (up: 0, slope: 0)
         let pipY = (c.launched ? st.y : v2.baseY(pipD)) + lift + rampNow.up
         updateCameraV2(c, v2, st: st, pipD: pipD, pipY: pipY, dt: dt)
-        map?.update(pipD: pipD)
+        let off = LaunchConfig.shared.off
+        if !off.contains("map") { map?.update(pipD: pipD) }
         atmosphere?.update(d: pipD, heading: v2.heading(pipD), pip: v2.world(pipD, st.x, pipY), camera: camera.position, yaw: camYaw, time: time)
-        updateObjectsV2(c, v2, st: st, pipD: pipD)
-        updateSceneryV2(v2, pipD: pipD)
+        if !off.contains("objects") {
+            updateObjectsV2(c, v2, st: st, pipD: pipD)
+            updateSceneryV2(v2, pipD: pipD)
+        }
         updateFinishV2(v2, pipD: pipD)
         mechanics?.update(c, st: st, pipD: pipD, dt: dt)
         updatePipV2(c, v2, st: st, pipD: pipD, pipY: pipY)

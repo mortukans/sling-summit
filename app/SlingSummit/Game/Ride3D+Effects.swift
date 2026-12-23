@@ -88,7 +88,7 @@ extension Ride3DRenderer {
 
     /// Phase 1 juice, every frame: trail behind the tube, speed lines, the 3D sling at the start.
     func updateJuice(_ c: RideController, st: RideState, ground: SIMD3<Float>, right: SIMD3<Float>, forward: SIMD3<Float>) {
-        updateTrail(c, st: st, ground: ground, right: right)
+        if !LaunchConfig.shared.off.contains("trail") { updateTrail(c, st: st, ground: ground, right: right) }
         checkRiders()
         lastGround = ground; lastForward = forward; lastRight = right
         updateEndProp(c, st: st)

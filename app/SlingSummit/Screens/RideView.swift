@@ -61,7 +61,7 @@ private struct RideScreen: View {
                 touchLayer(g)
                 switch c.phase {
                 case .launch: LaunchOverlay(c: c, size: g.size, tutorial: tutorial == .pull, back: { GameEvents.shared.post(.button(.back)); router.go(.home) })
-                case .riding, .paused, .rescue: hud(g)
+                case .riding, .paused, .rescue: if !LaunchConfig.shared.off.contains("hud") { hud(g) }
                 default: EmptyView()
                 }
                 // only after PERFECT! has faded out: both sit in the same place
