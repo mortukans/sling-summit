@@ -3,6 +3,7 @@
 // Model: Art3D/objects/obj_freeBox.usdz with box_base, box_lid (hinge at its own origin) and box_coins. Front = −Z.
 // Owner: agent 4 (docs/OWNERS.md)
 
+import QuartzCore
 import SwiftUI
 import RealityKit
 import Combine
@@ -51,6 +52,7 @@ final class FreeBoxStage: ObservableObject {
     private let model: FreeBoxModel?
     private var updateSub: Cancellable?
     private var time = 0.0
+    private var frames = 0, began = 0.0                        // the opening follows real time, also when frames are slow
     private var dropsIn = false
     private var running = false
 
@@ -88,21 +90,23 @@ final class FreeBoxStage: ObservableObject {
         guard ready else { return }
         dropsIn = drop
         time = 0
+        frames = 0
         running = true
         if UIAccessibility.isReduceMotionEnabled { time = 60 }
         apply()
         guard updateSub == nil else { return }
-        updateSub = view.scene.subscribe(to: SceneEvents.Update.self) { [weak self] e in
-            let dt = e.deltaTime
-            MainActor.assumeIsolated { self?.frame(dt) }
+        updateSub = view.scene.subscribe(to: SceneEvents.Update.self) { [weak self] _ in
+            MainActor.assumeIsolated { self?.frame() }
         }
     }
 
     func stop() { updateSub?.cancel(); updateSub = nil }
 
-    private func frame(_ dt: Double) {
+    private func frame() {
         guard running else { return }
-        time += min(dt, 1.0 / 20)                               // the first frame after loading may be long
+        frames += 1
+        if frames <= 2 { began = CACurrentMediaTime() }         // the first frames after loading may be long
+        if time < 60 { time = CACurrentMediaTime() - began }    // 60: Reduce Motion, open at once
         apply()
     }
 

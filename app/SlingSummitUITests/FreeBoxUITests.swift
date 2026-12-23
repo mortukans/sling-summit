@@ -17,9 +17,9 @@ final class FreeBoxUITests: XCTestCase {
 
     func test30_BoxReady() { shot("30", "home_box_ready") }
     func test04b_BoxWaiting() { shot("04b", "home_box_waiting") }
-    func test30b_BoxOpen() { shot("30b", "free_box_open", wait: 4) }
+    func test30b_BoxOpen() { shot("30b", "free_box_open", wait: 7) }
     /// Every map is fully upgraded: a Magnet instead of coins.
-    func test30d_BoxWithMagnet() { shot("30b", "free_box_magnet", seed: "late", wait: 4) }
+    func test30d_BoxWithMagnet() { shot("30b", "free_box_magnet", seed: "late", wait: 7) }
     func test30c_Question() { shot("30c", "notification_question") }
 
     /// Tap the box, DONE, our question, not now, and the box waits again.
