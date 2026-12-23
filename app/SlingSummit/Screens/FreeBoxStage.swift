@@ -3,6 +3,7 @@
 // Model: Art3D/objects/obj_freeBox.usdz with box_base, box_lid (hinge at its own origin) and box_coins. Front = −Z.
 // Owner: agent 4 (docs/OWNERS.md)
 
+import QuartzCore
 import SwiftUI
 import RealityKit
 import Combine
