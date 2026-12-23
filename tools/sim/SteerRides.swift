@@ -38,7 +38,7 @@ final class SteerRides: XCTestCase {
                 // he looks a little ahead: the line there, and the bend that is coming
                 let ahead = s.s.d + v * 0.30, e3 = 3.0
                 let curve = (c.heading(ahead + e3) - c.heading(ahead - e3)) / (2 * e3)
-                let push = free ? max(-0.62, min(0.62, (-curve * v * v + 9.81 * sin(c.bank(ahead))) * FreeSteer.slide / full)) : 0
+                let push = free ? max(-0.62, min(0.62, (-curve * v * v + 9.81 * sin(c.bank(ahead)) * FreeSteer.bankHold) * FreeSteer.slide / full)) : 0
                 seen.append((c.racingLine(s.s.d + v * 0.12) + e - s.s.x, s.s.side, push))
                 if Double(seen.count) > who.delay * 60 + 1 { seen.removeFirst() }
                 let see = seen[0]
@@ -94,6 +94,29 @@ final class SteerRides: XCTestCase {
                     print(line)
                 }
             }
+        }
+    }
+
+    /// Many settings at once.
+    func testSweep() throws {
+        let courses = try Self.maps.map { ($0, try course($0)) }
+        for (slide, hold, time, most) in [(0.45, 0.6, 0.5, 0.62), (0.65, 0.6, 0.5, 0.62), (0.65, 0.4, 0.4, 0.62), (0.85, 0.6, 0.4, 0.62), (0.85, 0.3, 0.4, 0.62), (0.85, 0.3, 0.4, 0.5), (1.1, 0.3, 0.35, 0.55), (1.1, 0.0, 0.35, 0.55)] {
+            FreeSteer.slide = slide; FreeSteer.bankHold = hold; FreeSteer.edgeTime = time; FreeSteer.maxSlide = most
+            var still: [String] = [], play: [String] = []
+            for (m, c) in courses {
+                var parts: [String] = []
+                for g in [1, 5, 10] { var r = Dice(1); let s = ride(c, gear(g), glide: nil, nobody, &r, free: true); parts.append("\(Int(s.progress * 100))\(s.s.finished ? "F" : s.s.wentOver ? "o" : s.trappedIn != nil ? "t" : "s")") }
+                still.append("\(m) \(parts.joined(separator: "/"))")
+                guard ["summit", "harbor", "timber", "aurora", "express", "clockwork"].contains(m) else { continue }
+                var line = "\(m)"
+                for who in [skilled, typical, casual] {
+                    var done = 0, over = 0
+                    for i in 0..<20 { var r = Dice(9000 + i); let s = ride(c, gear(6), glide: nil, who, &r, free: true); if s.s.finished { done += 1 }; if s.s.wentOver { over += 1 } }
+                    line += " \(done)f\(over)o"
+                }
+                play.append(line)
+            }
+            print("SWEEP slide \(slide) hold \(hold) time \(time) most \(most) STILL " + still.joined(separator: ", ") + " || PLAY(20 skilled typical casual) " + play.joined(separator: ", "))
         }
     }
 

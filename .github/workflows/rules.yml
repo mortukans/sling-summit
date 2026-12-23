@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [testNobodySteers, testPlayers, testNewPlayersOnFrostfield]
+        test: [testSweep]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,6 +28,7 @@ jobs:
           find $T -maxdepth 1 -name '*.swift' -delete; mkdir -p $T/ride $T/vectors
           for f in BotPlanner CourseV2 GameConstants LevelModel "RideSimV2+Hard" RideState TrackV2 FreeSteer; do sed '0,/^import Foundation/s//import Foundation\n@testable import SummitRules/' "$A/Core/$f.swift" > "$T/ride/$f.swift"; done
           cp tools/sim/SteerRides.swift $T/ride/
+          sed -i 's/    static let \(slide\|bankHold\|edgeTime\|maxSlide\|edgePush\|wallPull\|rate\|grip\)/    static var \1/' $T/ride/FreeSteer.swift
           for m in harbor timber aurora express clockwork boiling stormridge; do cp $A/Resources/Art3D/$m/$m.json $T/vectors/course_$m.json; done
           cp $A/Resources/Art3D/summit/frostfield_summit.json $T/vectors/course_summit.json
           for f in $A/Resources/economy/*.json; do cp $f $T/vectors/eco_$(basename $f); done
