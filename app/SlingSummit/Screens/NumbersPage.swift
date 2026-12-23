@@ -23,7 +23,7 @@ struct NumbersPage: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                Text(verbatim: Tracking.numbers.text(plan: plan))
+                Text(verbatim: MemoryMeter.text() + Tracking.numbers.text(plan: plan))
                     .font(.system(.footnote, design: .monospaced))
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)

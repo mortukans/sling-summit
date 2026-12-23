@@ -551,6 +551,9 @@ final class RideController: ObservableObject {
         summary = sum
         if rocketActive { rocketActive = false; post(.rocket(on: false)) }
         if magnetThisRun { magnetThisRun = false; post(.magnet(on: false)) }
+        #if TESTER_MAX || DEBUG
+        MemoryMeter.note(mapID)
+        #endif
         // Exactly once per ride, after the save: forced ads and tracking count on it.
         post(.rideEnded(RideResult(map: mapID, reward: ride.reward, coins: ride.coins, progress: ride.progress, distance: ride.distance, time: ride.time,
                                    finished: s.finished, firstFinish: firstFinish, newBest: sum.newBest, stars: after.stars, flakes: ride.flakes,
