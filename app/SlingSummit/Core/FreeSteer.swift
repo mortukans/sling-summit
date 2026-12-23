@@ -17,6 +17,7 @@ enum FreeSteer {
     // bends
     static let slide = 0.45                 // s: sideways speed outwards per m/s² of the bend's push
     static let maxSlide = 0.62              // × the full steering rate: with full tilt there is always a way back
+    static let bankHold = 0.6               // how much of its slope a banked turn holds him
     static let wallPull = 0.55              // how much of its slope a halfpipe wall pulls back down
     // the edge
     static let edgePush = 0.5               // m/s: from this push on, the outer edge of a bend is dangerous
@@ -77,7 +78,7 @@ extension RideSimV2 {
         let curve = (c.heading(s.d + e) - c.heading(max(0, s.d - e))) / (s.d + e - max(0, s.d - e))
         var push = -curve * v * v
         if !s.air {
-            push += Physics.gravity * sin(c.bank(s.d))                                     // a banked turn holds him
+            push += Physics.gravity * sin(c.bank(s.d)) * FreeSteer.bankHold                                     // a banked turn holds him
             push -= Physics.gravity * sin(c.wallAngle(s.d, s.x)) * FreeSteer.wallPull      // a halfpipe wall lets him slide back
         }
         let most = FreeSteer.maxSlide * rate
