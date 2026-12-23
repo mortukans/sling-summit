@@ -47,6 +47,7 @@ final class StormSky {
 
         if let t = Art3D.shared.texture("effects", "fx_glow_warm") {
             haloMaterial.writesDepth = false
+            haloMaterial.blending = .transparent(opacity: .init(scale: 1))
             haloMaterial.color = .init(tint: UIColor(red: 1, green: 0.82, blue: 0.48, alpha: 1), texture: .init(t))
             for i in 0..<24 {
                 let e = ModelEntity(mesh: Art3D.shared.uprightPlane(1, 1), materials: [])
@@ -88,9 +89,10 @@ final class StormSky {
             e.isEnabled = opacity[i] > 0.004
             guard e.isEnabled else { shown[i] = 0; continue }
             e.position = eye
-            guard recolor || abs(opacity[i] - shown[i]) > 0.01 else { continue }
-            shown[i] = opacity[i]
-            e.model?.materials = [Self.plain(RideLook.color(color), opacity[i])]
+            RideModels.strength(e, opacity[i])
+            guard recolor || shown[i] == 0 else { continue }     // a new material only for a new colour
+            shown[i] = 1
+            e.model?.materials = [Self.plain(RideLook.color(color), 1)]
         }
     }
 
@@ -102,8 +104,10 @@ final class StormSky {
         let o = Float(0.5 * (1 - 0.6 * clear))
         if abs(o - haloOpacity) > 0.01 {
             haloOpacity = o
-            haloMaterial.blending = .transparent(opacity: .init(scale: o))
-            for e in halos { e.model?.materials = [haloMaterial] }
+            for e in halos {
+                if e.model?.materials.isEmpty == true { e.model?.materials = [haloMaterial] }
+                RideModels.strength(e, o)
+            }
         }
         let first = lamps.firstIndex { $0.d > m.d - 6 } ?? lamps.count
         for (i, e) in halos.enumerated() {
@@ -140,7 +144,8 @@ final class StormSky {
         flash.isEnabled = o > 0.004
         if !flash.isEnabled { flashOpacity = 0 } else if abs(o - flashOpacity) > 0.004 {
             flashOpacity = o
-            flash.model?.materials = [Self.plain(UIColor(red: 0.86, green: 0.91, blue: 1, alpha: 1), o)]
+            if flash.model?.materials.isEmpty == true { flash.model?.materials = [Self.plain(UIColor(red: 0.86, green: 0.91, blue: 1, alpha: 1), 1)] }
+            RideModels.strength(flash, o)
         }
     }
 

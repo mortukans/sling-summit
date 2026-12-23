@@ -2,6 +2,7 @@
 // Sling Summit — the soft track the tube leaves in the snow.
 // Owner: agent 6 (docs/OWNERS.md)
 
+import Metal
 import RealityKit
 import UIKit
 
@@ -67,35 +68,63 @@ final class TrailRibbon {
         ribbon?.model?.materials = [m]
     }
 
+    /// The ribbon is one mesh that is written over. A new MeshResource per frame left over a gigabyte behind on the graphics
+    /// chip in a single ride.
+    private struct Vertex { var x, y, z, nx, ny, nz, u, v: Float }
+    private static let maxPoints = 48                   // 14.5 m with one point every 0.5 m, and some gaps
+    private var mesh: LowLevelMesh?
+    private var drawn: (count: Int, travelled: Float, head: SIMD3<Float>?) = (0, -1, nil)
+
     private func draw(head: Point?) {
+        let now = (count: points.count, travelled: travelled, head: head?.left)
+        if now == drawn { return }                      // standing still: nothing to do
+        drawn = now
         var all = points
         if let head, let p = points.last, head.at - p.at > 0.01 { all.append(head) }
-        var pos: [SIMD3<Float>] = [], uv: [SIMD2<Float>] = [], idx: [UInt32] = []
+        all = all.suffix(Self.maxPoints)
+        var vertices: [Vertex] = [], idx: [UInt32] = []
         for (i, p) in all.enumerated() {
-            pos.append(p.left); pos.append(p.right)
             let v = 1 - min(1, (travelled - p.at) / Self.gone)
-            uv.append([0, v]); uv.append([1, v])
+            vertices.append(Vertex(x: p.left.x, y: p.left.y, z: p.left.z, nx: 0, ny: 1, nz: 0, u: 0, v: v))
+            vertices.append(Vertex(x: p.right.x, y: p.right.y, z: p.right.z, nx: 0, ny: 1, nz: 0, u: 1, v: v))
             if i > 0 && !p.starts {
                 let a = UInt32((i - 1) * 2), b = a + 1, c = a + 2, d = a + 3
                 idx += [a, c, b, b, c, d]
             }
         }
-        guard !idx.isEmpty, let m = material else { ribbon?.isEnabled = false; return }
-        var desc = MeshDescriptor(name: "trail")
-        desc.positions = MeshBuffers.Positions(pos)
-        desc.normals = MeshBuffers.Normals([SIMD3<Float>](repeating: [0, 1, 0], count: pos.count))
-        desc.textureCoordinates = MeshBuffers.TextureCoordinates(uv)
-        desc.primitives = .triangles(idx)
-        guard let mesh = try? MeshResource.generate(from: [desc]) else { return }
-        if let r = ribbon {
-            r.model?.mesh = mesh
-            r.isEnabled = true
-        } else {
-            let r = ModelEntity(mesh: mesh, materials: [m])
-            RideModels.noShadow(r)
-            root.addChild(r)
-            ribbon = r
+        guard !idx.isEmpty, let mesh = ready() else { ribbon?.isEnabled = false; return }
+        mesh.withUnsafeMutableBytes(bufferIndex: 0) { raw in
+            vertices.withUnsafeBytes { raw.copyMemory(from: $0) }
         }
+        mesh.withUnsafeMutableIndices { raw in
+            idx.withUnsafeBytes { raw.copyMemory(from: $0) }
+        }
+        var low = all[0].left, high = all[0].left
+        for p in all { low = simd_min(low, simd_min(p.left, p.right)); high = simd_max(high, simd_max(p.left, p.right)) }
+        mesh.parts.replaceAll([LowLevelMesh.Part(indexOffset: 0, indexCount: idx.count, topology: .triangle, materialIndex: 0,
+                                                 bounds: BoundingBox(min: low - 0.1, max: high + 0.1))])
+        ribbon?.isEnabled = true
+    }
+
+    /// Makes the mesh and its entity on the first trail.
+    private func ready() -> LowLevelMesh? {
+        if let mesh { return mesh }
+        guard let m = material else { return nil }
+        let descriptor = LowLevelMesh.Descriptor(
+            vertexCapacity: Self.maxPoints * 2,
+            vertexAttributes: [.init(semantic: .position, format: .float3, layoutIndex: 0, offset: 0),
+                               .init(semantic: .normal, format: .float3, layoutIndex: 0, offset: 12),
+                               .init(semantic: .uv0, format: .float2, layoutIndex: 0, offset: 24)],
+            vertexLayouts: [.init(bufferIndex: 0, bufferOffset: 0, bufferStride: MemoryLayout<Vertex>.stride)],
+            indexCapacity: Self.maxPoints * 6,
+            indexType: .uint32)
+        guard let made = try? LowLevelMesh(descriptor: descriptor), let resource = try? MeshResource(from: made) else { return nil }
+        let r = ModelEntity(mesh: resource, materials: [m])
+        RideModels.noShadow(r)
+        root.addChild(r)
+        ribbon = r
+        mesh = made
+        return made
     }
 
     // MARK: where Pip leaves a trail

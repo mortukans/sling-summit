@@ -85,7 +85,7 @@ final class SharedTextures {
         }
         guard let f = Self.files(dir, material), let base = url("Art3D/textures", f.base) else { return nil }
         return Slots(base: Key(url: base, isNormal: false),
-                     emissive: f.emissive.flatMap { url("Art3D/textures", $0) }.map { Key(url: $0, isNormal: false) }, normal: nil)
+                     emissive: Key(url: f.emissive.flatMap { url("Art3D/textures", $0) } ?? base, isNormal: false), normal: nil)     // the aurora road glows with its own colours
     }
 
     /// Calls `f` for every material of `root` that has a shared version.

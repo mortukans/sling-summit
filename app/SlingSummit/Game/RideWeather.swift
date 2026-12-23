@@ -163,12 +163,14 @@ final class RideWeather {
         l.e.isEnabled = opacity > 0.002
         guard l.e.isEnabled else { return }
         l.e.position = eye
-        let new = SIMD4<Float>(c, opacity)
+        let solid = opacity >= 1
+        if solid { l.e.components.remove(OpacityComponent.self) } else { RideModels.strength(l.e, opacity) }
+        let new = SIMD4<Float>(c, solid ? 1 : 0)                // a new material only for a new colour
         if let old = l.shown, simd_reduce_max(simd_abs(old - new)) < 0.008 { return }
         l.shown = new
         l.m.color = .init(tint: RideLook.color(c), texture: l.m.color.texture)
-        l.m.blending = opacity >= 1 ? .opaque : .transparent(opacity: .init(scale: opacity))
-        l.m.writesDepth = opacity >= 1
+        l.m.blending = solid ? .opaque : .transparent(opacity: .init(scale: 1))
+        l.m.writesDepth = solid
         l.e.model?.materials = [l.m]
     }
 

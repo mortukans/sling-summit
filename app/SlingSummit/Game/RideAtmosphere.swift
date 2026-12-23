@@ -72,6 +72,12 @@ enum RideModels {
         }
     }
 
+    /// The strength of a see-through model without making new materials.
+    static func strength(_ e: Entity, _ o: Float) {
+        if let old = e.components[OpacityComponent.self]?.opacity, abs(old - o) < 0.004 { return }
+        e.components.set(OpacityComponent(opacity: o))
+    }
+
     /// Sky, fog and effect geometry must not block the sun.
     static func noShadow(_ e: Entity) { e.components.set(DynamicLightShadowComponent(castsShadow: false)) }
 }
@@ -96,7 +102,6 @@ final class RideAtmosphere {
     private static var environments: [String: Task<EnvironmentResource?, Never>] = [:]
     private static var recent: [String] = []            // the last few stay: each one costs memory on the graphics chip
     private var fogColor: SIMD3<Float>?
-    private var fogOpacity: [Float] = []
     private let sortGroup = RideWeather.sortGroup      // one group with the weather: rainbow and volcano draw after the fog
 
     /// Distance fog: transparent shells around the camera, each covering only what lies beyond its radius.
@@ -178,16 +183,19 @@ final class RideAtmosphere {
 
     private func updateFog(_ fog: SIMD3<Float>, opacity: [Float]) {
         let recolour = fogColor.map({ simd_reduce_max(simd_abs($0 - fog)) > 0.006 }) ?? true      // each repaint makes 8 new materials
-        let refade = fogOpacity.count != opacity.count || zip(fogOpacity, opacity).contains { abs($0 - $1) > 0.01 }
-        guard recolour || refade else { return }
+        if look.own != nil {                                    // levels 6 and up: the fog also gets thicker and thinner
+            for i in shells.indices {
+                shells[i].e.isEnabled = opacity[i] > 0.004
+                RideModels.strength(shells[i].e, opacity[i])
+            }
+        }
+        guard recolour else { return }
         fogColor = fog
-        fogOpacity = opacity
         let c = RideLook.color(fog)
         view.environment.background = .color(c)
         for i in shells.indices {
             shells[i].m.color = .init(tint: c, texture: shells[i].m.color.texture)
-            shells[i].m.blending = .transparent(opacity: .init(scale: opacity[i]))
-            shells[i].e.isEnabled = opacity[i] > 0.004
+            shells[i].m.blending = .transparent(opacity: .init(scale: look.own != nil ? 1 : opacity[i]))
             shells[i].e.model?.materials = [shells[i].m]
         }
     }

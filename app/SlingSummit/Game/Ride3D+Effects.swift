@@ -92,11 +92,8 @@ extension Ride3DRenderer {
         checkRiders()
         lastGround = ground; lastForward = forward; lastRight = right
         updateEndProp(c, st: st)
-        if var w = speedLines.components[ParticleEmitterComponent.self] {
-            let kmh = st.v * 3.6
-            w.mainEmitter.birthRate = c.phase == .riding && kmh > 60 && !reduceMotion ? Float(min(160, (kmh - 60) * 4)) : 0
-            speedLines.components.set(w)
-        }
+        let kmh = st.v * 3.6
+        Self.rate(speedLines, c.phase == .riding && kmh > 60 && !reduceMotion ? Float(min(160, (kmh - 60) * 4)) : 0)
         updateSling(c, forward: forward)
     }
 
@@ -192,10 +189,16 @@ extension Ride3DRenderer {
             b.scale = [k * Self.pipScale, 1, k * Self.pipScale]
             b.orientation = yawQ(h) * simd_quatf(angle: Float(atan(slopeV2(v2, pipD, st.x, gy))), axis: [1, 0, 0])
         }
-        if var p = spray.components[ParticleEmitterComponent.self] {
-            let on = c.launched && !inAir && c.phase == .riding
-            p.mainEmitter.birthRate = on ? Float(min(220, max(0, st.v) * 9)) * (c.rocketActive ? 1.6 : 1) : 0
-            spray.components.set(p)
-        }
+        let on = c.launched && !inAir && c.phase == .riding
+        Self.rate(spray, on ? Float(min(220, max(0, st.v) * 9)) * (c.rocketActive ? 1.6 : 1) : 0)
+    }
+
+    /// Writes an emitter only when its rate has really changed: every write costs work on the graphics chip.
+    static func rate(_ e: Entity, _ r: Float) {
+        guard var p = e.components[ParticleEmitterComponent.self] else { return }
+        let old = p.mainEmitter.birthRate
+        guard abs(old - r) > 8 || (r == 0) != (old == 0) else { return }
+        p.mainEmitter.birthRate = r
+        e.components.set(p)
     }
 }
