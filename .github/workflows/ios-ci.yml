@@ -115,13 +115,20 @@ jobs:
           if [ -n "${{ inputs.ui_only }}" ]; then
             ONLY=""; for t in ${{ inputs.ui_only }}; do ONLY="$ONLY -only-testing:SlingSummitUITests/$t"; done
           fi
+          # memory of the simulator's graphics service (SimMetalHost) and of the app, every 2 s
+          ( while :; do echo "T $(date +%s)"; top -l 1 -stats command,mem -o mem -n 40 | grep -E "SimMetalHost|SlingSummit"; sleep 1; done ) > "$RUNNER_TEMP/screenshots/memory.txt" 2>/dev/null &
+          SAMPLER=$!
+          SKIP=""
+          [ -z "${{ inputs.ui_only }}" ] && SKIP="-skip-testing:SlingSummitUITests/StabilityUITests -skip-testing:SlingSummitUITests/MemoryUITests"
           xcodebuild test-without-building \
             -project SlingSummit.xcodeproj -scheme SlingSummit -configuration Debug \
             -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
             -derivedDataPath "$RUNNER_TEMP/dd" \
-            $ONLY -parallel-testing-enabled NO \
+            $ONLY -parallel-testing-enabled NO $SKIP \
             -skip-testing:SlingSummitUITests/ScreensUITests/test50_PlayLevelForRecording \
             CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/xcodebuild-ui.log" 2>&1 || OK=0
+          kill $SAMPLER 2>/dev/null || true
+          python3 ../tools/memreport.py "$RUNNER_TEMP/screenshots" || true
           grep -E "error:|Test Case .* (failed|passed)|Executed [0-9]+ tests|[*][*] (TEST|BUILD)" "$RUNNER_TEMP/xcodebuild-ui.log" | sort -u | head -150 || true
           ls "$RUNNER_TEMP/screenshots" | head -80 || true
           [ "$OK" = 1 ]
