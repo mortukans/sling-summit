@@ -241,6 +241,8 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/crashes"
           find ~/Library/Logs/DiagnosticReports -name 'SlingSummit*' -exec cp {} "$RUNNER_TEMP/crashes/" \; 2>/dev/null || true
+          find ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports \( -name '*Metal*' -o -name 'JetsamEvent*' -o -name '*gpu*' \) -exec cp {} "$RUNNER_TEMP/crashes/" \; 2>/dev/null || true
+          ls -t ~/Library/Logs/DiagnosticReports | head -40; memory_pressure 2>/dev/null | tail -3 || true
           ls -la "$RUNNER_TEMP/crashes"
 
       - name: Keep logs
