@@ -44,6 +44,18 @@ final class FreeSteerTests: XCTestCase {
         for path in [slow, fast, creeping] { XCTAssertTrue(swipe(path).allSatisfy { $0 == 0 }) }
     }
 
+    /// Every speed and rhythm of steering, with the finger drifting up and down by a third of the way.
+    func testNoRhythmOfSteeringFlips() {
+        for w in stride(from: 3.0, through: 14, by: 1) {
+            for w2 in stride(from: 0.5, through: 1.3, by: 0.1) {
+                for phase in stride(from: 0.0, to: 6.2, by: 0.4) {
+                    let path = (0..<180).map { (110 * sin(w * Double($0) / 60), 36 * sin(w * w2 * Double($0) / 60 + phase)) }
+                    XCTAssertTrue(swipe(path).allSatisfy { $0 == 0 }, "rhythm \(w) \(w2) \(phase)")
+                }
+            }
+        }
+    }
+
     func testQuickSwipeFlips() {
         let up = (0..<10).map { (Double($0), -9 * Double($0)) }
         XCTAssertEqual(swipe(up).last, 1)

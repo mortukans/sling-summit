@@ -42,7 +42,7 @@ enum FreeSteer {
 struct FlipSwipe {
     static let length = 46.0                // pt
     static let within = 0.22                // s
-    static let straight = 1.7               // up/down at least this many times the movement sideways
+    static let straight = 1.7               // up/down at least this many times ALL the movement sideways (out and back counts twice)
     static let back = 34.0                  // pt back from the furthest point = stop turning
 
     private var trail: [(t: Double, x: Double, y: Double)] = []
@@ -63,7 +63,9 @@ struct FlipSwipe {
         trail.append((time, f.x, f.y))
         trail.removeAll { time - $0.t > Self.within }
         guard let from = trail.first else { return 0 }
-        let up = from.y - f.y, side = abs(f.x - from.x)
+        let up = from.y - f.y
+        // the whole way sideways, not start to end: quick steering out and back would otherwise look like a straight swipe
+        let side = zip(trail, trail.dropFirst()).reduce(0) { $0 + abs($1.1.x - $1.0.x) }
         if abs(up) >= Self.length, abs(up) >= Self.straight * side {
             input = up > 0 ? 1 : -1
             furthest = -f.y * input
