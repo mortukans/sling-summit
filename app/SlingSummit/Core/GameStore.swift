@@ -44,6 +44,13 @@ final class GameStore: ObservableObject {
         fresh.migrate(catalog: LevelCatalog.shared)
         var ready = s ?? fresh
         ready.wallet.owner = Self.walletOwner(new: onDisk == nil)
+        #if TESTER_MAX
+        // Once per installation, so "Reset progress" in the Tester section still gives a new player.
+        if !UserDefaults.standard.bool(forKey: "slingsummit.tester.maxed") {
+            ready.maxEverything(catalog: LevelCatalog.shared)
+            UserDefaults.standard.set(true, forKey: "slingsummit.tester.maxed")
+        }
+        #endif
         save = ready
         if save != onDisk { persist() }
 

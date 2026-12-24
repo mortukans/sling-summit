@@ -4,6 +4,23 @@
 
 import Foundation
 
+extension SaveData {
+    /// Testers: every level open, full gear and plenty of coins on every map, gems, boosters, every skin. What has been
+    /// played (stars, best distances, finished levels) stays as it is.
+    mutating func maxEverything(catalog: LevelCatalog) {
+        for l in catalog.levels {
+            var m = maps[l.mapID] ?? MapSave()
+            m.maxOut(); m.coins = max(m.coins, 99_999)
+            maps[l.mapID] = m
+        }
+        allLevelsOpen = true
+        gems = max(gems, 99_999)
+        boosters = ["rocket": 99, "magnet": 99]
+        tutorialDone = true
+        ownedSkins.formUnion(Skin.all.map(\.id))
+    }
+}
+
 enum SeedSaves {
     static let names = ["new", "early", "mid", "rich", "late", "max"]
 
@@ -67,12 +84,8 @@ enum SeedSaves {
             s.sessions = 60; s.tutorialDone = true; s.minutesPlayed = 180
             s.ownedSkins = Set(Skin.all.map(\.id))
         case "max":     // every level open, full gear, plenty of everything, nothing finished
-            for l in levels { var m = MapSave(); m.maxOut(); m.coins = 99_999; s.maps[l.mapID] = m }
-            s.allLevelsOpen = true
-            s.gems = 99_999
-            s.boosters = ["rocket": 99, "magnet": 99]
-            s.sessions = 5; s.tutorialDone = true; s.minutesPlayed = 60
-            s.ownedSkins = Set(Skin.all.map(\.id))
+            s.maxEverything(catalog: catalog)
+            s.sessions = 5; s.minutesPlayed = 60
         default:        // "new": first launch
             break
         }

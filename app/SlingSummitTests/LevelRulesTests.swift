@@ -230,6 +230,24 @@ final class SaveTests: XCTestCase {
         XCTAssertEqual(store.coinMap, "stormridge")
     }
 
+    func testTesterMaxEverything() {
+        let store = GameStore(inMemory: true, seed: SeedSaves.make("mid", catalog: .shared))
+        let stars = store.save.totalStars
+        store.testerMaxEverything()
+        for l in LevelCatalog.shared.levels {
+            XCTAssertTrue(store.unlocked(l.id), l.id)
+            XCTAssertTrue(store.map(l.mapID).isMaxed, l.id); XCTAssertGreaterThanOrEqual(store.map(l.mapID).coins, 99_999, l.id)
+        }
+        XCTAssertEqual(store.save.gems, 99_999); XCTAssertEqual(store.save.boosters, ["rocket": 99, "magnet": 99])
+        XCTAssertEqual(store.save.ownedSkins, Set(Skin.all.map(\.id)))
+        XCTAssertEqual(store.save.totalStars, stars, "played results stay")
+        // still there after saving and loading
+        let again = SaveFile.encode(store.save).flatMap { SaveFile.decode($0) }
+        XCTAssertEqual(again?.gems, 99_999); XCTAssertEqual(again?.boosters["rocket"], 99)
+        store.testerReset()
+        XCTAssertEqual(store.map("summit"), MapSave()); XCTAssertEqual(store.save.gems, 0)
+    }
+
     func testTesterReset() {
         let store = GameStore(inMemory: true, seed: SeedSaves.make("rich", catalog: .shared))
         store.testerReset()
