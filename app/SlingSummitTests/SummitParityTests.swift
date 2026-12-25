@@ -25,7 +25,7 @@ final class SummitParityTests: XCTestCase {
         let c = try XCTUnwrap(CourseV2.summit)
         XCTAssertEqual(c.data.formatVersion, 2)
         XCTAssertEqual(c.length, 1223.25, accuracy: 0.01)
-        XCTAssertEqual(c.data.objects.count, 213)
+        XCTAssertEqual(c.data.objects.count, 215)       // 213 from the designer + 2 pads on the village street
         XCTAssertEqual(c.data.scenery?.count, 1194)
         XCTAssertEqual(Level.v2Levels.map(\.id), ["1-11", "1-12", "2-11", "3-11", "4-11", "5-11", "6-11", "7-11"])
         for m in CourseV2.maps { XCTAssertNotNil(CourseV2.forLevel(m.levelId), m.levelId) }
