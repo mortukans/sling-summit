@@ -40,6 +40,8 @@ private struct RideScreen: View {
     @EnvironmentObject var router: Router
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var dragMode: DragMode = .none
+    /// Where the finger was when steering began: not always where it touched, see `onDrag`.
+    @State private var steerFrom: CGSize = .zero
     @State private var tutorial: Tutorial? = nil
     enum DragMode { case none, pull, steer, ignore }
     enum Tutorial { case pull, steer }
@@ -170,14 +172,18 @@ private struct RideScreen: View {
                 dragMode = v.startLocation.y > h * 0.4 ? .pull : .ignore
             case .riding:
                 // in the air the whole screen flips (swipe up / down); on the ground the lower part steers
-                if !inButtonFrames(v.startLocation, g) && (c.state.air > 0 || v.startLocation.y > h * 0.45) { dragMode = .steer; c.steerBegan(at: v.startLocation) }
+                if !inButtonFrames(v.startLocation, g) && (c.state.air > 0 || v.startLocation.y > h * 0.45) { dragMode = .steer; steerFrom = .zero; c.steerBegan(at: v.startLocation) }
                 else { dragMode = .ignore }
             default: dragMode = .ignore
             }
         }
         switch dragMode {
         case .pull: c.pullChanged(v.translation.height)
-        case .steer: c.steerChanged(dx: v.translation.width, dy: v.translation.height)
+        case .steer:
+            guard c.phase == .riding else { break }
+            // the thumb stayed down while the rope pulled Pip out: steering starts again from where it is now
+            if !c.touching { steerFrom = v.translation; c.steerBegan(at: v.location) }
+            c.steerChanged(dx: v.translation.width - steerFrom.width, dy: v.translation.height - steerFrom.height)
         default: break
         }
     }

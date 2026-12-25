@@ -17,7 +17,7 @@ Pip the polar bear cub sits in a snow tube at the top of a giant slingshot. Pull
 
 FLIP IT, LAND IT
 • Slide your thumb to steer around trees, rocks and fences
-• On big jumps, drag up for a front flip or down for a backflip
+• On big jumps, swipe up for a front flip or down for a backflip
 • Let go and Pip turns upright for the landing. Still spinning when you touch down? Wipeout!
 • Every flip you land pays coins and gives you extra speed
 
@@ -37,7 +37,7 @@ Privacy Policy: ${SITE}/privacy.html`;
 
 const REVIEW_NOTES = `Sling Summit is a one-thumb slingshot sled game. No account or sign-in is needed.
 
-Main flow: first launch plays a short tutorial ride (pull back the sling, let go in the green zone, then slide a thumb left/right to steer). On long jumps, drag up or down to flip; let go to land upright. After that, Home → PLAY opens the Levels screen → pick a level → pull and release the sling.
+Main flow: first launch plays a short tutorial ride (pull back the sling, let go in the green zone, then slide a thumb left/right to steer). On long jumps, swipe up or down to flip; lift the finger to land upright. After that, Home → PLAY opens the Levels screen → pick a level → pull and release the sling.
 
 Ads: Google AdMob. After level 1 is finished, a full-screen ad can show between some runs, and optional rewarded videos give bonus rewards (Double it, free Rocket, daily ×2). In the EEA/UK/CH Google's consent form appears after the tutorial; Settings → Ad privacy choices changes it. The app does not use the advertising identifier and shows no tracking prompt.
 

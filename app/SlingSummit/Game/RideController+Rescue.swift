@@ -19,7 +19,7 @@ extension RideController {
     func offerRescue() -> Bool {
         guard !paid, let v2 = simV2, let trap = v2.trappedIn else { return false }
         GameEvents.shared.post(.trapFell(id: trap.id))
-        guard bot == nil else { return false }
+        guard bot == nil, ridesOn(after: trap) else { return false }
         let save = store.map(mapID), spot = Int(v2.progress * 20)      // the same 5 % slices as MapSave.endRide
         if !save.finished, save.failsAtSpot[spot, default: 0] >= RescueRules.fallsForFreeRescue {
             store.change(mapID) { $0.failsAtSpot[spot] = 0 }
@@ -34,6 +34,13 @@ extension RideController {
         guard !v2.rescue.bought, canPayRescueWithGems || canPayRescueWithVideo else { return false }
         phase = .rescue
         return true
+    }
+
+    /// The glide meter still has something left at the rescue point. Without it Pip would stop again at once: such a ride is
+    /// over, and nobody may pay gems or watch a video for it.
+    func ridesOn(after trap: SnowTrap) -> Bool {
+        guard let v2 = simV2, let meter = v2.glide else { return true }
+        return meter.remaining(progress: min(1, trap.rescue / v2.finish)) > 0
     }
 
     var canPayRescueWithGems: Bool { store.save.gems >= RescueRules.gems }
@@ -93,6 +100,7 @@ extension RideController {
             prevState = sim.state
             acc = 0; renderAlpha = 0
             phase = .riding
+            if pauseAfterRope { pauseAfterRope = false; pause() }
             return
         }
         prevState = Self.onRope(from: pull.from, to: sim.state, k: reduceMotion ? 1 : k, course: v2.c)

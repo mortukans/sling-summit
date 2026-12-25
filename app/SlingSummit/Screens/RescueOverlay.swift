@@ -64,6 +64,8 @@ private struct RescueCard: View {
             timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
                 Task { @MainActor in
                     guard timer != nil else { return }       // a button was tapped in the meantime
+                    // a call or the Control Centre covers the question: wait for the player
+                    guard UIApplication.shared.applicationState == .active else { return }
                     countdown -= 1
                     if countdown <= 0 { stop(); c.declineRescue() }
                 }

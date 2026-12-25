@@ -96,6 +96,8 @@ final class RideController: ObservableObject {
     var launched = false
     /// The last frame posted to GameEvents (map extras read it while drawing).
     var lastFrame: RideFrame? = nil
+    /// The app went away while the rope was pulling: the ride waits behind the trap.
+    var pauseAfterRope = false
     /// This ride has been paid and saved. finishRide() runs once.
     var paid = false
     /// ride.json, written while a player's ride runs; `payLeftover` pays it if the app was killed. nil in tests.
@@ -447,6 +449,7 @@ final class RideController: ObservableObject {
     /// Home, a call, the app switcher: pauses like the pause button. If the app is killed now, the next start pays the ride.
     func appWentAway() {
         pause()
+        if phase == .rescue, simV2?.rescue.pull != nil { pauseAfterRope = true }
         keepRecord()
     }
 
@@ -533,7 +536,9 @@ final class RideController: ObservableObject {
         guard !paid else { return }
         let ride = ridePay
         paid = true
-        let s = sim.state, fellAt = s.crashed || simV2?.trappedIn != nil ? ride.progress : nil
+        // an empty glide meter is no fall, also when Pip came to rest in a trap
+        let s = sim.state, fell = simV2?.trappedIn != nil && (simV2?.glideLeft ?? 1) > 0
+        let fellAt = s.crashed || fell ? ride.progress : nil
         let firstFinish = s.finished && !store.map(mapID).finished
         let before = store.progress(ride.level)
         let saved = Self.pay(ride, into: store, finished: s.finished, fellAt: fellAt, tutorial: bot == nil)

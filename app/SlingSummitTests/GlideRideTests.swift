@@ -226,6 +226,46 @@ final class GlideRideTests: XCTestCase {
         XCTAssertEqual(r.stars, 3)
     }
 
+    // MARK: a fall into a snow trap (levels 6–8)
+
+    private func trapped(gear: Int) throws -> (c: RideController, store: GameStore, trap: SnowTrap) {
+        let store = GameStore(inMemory: true)
+        store.save.allLevelsOpen = true
+        store.save.gems = 100
+        store.change("clockwork") { $0.gear = [.sling: gear, .sled: gear, .income: 1] }
+        let c = RideController(mode: .level(try XCTUnwrap(store.catalog.levels.first { $0.mapID == "clockwork" })), store: store)
+        c.launch(power: 1)
+        let sim = try XCTUnwrap(c.simV2), trap = try XCTUnwrap(sim.c.data.hard?.traps.last)
+        sim.s.d = trap.d0 + 5; sim.s.y = sim.c.baseY(sim.s.d); sim.s.air = false; sim.s.v = 0
+        sim.trappedIn = trap; sim.s.ended = true
+        return (c, store, trap)
+    }
+
+    /// Pulled out on an empty glide meter he would stop again at once: nobody is asked to pay for that.
+    func testNoRescueIsSoldOnAnEmptyGlideMeter() throws {
+        let (c, store, _) = try trapped(gear: 1)
+        c.tick(dt: Physics.fixedStep)
+        XCTAssertEqual(c.phase, .results)
+        XCTAssertEqual(store.save.gems, 100)
+        XCTAssertTrue(store.map("clockwork").failsAtSpot.isEmpty, "out of glide is no fall")
+    }
+
+    func testARescuedRideWaitsWhenTheAppGoesAway() throws {
+        let (c, store, trap) = try trapped(gear: 10)
+        c.tick(dt: Physics.fixedStep)
+        XCTAssertTrue(c.asksForRescue)
+        c.rescueForGems()
+        XCTAssertEqual(store.save.gems, 100 - RescueRules.gems)
+        c.appWentAway()                          // a call while the rope pulls
+        for _ in 0..<40 { c.updateHardMap(dt: 0.1, reduceMotion: false) }
+        XCTAssertEqual(c.phase, .paused)
+        c.resume()
+        XCTAssertEqual(c.phase, .riding)
+        XCTAssertGreaterThan(try XCTUnwrap(c.simV2).glideLeft, 0)
+        XCTAssertGreaterThanOrEqual(c.state.d, trap.rescue)
+        c.quitRide()
+    }
+
     // MARK: a hop before a kicker
 
     /// A hop right before a kicker isn't reported until it is clear that he misses the kicker: never a lone `landed`.
