@@ -40,6 +40,7 @@ private struct RideScreen: View {
     @EnvironmentObject var router: Router
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var touch = RideTouch()
+    @State private var started = false
     @State private var tutorial: Tutorial? = nil
     enum Tutorial { case pull, steer }
 
@@ -84,6 +85,8 @@ private struct RideScreen: View {
         }
         .onAppear(perform: start)
         .onDisappear {
+            // A full-screen ad over the ride also makes it "disappear": the ride waits under it (a rescue goes on afterwards).
+            if case .ride = router.route { return }
             c.quitRide()        // left in the middle of a ride (a tapped free box message): paid once, nothing after the results
             stage.renderer?.stop()
         }
@@ -111,6 +114,8 @@ private struct RideScreen: View {
     }
 
     private func start() {
+        guard !started else { return }          // back from an ad
+        started = true
         GlideHUD.shared.show(1)
         GameEvents.shared.post(.screen("ride"))
         let cfg = LaunchConfig.shared

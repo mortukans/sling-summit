@@ -76,6 +76,7 @@ struct RootView: View {
     @EnvironmentObject var router: Router
     @ObservedObject var ads = AdService.shared
     @Environment(\.scenePhase) private var scenePhase
+    @State private var started = false
 
     var body: some View {
         ZStack {
@@ -92,6 +93,8 @@ struct RootView: View {
             }
         }
         .onAppear {
+            guard !started else { return }          // again after every full-screen ad: that is no new start of the app
+            started = true
             AppParts.start(store: store)
             PurchaseService.shared.start()          // after AppParts: purchases go into its store
             // a tap on the free box message; a paused ride is paid by RideView when it closes
@@ -99,6 +102,11 @@ struct RootView: View {
             store.startSession()
             RideController.payLeftover(into: store)        // a ride the app was closed in
             ScreenJump.apply(store: store, router: router)
+        }
+        .onChange(of: router.route) { _, r in
+            // Also when he leaves while an ad covers the ride (free box message): RideView doesn't hear of that.
+            if case .ride = r { return }
+            RideController.running?.quitRide()
         }
         .onChange(of: scenePhase) { _, p in if p != .active { RideController.running?.appWentAway() } }
         .task { if store.save.tutorialDone { await AdService.shared.prepare() } }

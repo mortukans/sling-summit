@@ -10,6 +10,7 @@ import XCTest
 @MainActor
 final class RideScreenTests: XCTestCase {
     private var window: UIWindow?
+    private var kept: GameStore?            // a ride doesn't hold its store
 
     override func tearDown() async throws {
         window?.isHidden = true
@@ -25,7 +26,12 @@ final class RideScreenTests: XCTestCase {
         }
     }
 
-    private func open(_ view: some View) throws -> UIViewController {
+    /// The app that hosts the tests may open its own first ride (the tutorial) right after its start.
+    private static var settled = false
+
+    private func open(_ view: some View) async throws -> UIViewController {
+        if !Self.settled { Self.settled = true; await wait(6) }
+        RideController.newest = nil
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let w = UIWindow(windowScene: scene), host = UIHostingController(rootView: view)
         w.rootViewController = host
@@ -62,6 +68,7 @@ final class RideScreenTests: XCTestCase {
         store.save.allLevelsOpen = true
         store.save.tutorialDone = true
         for m in allMaps { store.change(m.id) { $0.maxOut() } }
+        kept = store
         return store
     }
     private func level(_ map: String, _ store: GameStore) throws -> Level { try XCTUnwrap(store.catalog.levels.first { $0.mapID == map }) }
@@ -77,7 +84,7 @@ final class RideScreenTests: XCTestCase {
     func testARescueForAVideoGoesOnAfterTheAd() async throws {
         let store = storeWithGear(), router = Router(), old = AppParts.videos
         router.route = .ride(.level(try level("clockwork", store)))
-        let host = try open(Screen().environmentObject(store).environmentObject(router))
+        let host = try await open(Screen().environmentObject(store).environmentObject(router))
         AppParts.videos = FullScreenVideos(host)
         defer { AppParts.videos = old }
         await wait(20) { RideController.newest?.pipScreen != nil }
@@ -103,12 +110,34 @@ final class RideScreenTests: XCTestCase {
         let store = storeWithGear(), router = Router(), saves = AppParts.saves, videos = AppParts.videos
         defer { AppParts.saves = saves; AppParts.videos = videos }
         router.route = .settings
-        let host = try open(RootView().environmentObject(store).environmentObject(router))
+        let host = try await open(RootView().environmentObject(store).environmentObject(router))
         await wait(5) { store.save.sessions == 1 }
         XCTAssertEqual(store.save.sessions, 1)
         await Self.cover(host)
         await wait(1)
         XCTAssertEqual(store.save.sessions, 1)
+    }
+
+    /// The free box message is tapped while an ad covers the ride.
+    func testLeavingUnderAnAdPaysTheRide() async throws {
+        let store = storeWithGear(), router = Router(), saves = AppParts.saves, videos = AppParts.videos
+        defer { AppParts.saves = saves; AppParts.videos = videos }
+        router.route = .ride(.level(try level("clockwork", store)))
+        let host = try await open(RootView().environmentObject(store).environmentObject(router))
+        await wait(20) { RideController.newest?.pipScreen != nil }
+        try XCTUnwrap(RideController.newest).launch(power: 1)
+        await wait(1)
+        let ad = UIViewController()
+        ad.modalPresentationStyle = .fullScreen
+        await withCheckedContinuation { k in host.present(ad, animated: false) { k.resume() } }
+        await wait(1)
+        XCTAssertEqual(store.ridesEver, 0)
+        router.route = .settings
+        await wait(5) { store.ridesEver > 0 }
+        XCTAssertEqual(store.ridesEver, 1)
+        await withCheckedContinuation { k in ad.dismiss(animated: false) { k.resume() } }
+        await wait(1)
+        XCTAssertEqual(store.ridesEver, 1)
     }
 
     // MARK: memory
@@ -130,7 +159,7 @@ final class RideScreenTests: XCTestCase {
     func testNothingOfARideStaysInMemory() async throws {
         let store = storeWithGear(), router = Router()
         router.route = .home
-        _ = try open(Screen().environmentObject(store).environmentObject(router))
+        _ = try await open(Screen().environmentObject(store).environmentObject(router))
         for m in allMaps {
             RideController.newest = nil
             router.route = .ride(.level(try level(m.id, store)))
@@ -199,7 +228,8 @@ final class RideScreenTests: XCTestCase {
 
     /// The usual way: he taps PULL ME OUT and puts the thumb back while the rope still pulls.
     func testAThumbPutDownDuringTheRopeSteersAndFlipsAfterwards() throws {
-        let (c, _) = try ridden()
+        let (c, store) = try ridden()
+        XCTAssertEqual(store.save.gems, 100)
         defer { c.quitRide() }
         try fall(c)
         c.tick(dt: Physics.fixedStep)
