@@ -23,6 +23,9 @@ struct RideTouch {
                 // in the air the whole screen flips (swipe up / down); on the ground the lower part steers
                 if !onButton && (c.state.air > 0 || start.y > height * 0.45) { mode = .steer; steerFrom = .zero; c.steerBegan(at: start) }
                 else { mode = .ignore }
+            case .rescue:
+                // put down while the rope pulls: it steers as soon as Pip rides again
+                if !onButton && start.y > height * 0.45 { mode = .steer; steerFrom = .zero } else { mode = .ignore }
             default: mode = .ignore
             }
         }
@@ -30,7 +33,7 @@ struct RideTouch {
         case .pull: c.pullChanged(way.height)
         case .steer:
             guard c.phase == .riding else { break }
-            // the thumb stayed down while the rope pulled Pip out: steering starts again from where it is now
+            // the thumb was down while the rope pulled Pip out: steering starts from where it is now
             if !c.touching { steerFrom = way; c.steerBegan(at: place) }
             c.steerChanged(dx: way.width - steerFrom.width, dy: way.height - steerFrom.height)
         default: break
