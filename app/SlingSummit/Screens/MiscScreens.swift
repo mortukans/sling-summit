@@ -352,6 +352,7 @@ struct SettingsView: View {
         GlassPanel(radius: 20) {
             VStack(spacing: 0) {
                 #if TESTER_MAX
+                LinkRow(icon: "icon.star", title: "Max out everything") { MenuPost.button(); store.testerMaxEverything() }; Hairline()
                 LinkRow(icon: "icon.lock", title: "Open all levels") { MenuPost.button(); store.testerOpenAll() }; Hairline()
                 LinkRow(icon: "icon.sling", title: "Max gear on this map", value: MapMenu.name(of: store.currentMap)) {
                     MenuPost.button()

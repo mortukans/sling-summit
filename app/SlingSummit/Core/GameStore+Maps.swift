@@ -62,6 +62,7 @@ extension GameStore: Saves {
 
     // MARK: the "Tester" section in Settings (only in TESTER_MAX builds)
 
+    func testerMaxEverything() { pay { $0.maxEverything(catalog: catalog) } }
     func testerOpenAll() { save.allLevelsOpen = true }
     func testerMaxGear(map: String) { change(map) { $0.maxOut() } }
     /// Everything back to a new player. Purchases and settings stay. Go to the splash or Home afterwards.
