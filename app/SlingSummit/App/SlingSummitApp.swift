@@ -57,7 +57,12 @@ struct ErrorInfo: Equatable {
 
 @MainActor
 final class Router: ObservableObject {
-    @Published var route: Route = .splash
+    @Published var route: Route = .splash {
+        didSet {
+            // Leaving a running ride pays it at once. Under a full-screen ad (free box message) RideView never hears of the change.
+            if case .ride = oldValue, route != oldValue { RideController.running?.quitRide() }
+        }
+    }
     @Published var overlay: Overlay? = nil
     var hideStatusBar: Bool { if case .ride = route { true } else { false } }
 
@@ -102,11 +107,6 @@ struct RootView: View {
             store.startSession()
             RideController.payLeftover(into: store)        // a ride the app was closed in
             ScreenJump.apply(store: store, router: router)
-        }
-        .onChange(of: router.route) { _, r in
-            // Also when he leaves while an ad covers the ride (free box message): RideView doesn't hear of that.
-            if case .ride = r { return }
-            RideController.running?.quitRide()
         }
         .onChange(of: scenePhase) { _, p in if p != .active { RideController.running?.appWentAway() } }
         .task { if store.save.tutorialDone { await AdService.shared.prepare() } }
