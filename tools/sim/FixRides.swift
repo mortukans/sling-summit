@@ -7,9 +7,6 @@ final class FixRides: XCTestCase {
     struct Variant { let name: String, kicker: Double?, pads: [Pad] }
     static let variants: [Variant] = [
         .init(name: "now", kicker: nil, pads: []),
-        .init(name: "pads", kicker: nil, pads: [.init(type: "crystalPad", before: 10, x: 1.7), .init(type: "boostPad", before: 4, x: 3.6)]),
-        .init(name: "boosts", kicker: nil, pads: [.init(type: "boostPad", before: 10, x: 1.7), .init(type: "boostPad", before: 4, x: 3.6)]),
-        .init(name: "K+pads", kicker: 1.5, pads: [.init(type: "crystalPad", before: 10, x: 1.7), .init(type: "boostPad", before: 4, x: 3.6)]),
     ]
     private func data(_ n: String) throws -> Data { try Data(contentsOf: XCTUnwrap(Bundle.module.url(forResource: n, withExtension: "json", subdirectory: "vectors"))) }
     private func course(_ m: String, _ v: Variant) throws -> CourseV2 {
@@ -48,6 +45,20 @@ final class FixRides: XCTestCase {
                     }
                 }
                 print(line)
+            }
+        }
+    }
+    func testStreet() throws {
+        for (m, crystal, boost, over) in [("summit", "crystalPad003", "boostPad005", 745.0), ("timber", "crystalPad002", "boostPad007", 653.0)] {
+            let c = try course(m, Self.variants[0])
+            let first = c.objects.first { $0.id == crystal }!, second = c.objects.first { $0.id == boost }!
+            for steering in [true, false] {
+                let sim = RideSimV2(course: c, sling: 4, sled: 4, power: 1)
+                sim.freeSteer = true; sim.quickStop = true
+                sim.s.d = first.d - 5; sim.s.x = 0.1; sim.s.y = c.baseY(sim.s.d); sim.s.v = 6.5
+                var n = 0
+                while !sim.s.ended && sim.s.d < over && n < 3600 { let to = sim.s.d < first.d ? first.x : second.x; sim.stick = steering ? max(-1, min(1, (to - sim.s.x) * 0.8)) : 0; sim.step(); n += 1 }
+                print("STREET \(m) steering \(steering) d \(sim.s.d) v \(sim.s.v) ended \(sim.s.ended) pads \(sim.taken.contains(crystal)) \(sim.taken.contains(boost))")
             }
         }
     }
