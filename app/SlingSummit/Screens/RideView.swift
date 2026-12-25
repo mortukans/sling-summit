@@ -39,11 +39,8 @@ private struct RideScreen: View {
     @EnvironmentObject var store: GameStore
     @EnvironmentObject var router: Router
     @Environment(\.accessibilityReduceMotion) private var reduce
-    @State private var dragMode: DragMode = .none
-    /// Where the finger was when steering began: not always where it touched, see `onDrag`.
-    @State private var steerFrom: CGSize = .zero
+    @State private var touch = RideTouch()
     @State private var tutorial: Tutorial? = nil
-    enum DragMode { case none, pull, steer, ignore }
     enum Tutorial { case pull, steer }
 
     init(mode: RideMode, store: GameStore) {
@@ -151,7 +148,7 @@ private struct RideScreen: View {
         Color.clear.contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .local)
                 .onChanged { v in onDrag(v, g) }
-                .onEnded { v in onEnd(v, g) })
+                .onEnded { _ in touch.ended(c) })
             .accessibilityElement()
             .accessibilityLabel(c.phase == .launch ? "Sling. Drag down to pull, let go to launch." : "Slope. Drag left or right to steer. On long jumps swipe up to front flip or down to backflip.")
             .accessibilityAddTraits(.allowsDirectInteraction)
@@ -165,36 +162,7 @@ private struct RideScreen: View {
     }
 
     private func onDrag(_ v: DragGesture.Value, _ g: GeometryProxy) {
-        let h = g.size.height
-        if dragMode == .none {
-            switch c.phase {
-            case .launch:
-                dragMode = v.startLocation.y > h * 0.4 ? .pull : .ignore
-            case .riding:
-                // in the air the whole screen flips (swipe up / down); on the ground the lower part steers
-                if !inButtonFrames(v.startLocation, g) && (c.state.air > 0 || v.startLocation.y > h * 0.45) { dragMode = .steer; steerFrom = .zero; c.steerBegan(at: v.startLocation) }
-                else { dragMode = .ignore }
-            default: dragMode = .ignore
-            }
-        }
-        switch dragMode {
-        case .pull: c.pullChanged(v.translation.height)
-        case .steer:
-            guard c.phase == .riding else { break }
-            // the thumb stayed down while the rope pulled Pip out: steering starts again from where it is now
-            if !c.touching { steerFrom = v.translation; c.steerBegan(at: v.location) }
-            c.steerChanged(dx: v.translation.width - steerFrom.width, dy: v.translation.height - steerFrom.height)
-        default: break
-        }
-    }
-
-    private func onEnd(_ v: DragGesture.Value, _ g: GeometryProxy) {
-        switch dragMode {
-        case .pull: c.release()
-        case .steer: c.steerEnded()
-        default: break
-        }
-        dragMode = .none
+        touch.moved(from: v.startLocation, to: v.location, height: g.size.height, onButton: inButtonFrames(v.startLocation, g), c)
     }
 
     private var stick: some View {

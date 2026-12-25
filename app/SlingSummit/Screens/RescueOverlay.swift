@@ -60,7 +60,7 @@ private struct RescueCard: View {
             .padding(.horizontal, 24)
         }
         .onAppear {
-            guard !LaunchConfig.shared.uiTest else { countdown = 4; return }
+            guard !LaunchConfig.shared.uiTest || ProcessInfo.processInfo.arguments.contains("-countdown") else { countdown = 4; return }
             timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
                 Task { @MainActor in
                     guard timer != nil else { return }       // a button was tapped in the meantime

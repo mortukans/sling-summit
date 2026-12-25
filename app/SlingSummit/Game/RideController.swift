@@ -107,6 +107,10 @@ final class RideController: ObservableObject {
     var recordAge = 0.0
     /// The player's ride in this process. It pays itself; the app calls `appWentAway` on it.
     static weak var running: RideController?
+    #if DEBUG
+    /// Tests: the ride the screen made last.
+    static weak var newest: RideController?
+    #endif
     /// UI tests (screen 10): the posed flip keeps its ring even where the frozen frame is not airborne.
     var ringPinned: Double?
     /// Scene hooks for one-shot effects.
@@ -127,6 +131,9 @@ final class RideController: ObservableObject {
                                      income: store.gear(.income, on: map), power: 0)
         rocketsLeft = store.save.boosters["rocket"] ?? 0
         if let at = LaunchConfig.shared.rideAt { freezeAt = at }
+        #if DEBUG
+        Self.newest = self
+        #endif
     }
 
     /// Map id for saves, economy, gear and sounds: "summit", "harbor", …

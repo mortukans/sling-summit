@@ -33,3 +33,23 @@ final class NewMapsUITests: XCTestCase {
     func test7_Boiling() { map("6-11", "boiling", stops: [40, 290, 340, 1050, 1150, 1205, 1230, 1300, 1550, 1875, 2055, 2085, 2105, 2160, 2215, 2480]) }
     func test8_Storm() { map("7-11", "storm", stops: [30, 300, 560, 880, 1200, 1600, 1995, 2225, 2240, 2256, 2270, 2330, 2640, 2790]) }
 }
+
+/// The rescue question while something else covers the game: Notification Centre, like a call, makes the app inactive.
+final class RescueCountdownUITests: XCTestCase {
+    func testTheCountdownWaitsUnderNotificationCentre() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uitest", "-seed", "max", "-screen", "15", "-ride", "5-11", "-countdown"]
+        app.launch()
+        let question = app.buttons["rescue.decline"]
+        XCTAssertTrue(question.waitForExistence(timeout: 20))
+        let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        board.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.002))
+            .press(forDuration: 0.05, thenDragTo: board.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.8)))
+        Thread.sleep(forTimeInterval: 9)                    // the question lasts 5 seconds
+        Shot.save(app, "n_rescue_covered")
+        XCUIDevice.shared.press(.home)                      // closes Notification Centre
+        app.activate()
+        XCTAssertTrue(question.waitForExistence(timeout: 2), "the countdown ran out under Notification Centre")
+        XCTAssertTrue(app.buttons["results.retry"].waitForExistence(timeout: 15), "the countdown goes on afterwards")
+    }
+}

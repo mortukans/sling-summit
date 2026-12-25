@@ -5,6 +5,7 @@
 //   -seed <name>         starting save: new | early | mid | rich | late (see SeedSaves)
 //   -ride <levelId>      for 08/09/10/12/13/14: which level (1-11, 1-12, 2-11, 3-11, 4-11), -at <metres> freezes the bot there
 //   -forceDaily          daily reward is available even in the first session
+//   -countdown           the rescue question counts down, as for a player (it stands still in UI tests)
 
 import Foundation
 
