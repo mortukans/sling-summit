@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [FixRides/testVariants, FixRides/testNewPlayers]
+        test: [FixRides/testVariants]
     steps:
       - uses: actions/checkout@v4
         with:

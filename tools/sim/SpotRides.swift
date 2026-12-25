@@ -10,6 +10,8 @@ final class SpotRides: XCTestCase {
     /// Where a player with eyes steers: the racing line, but at the middle of a kicker, with a sliding platform, and past a wall he can't get onto.
     static func target(_ s: RideSimV2, _ d: Double, eyes: Bool) -> Double {
         let c = s.c; var x = c.racingLine(d)
+        // two more kinds of players at the roofs: one takes the street, one just stays in the middle
+        if let r = roofs, d > r.from, d < r.to, let w = way { return w == "street" ? 3.0 : 0 }
         guard eyes else { return x }
         let v = max(8, s.s.air ? s.s.vd : s.s.v), y = s.s.y
         for p in c.platforms where p.d1 > s.s.d && p.d0 < s.s.d + v * 1.0 && !s.s.air && s.plat == nil {
@@ -31,6 +33,7 @@ final class SpotRides: XCTestCase {
         return x
     }
 
+    nonisolated(unsafe) static var way: String? = nil, roofs: (from: Double, to: Double)? = nil
     struct Hand {
         var seen: [(Double, Double, Double)] = [], e = 0.0, to = 0.0, stick = 0.0
         mutating func steer(_ s: RideSimV2, _ who: Rider, _ r: inout Dice, n: Int, eyes: Bool) {

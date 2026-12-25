@@ -7,14 +7,9 @@ final class FixRides: XCTestCase {
     struct Variant { let name: String, kicker: Double?, pads: [Pad] }
     static let variants: [Variant] = [
         .init(name: "now", kicker: nil, pads: []),
-        .init(name: "kicker", kicker: 1.5, pads: []),
-        .init(name: "boost@3.6", kicker: nil, pads: [.init(type: "boostPad", before: 9, x: 3.6)]),
-        .init(name: "K+boost9@2.4", kicker: 1.5, pads: [.init(type: "boostPad", before: 9, x: 2.4)]),
-        .init(name: "K+crystal9@2.4", kicker: 1.5, pads: [.init(type: "crystalPad", before: 9, x: 2.4)]),
-        .init(name: "K+crystal6@3.0", kicker: 1.5, pads: [.init(type: "crystalPad", before: 6, x: 3.0)]),
-        .init(name: "K+boost10@1.7+boost4@3.6", kicker: 1.5, pads: [.init(type: "boostPad", before: 10, x: 1.7), .init(type: "boostPad", before: 4, x: 3.6)]),
-        .init(name: "K+crystal10@1.7+boost4@3.6", kicker: 1.5, pads: [.init(type: "crystalPad", before: 10, x: 1.7), .init(type: "boostPad", before: 4, x: 3.6)]),
-        .init(name: "crystal10@1.7+boost4@3.6", kicker: nil, pads: [.init(type: "crystalPad", before: 10, x: 1.7), .init(type: "boostPad", before: 4, x: 3.6)]),
+        .init(name: "pads", kicker: nil, pads: [.init(type: "crystalPad", before: 10, x: 1.7), .init(type: "boostPad", before: 4, x: 3.6)]),
+        .init(name: "boosts", kicker: nil, pads: [.init(type: "boostPad", before: 10, x: 1.7), .init(type: "boostPad", before: 4, x: 3.6)]),
+        .init(name: "K+pads", kicker: 1.5, pads: [.init(type: "crystalPad", before: 10, x: 1.7), .init(type: "boostPad", before: 4, x: 3.6)]),
     ]
     private func data(_ n: String) throws -> Data { try Data(contentsOf: XCTUnwrap(Bundle.module.url(forResource: n, withExtension: "json", subdirectory: "vectors"))) }
     private func course(_ m: String, _ v: Variant) throws -> CourseV2 {
@@ -40,8 +35,11 @@ final class FixRides: XCTestCase {
                 let c = try course(m, v); var line = "FIX \(m) \(v.name): still"
                 for g in [1, 5, 10] { var r = Dice(1); let s = ride(c, [.sling: g, .sled: g, .income: g], glide: nil, nobody, &r, eyes: false); line += " \(Int(s.progress * 100))\(s.s.finished ? "FINISH" : s.s.wentOver ? "over" : "stop")" }
                 let a = m == "summit" ? 615.0 : 525.0, b = m == "summit" ? 750.0 : 655.0
-                for eyes in [true, false] {
-                    line += eyes ? " | EYES" : " | LINE"
+                SpotRides.roofs = m == "summit" ? (612, 722) : (520, 630)
+                defer { SpotRides.way = nil; SpotRides.roofs = nil }
+                for way in ["ramp", "street", "middle"] {
+                    let eyes = true; SpotRides.way = way == "ramp" ? nil : way
+                    line += " | " + way
                     for (g, who) in [(4, skilled), (4, typical), (10, typical), (4, casual)] {
                         var fin = 0, came = 0, lost = 0
                         for i in 0..<60 { var r = Dice(5000 + i); let s = ride(c, [.sling: g, .sled: g, .income: g], glide: nil, who, &r, eyes: eyes)
